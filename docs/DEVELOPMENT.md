@@ -224,7 +224,7 @@ npm run watch
 
 ### Core Components
 
-See [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) for the modules of `src/` and how they talk to each other, and the backend section below for `python/sdv_backend/`.
+See [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) for the modules of `src/` and how they talk to each other, and the backend section below for `python/sdv_backend/`. Design documents for planned features live in [`docs/design/`](design/) (e.g. [AI assistant tools and MCP server](design/AI_TOOLS.md)).
 
 ### Data Flow
 
