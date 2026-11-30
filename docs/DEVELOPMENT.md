@@ -186,7 +186,7 @@ This guide provides detailed instructions for developing, testing, and maintaini
 ### Required Software
 
 - **Node.js 22+** and npm
-- **Python 3.13+** with pip (development; the backend itself must keep running on Python 3.10+ with xarray ≥ 2024.10, the floor of users' own interpreters: ruff targets py310)
+- **Python 3.13+** with pip (development; the backend itself must keep running on Python 3.10+ with xarray ≥ 2024.10, the floor of users' own interpreters: ruff targets py310; Zarr needs Python 3.11+, zarr-python 3 and xarray ≥ 2025.3, see `ENGINE_MINIMUM_XARRAY` in `environment/packages.py`)
 - **VSCode** (latest stable version)
 - **Git** for version control
 

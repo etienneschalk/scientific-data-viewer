@@ -15,6 +15,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                               |
 | Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                 |
 | Design and prototype    | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                           |
+| Zarr floor              | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated     |
 | Screenshot tool         | `--file <URL>` for a remote store                                                                                                           |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
@@ -46,3 +47,4 @@ npx vsce ls | wc -l                                   # 82 files
 1. docs(remote): design for remote Zarr and STAC browsing, with its prototype
 2. feat(remote): open public Zarr stores by URL, with a download budget (v0.16.0)
 3. chore(remote): rebase on v0.14: environment revision 4, quick prototype run, test plan for the plot settings editor
+4. feat(zarr): state the Zarr floor: Python 3.11, zarr-python 3, xarray 2025.3

@@ -56,8 +56,7 @@ The full procedure, on real public datasets: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
 - **Plots are refused, not reduced**: the message says what to slice; the viewer does not yet propose a coarser overview level or a cheaper plot.
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
-- **Zarr needs xarray 2025.3 or later with zarr-python 3** (Python 3.11 or later), for local and remote stores alike. Older xarray releases cannot open Zarr v3 stores; this predates 0.16.
-- With zarr-python 3.0, an unreachable host is reported as "No Zarr store at …"; zarr-python 3.1 and later report "Cannot reach …".
+- **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.16; 0.16 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
 
 ## Summary of changes
 
@@ -66,5 +65,6 @@ The full procedure, on real public datasets: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.
 | **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`) |
 | **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop      |
 | **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
+| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |
 | **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                   |

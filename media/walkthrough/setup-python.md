@@ -32,17 +32,17 @@ to the path of a Python executable.
 
 The interpreter needs Python 3.10 or newer, and these packages:
 
-| Purpose                 | Packages                                    |
-| ----------------------- | ------------------------------------------- |
-| Required                | `xarray>=2024.10`, `matplotlib` (plots)     |
-| NetCDF / HDF5 (sample)  | `netCDF4`, `h5netcdf>=1.8`, `h5py`, `scipy` |
-| Zarr                    | `zarr>=3`                                   |
-| GRIB                    | `cfgrib`                                    |
-| GeoTIFF / JPEG-2000     | `rioxarray`                                 |
-| NASA CDF                | `cdflib`                                    |
-| Kerchunk (experimental) | `kerchunk`                                  |
-| `seaborn:` colormaps    | `seaborn`                                   |
-| Remote Zarr (by URL)    | `fsspec`, `aiohttp`                         |
+| Purpose                 | Packages                                          |
+| ----------------------- | ------------------------------------------------- |
+| Required                | `xarray>=2024.10`, `matplotlib` (plots)           |
+| NetCDF / HDF5 (sample)  | `netCDF4`, `h5netcdf>=1.8`, `h5py`, `scipy`       |
+| Zarr                    | `zarr>=3`, with Python 3.11+ and `xarray>=2025.3` |
+| GRIB                    | `cfgrib`                                          |
+| GeoTIFF / JPEG-2000     | `rioxarray`                                       |
+| NASA CDF                | `cdflib`                                          |
+| Kerchunk (experimental) | `kerchunk`                                        |
+| `seaborn:` colormaps    | `seaborn`                                         |
+| Remote Zarr (by URL)    | `fsspec`, `aiohttp`                               |
 
 To open the sample file, `xarray`, `netCDF4` and `matplotlib` are enough:
 

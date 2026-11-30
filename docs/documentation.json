@@ -101,7 +101,7 @@
     },
     "prerequisites": {
         "summary": "Before using this extension, you need either **Python 3.13** or **uv** installed on your system.",
-        "python313Note": "Note: Former Python versions may work, but it is not guaranteed nor supported. **xarray 2026.4+ requires zarr-python ≥ 3** — upgrade with `pip install \"zarr>=3\"` if you still have zarr 2.x.",
+        "python313Note": "Note: Former Python versions may work, but it is not guaranteed nor supported. **xarray 2026.4+ requires zarr-python ≥ 3** — upgrade with `pip install \"zarr>=3\"` if you still have zarr 2.x. **Zarr** (local or remote) needs Python 3.11 or later, zarr-python 3 and xarray 2025.3 or later.",
         "uvNote": "With **uv**, the extension will create and manage its own python environment, including Python version 3.13. The environment will be stored in the extension dedicated storage, provided by VSCode or Cursor."
     },
     "usageSections": [

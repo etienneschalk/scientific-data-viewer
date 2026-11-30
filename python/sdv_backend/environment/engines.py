@@ -6,6 +6,7 @@ from sdv_backend.environment.packages import (
     ENGINE_PACKAGES,
     check_package_is_usable,
     get_package_requirement,
+    xarray_requirement_of,
 )
 from sdv_backend.types import EngineType, SupportedExtensionType
 
@@ -125,7 +126,7 @@ def get_available_engines(
     available_engines: list[str] = []
     for engine in _engines_for_extension(file_extension, netcdf_engine_order):
         package_name: str = ENGINE_PACKAGES.get(engine, engine)
-        if check_package_is_usable(package_name):
+        if check_package_is_usable(package_name) and not xarray_requirement_of(engine):
             available_engines.append(engine)
 
     return available_engines
@@ -152,6 +153,9 @@ def get_missing_packages(file_extension: str) -> list[str]:
         package_name: str = ENGINE_PACKAGES.get(engine, engine)
         if not check_package_is_usable(package_name):
             missing_packages.append(get_package_requirement(package_name))
+        xarray_requirement = xarray_requirement_of(engine)
+        if xarray_requirement and xarray_requirement not in missing_packages:
+            missing_packages.append(xarray_requirement)
 
     return missing_packages
 

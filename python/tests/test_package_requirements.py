@@ -67,3 +67,25 @@ def test_uninstalled_package_is_not_usable(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(packages, "find_spec", lambda _name: None)
 
     assert check_package_is_usable("zarr") is False
+
+
+@pytest.mark.parametrize("installed", ["2024.10.0", "2025.1.2"])
+def test_zarr_needs_xarray_2025_3(
+    monkeypatch: pytest.MonkeyPatch, installed: str
+) -> None:
+    # Older xarray cannot open a Zarr store with zarr-python 3 (AttributeError)
+    monkeypatch.setattr("xarray.__version__", installed)
+
+    assert get_available_engines(".zarr") == []
+    assert get_missing_packages(".zarr") == ["xarray>=2025.3"]
+    assert "netcdf4" in get_available_engines(".nc")  # other engines unchanged
+
+
+@pytest.mark.parametrize("installed", ["2025.3.0", "2026.7.0"])
+def test_zarr_with_xarray_2025_3_or_later(
+    monkeypatch: pytest.MonkeyPatch, installed: str
+) -> None:
+    monkeypatch.setattr("xarray.__version__", installed)
+
+    assert get_available_engines(".zarr") == ["zarr"]
+    assert get_missing_packages(".zarr") == []

@@ -28,6 +28,28 @@ PACKAGE_MINIMUM_MAJOR_VERSIONS: dict[str, int] = {
     "zarr": 3,
 }
 
+# Minimum xarray (year, month) per engine, above the backend's own floor
+# (MIN_XARRAY_VERSION): xarray before 2025.3 cannot open a Zarr store with
+# zarr-python 3 ("'NoneType' object has no attribute 'read_only'", tested with
+# xarray 2025.1.2 / 2025.3.0 and zarr 3.0.8). zarr-python 3 needs Python 3.11.
+ENGINE_MINIMUM_XARRAY: dict[EngineType, tuple[int, int]] = {
+    "zarr": (2025, 3),
+}
+
+
+def xarray_requirement_of(engine: EngineType) -> str | None:
+    """``xarray>=YYYY.M`` when the installed xarray is too old for ``engine``."""
+    minimum = ENGINE_MINIMUM_XARRAY.get(engine)
+    if minimum is None:
+        return None
+    import xarray as xr
+
+    try:
+        installed = tuple(int(part) for part in xr.__version__.split(".")[:2])
+    except ValueError:
+        return None
+    return None if installed >= minimum else f"xarray>={minimum[0]}.{minimum[1]}"
+
 
 def check_package_availability(package_name: str) -> bool:
     """Check if a Python package is available.

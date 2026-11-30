@@ -146,7 +146,7 @@ The extension will prompt you to install the following packages if they are not 
    - cdflib (for NASA CDF files)
    - seaborn (for seaborn: colormaps)
 
-Note: Former Python versions may work, but it is not guaranteed nor supported. **xarray 2026.4+ requires zarr-python ≥ 3** — upgrade with `pip install "zarr>=3"` if you still have zarr 2.x.
+Note: Former Python versions may work, but it is not guaranteed nor supported. **xarray 2026.4+ requires zarr-python ≥ 3** — upgrade with `pip install "zarr>=3"` if you still have zarr 2.x. **Zarr** (local or remote) needs Python 3.11 or later, zarr-python 3 and xarray 2025.3 or later.
 
 ---
 
