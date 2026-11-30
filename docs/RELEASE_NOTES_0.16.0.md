@@ -33,7 +33,7 @@ The budget also stops a known limitation of the automatic layout on remote store
 
 ## Upgrade notes
 
-- **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec` and `aiohttp` join its requirements, and a change of requirements rebuilds it at the next start (a few minutes, with a progress notification). `ENVIRONMENT_REVISION` is unchanged.
+- **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec` and `aiohttp` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
 - **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link.
 - New setting: `scientificDataViewer.remote.maxDownloadMB` (default 64).
 - Nothing changes for local files.

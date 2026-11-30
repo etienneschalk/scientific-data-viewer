@@ -4,7 +4,7 @@
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Status**      | P1 implemented in 0.16.0 (§ 10.2); P2–P4 and the questions of § 12 open                                              |
 | **Date**        | 2026-11-19                                                                                                           |
-| **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.13.1)                                                                  |
+| **Branch**      | `eschalk/remote-zarr-design`, from `eschalk/v0.14-cf-decoding` (v0.14.0)                                             |
 | **Prototype**   | [`scripts/prototypes/remote_zarr.py`](../../scripts/prototypes/remote_zarr.py) → `artefacts/prototypes/remote_zarr/` |
 | **Growth plan** | §5.3 "Remote data (no download)", and §5.2 "ESA EOPF Sentinel Zarr", which it serves                                 |
 | **Scope**       | Anonymous (public) data only. Authentication is a later phase (§ 10, P4)                                             |
@@ -124,11 +124,11 @@ The niche is real: "xarray in your editor", for remote stores, is not done by an
 `scripts/prototypes/remote_zarr.py`, plain xarray / zarr / fsspec / matplotlib, outside the backend:
 
 ```bash
-.venv/bin/python scripts/prototypes/remote_zarr.py                      # all parts, fsspec
-.venv/bin/python scripts/prototypes/remote_zarr.py --only stac          # catalogs only (~5 s)
-.venv/bin/python scripts/prototypes/remote_zarr.py --targets eopf,cmems # a subset of stores
+.venv/bin/python scripts/prototypes/remote_zarr.py --full               # all parts, fsspec (~5 min)
+.venv/bin/python scripts/prototypes/remote_zarr.py                      # catalogs only (~5 s; paranoia runs this)
+.venv/bin/python scripts/prototypes/remote_zarr.py --full --targets eopf,cmems   # a subset of stores
 uv run --no-project --python .venv/bin/python --with obstore \
-    python scripts/prototypes/remote_zarr.py --store obstore            # obstore instead of fsspec
+    python scripts/prototypes/remote_zarr.py --full --store obstore     # obstore instead of fsspec
 ```
 
 Output: `artefacts/prototypes/remote_zarr/<store>/report.md` (+ `report.json`, one PNG per slice, the metadata cache). Offline, it prints a note and exits 0.

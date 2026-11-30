@@ -1,6 +1,6 @@
 # v0.16.0 — Remote Zarr stores, opened by URL
 
-Branch `eschalk/remote-zarr-design`, based on `main` (v0.13.1). To rebase on v0.14 / v0.15 once they are merged (they also change `opening.py`, `cli.py`, `plotting/api.py`, `DataProcessor.ts`, `package.json`).
+Branch `eschalk/remote-zarr-design`, based on `eschalk/v0.14-cf-decoding` (v0.14.0): merge 0.14 first.
 
 Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phases P1-P4; § 10.2 for what P1 built). Hub: [GETTING_STARTED.md](./GETTING_STARTED.md). Test plan: [MANUAL_TEST_PLAN_0.16.0.md](./MANUAL_TEST_PLAN_0.16.0.md).
 
@@ -45,3 +45,4 @@ npx vsce ls | wc -l                                   # 82 files
 
 1. docs(remote): design for remote Zarr and STAC browsing, with its prototype
 2. feat(remote): open public Zarr stores by URL, with a download budget (v0.16.0)
+3. chore(remote): rebase on v0.14: environment revision 4, quick prototype run, test plan for the plot settings editor

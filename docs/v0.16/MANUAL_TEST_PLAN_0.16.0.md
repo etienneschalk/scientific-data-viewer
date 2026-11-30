@@ -11,6 +11,7 @@ Everything here reads public data over the internet. Nothing has to be downloade
 3. Internet access. Behind a proxy, start VS Code from a shell where `HTTPS_PROXY` is set (the Python side reads it).
 4. Settings at their defaults: `scientificDataViewer.remote.maxDownloadMB` (64), `scientificDataViewer.plotTimeoutMs` (20000).
 5. Open a folder in VS Code (**File > Open Folder**, any folder): M11 saves plots there.
+6. This build is based on v0.14 (decoding, CF flags, the plot settings editor); its own test plan is [`MANUAL_TEST_PLAN_0.14.0.md`](../v0.14/MANUAL_TEST_PLAN_0.14.0.md).
 
 The demo datasets. Copy a URL from this table each time a step names a dataset:
 
@@ -32,9 +33,10 @@ curl -s "https://stac.core.eopf.eodc.eu/collections/sentinel-2-l2a/items?limit=1
 Where to look:
 
 - **The command**: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> > **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...**
-- **File Information** is the first section of the viewer.
-- **Dimension slices**: in **Global Plot Controls**. Each dimension has three boxes **start : stop : step**. A single index is a number in **start** with **stop** empty. **Reset** empties all of them.
-- **Create Plot** is in each variable's row, inside its group. Errors of a plot show under the plot, starting with `Data processing error:`.
+- **File Information** is the first section of the viewer. Its first line ends with **Decoding: …** and a **Reopen raw** / **Reopen decoded** link.
+- **Variables** are in the group cards: open the card (e.g. **Group: /measurements/reflectance/r60m**), then click the row of a variable to open it. Its **PLOT** section has **Create Plot** and **Settings**. The error of a plot shows under these buttons, starting with `Data processing error:`.
+- **Dimension slices**: click **Settings** of the variable. A panel opens on the tab **This variable**; under **Dimension slices**, each dimension has three boxes **start : stop : step**. A single index is a number in **start** with **stop** empty. **Reset** next to **Dimension slices** empties them; **Escape** closes the panel.
+- **How this file was opened** is the first entry of the **Troubleshooting** section, the last section of the viewer.
 - **Show Extension Logs** (command palette) shows what the backend did.
 
 ## M1 — The command and its input box
@@ -50,55 +52,55 @@ Where to look:
 
 1. Run the command, paste the **EOPF S2** URL, **Enter**.
 2. Within about 5 seconds a tab named `S2A_MSIL2A_20261029T102051_N0513_R065_T32TLP_20261029T164815.zarr` opens.
-3. **File Information**: **File Path** is the URL (**Copy** copies it), **Format: Zarr (remote)**, **Used Engine: zarr**. There is no **Size**.
+3. **File Information**: **File Path** is the URL (**Copy** copies it), **Format: Zarr (remote)**, **Used Engine: zarr**, **Decoding: CF decoded**. There is no **Size**.
 4. **Xarray HTML Representation**: a DataTree with `/conditions`, `/measurements`, `/quality`, and `/measurements/reflectance (31)`.
-5. The **Data Structure** view (outline, left) lists the groups. Clicking one scrolls to it.
-6. Run the command again with the same URL: the same tab comes to the front, no second tab opens.
+5. **Troubleshooting > How this file was opened**: the call starts with `xarray.open_datatree(` and the URL, followed by `# remote store (fsspec HTTP)`, then `engine='zarr',` and `create_default_indexes=False,  # viewer (remote store)`. **Copy** it, paste it in a Python console with `fsspec` and `aiohttp`: it opens the product.
+6. Click **Reopen raw**: **Decoding: raw (no CF decoding)**; in the card **Group: /measurements/reflectance/r60m**, `b04` is `uint16` (it was `float64`). Click **Reopen decoded**.
+7. The **Data Structure** view (outline, left) lists the groups. Clicking one scrolls to it.
+8. Run the command again with the same URL: the same tab comes to the front, no second tab opens.
 
 ## M3 — Plot a Sentinel-2 band
 
-1. In group `/measurements/reflectance/r60m`, click **Create Plot** on `b04` (red band, 60 m).
+1. In the card **Group: /measurements/reflectance/r60m**, open `b04` (red band, 60 m) and click **Create Plot**.
 2. In a few seconds: a 1830 × 1830 map of the coast near Nice, the sea at the bottom right, and a strip without data along the left edge (outside the satellite's swath).
-3. In group `/conditions/mask/l2a_classification/r60m`, click **Create Plot** on `scl` (scene classification): values 2 to 11, the sea in one flat color.
+3. In the card **Group: /conditions/mask/l2a_classification/r60m**, **Create Plot** on `scl` (scene classification): values 2 to 11, the sea in one flat color.
 
 ## M4 — The download budget refuses a full-resolution band
 
-1. In group `/measurements/reflectance/r10m`, click **Create Plot** on `b04` (10 m).
-2. Within 2 seconds, under the plot: `Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full. Slice the dimensions with large chunks to fewer values (Dimension slices), or raise the setting scientificDataViewer.remote.maxDownloadMB.`
+1. In the card **Group: /measurements/reflectance/r10m**, open `b04` (10 m) and click **Create Plot**.
+2. Within 2 seconds, under its buttons: `Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full. Slice the dimensions with large chunks to fewer values (Dimension slices), or raise the setting scientificDataViewer.remote.maxDownloadMB.`
 3. It answers at once because nothing is downloaded: the size is computed from the chunk grid before reading.
 
 ## M5 — ERA5 on Google Cloud (`gs://`)
 
-1. Open **ERA5**. Group `/`: 31 variables, dimensions `time` (552264), `latitude` (721), `longitude` (1440).
-2. **Create Plot** on `2m_temperature`, with no dimension slice: refused at once, `This plot would read about 2.3 TB of data`. (Without the budget, the automatic layout would draw one panel per hour.)
-3. In **Dimension slices**, type `0` in the **start** box of `time`. **Create Plot** on `2m_temperature`: a world map of 2 m temperature, titled `time = 1959-01-01`, in a few seconds.
-4. Change `time` to `-1`: the map of `time = 2021-12-31T23:00:00`.
+1. Open **ERA5**. Card **Group: /**: 31 variables, dimensions `time` (552264), `latitude` (721), `longitude` (1440).
+2. Open `2m_temperature`, click **Create Plot** with no slice: refused at once, `This plot would read about 2.3 TB of data`. (Without the budget, the automatic layout would draw one panel per hour.)
+3. Click **Settings** of `2m_temperature`, type `0` in the **start** box of `time`, click **Create Plot**: a world map of 2 m temperature, titled `time = 1959-01-01`, in a few seconds.
+4. Change `time` to `-1` and click **Create Plot**: the map of `time = 2021-12-31T23:00:00`.
 5. Click **Reset** next to **Dimension slices**.
 
 ## M6 — GFS forecasts: a series, not a map
 
 1. Open **GFS**. **Format: Zarr (remote)**; variables such as `temperature_2m` with the dimensions `init_time`, `lead_time`, `latitude`, `longitude`.
-2. Slices: `init_time` start `-1`, `lead_time` start `0`. **Create Plot** on `temperature_2m`: refused, `about 442.7 MB … The chunks of temperature_2m hold 1 x 105 x 121 x 121 values (init_time, lead_time, latitude, longitude)`. The store is cut into blocks of 105 forecast steps: one map reads 105 maps.
-3. Slices: keep `init_time` `-1`, empty `lead_time`, set `latitude` `360` and `longitude` `720` (the equator at 180°). **Create Plot**: a line of the temperature along the forecast lead time (up to 209 steps), within 20 seconds. The line can stop early when the latest forecast is still being written.
-4. Click **Reset**.
+2. **Settings** of `temperature_2m`: `init_time` start `-1`, `lead_time` start `0`. **Create Plot**: refused, `about 442.7 MB … The chunks of temperature_2m hold 1 x 105 x 121 x 121 values (init_time, lead_time, latitude, longitude)`. The store is cut into blocks of 105 forecast steps: one map reads 105 maps.
+3. Keep `init_time` `-1`, empty `lead_time`, set `latitude` `360` and `longitude` `720` (the equator at 180°). **Create Plot**: a line of the temperature along the forecast lead time (up to 209 steps), within 20 seconds. The line can stop early when the latest forecast is still being written.
+4. Click **Reset** next to **Dimension slices**.
 
 ## M7 — Copernicus Marine (a server that answers 403)
 
 1. Open **CMEMS**. It opens: before 0.16's fix, its 403 answer to a file that does not exist (`zarr.json`) failed the whole opening.
-2. Slice `time` start `0`. **Create Plot** on `zos` (sea surface height): a global ocean map, the continents blank.
-3. Click **Reset**.
+2. **Settings** of `zos` (sea surface height): `time` start `0`. **Create Plot**: a global ocean map, the continents blank.
 
 ## M8 — MUR SST on AWS (`s3://`)
 
 1. Open **MUR SST** (`s3://mur-sst/zarr-v1`). It opens within about 10 seconds. (Reading its 6,443-day time axis at opening took 30 seconds; 0.16 does not read it.)
-2. Slice `time` start `0`. **Create Plot** on `analysed_sst`: refused, `about 7.1 GB … 5 x 1799 x 3600 values (time, lat, lon)`. This grid has no small version to plot.
-3. Click **Reset**.
+2. **Settings** of `analysed_sst`: `time` start `0`. **Create Plot**: refused, `about 7.1 GB … 5 x 1799 x 3600 values (time, lat, lon)`. This grid has no small version to plot.
 
 ## M9 — Raise the budget
 
-1. Open **CMIP6**. Slice `time` start `0`. **Create Plot** on `tas`: refused, `about 90.2 MB of data, above the download budget of 64.0 MB`.
+1. Open **CMIP6**. **Settings** of `tas`: `time` start `0`. **Create Plot**: refused, `about 90.2 MB of data, above the download budget of 64.0 MB`.
 2. Set `scientificDataViewer.remote.maxDownloadMB` to `100`. **Create Plot** again: a world map of near-surface air temperature, `time = 2015-01-15 12:00:00`, in about 5 seconds.
-3. Set `maxDownloadMB` back to `64`. Click **Reset**.
+3. Set `maxDownloadMB` back to `64`.
 
 ## M10 — Errors you can act on
 
@@ -107,26 +109,26 @@ Open each URL with the command. The viewer shows an error page with a message an
 1. `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Microsoft Planetary Computer): `daymeteuwest.blob.core.windows.net refused anonymous access (HTTP 409) to …`, suggestion `Only public data can be opened: authenticated access is not supported yet. …`.
 2. `s3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr` (NASA VEDA, private): `s3.us-west-2.amazonaws.com refused anonymous access (HTTP 403) to s3://veda-data-store/…` (the server of the bucket's region).
 3. `https://data.eodc.eu/collections/EOPF_ZARR/products/does-not-exist.zarr` (a wrong path): `No Zarr store at …: no zarr.json, .zmetadata or .zgroup there.`, suggestion `Check the URL: it must point to the root of the store …`.
-4. Turn the network off (Wi-Fi off or cable out). Open **ERA5**: `Cannot reach storage.googleapis.com: …`, suggestion `Check the network connection. Behind a proxy, set HTTPS_PROXY …`. Turn the network back on and click **Refresh** (🔄): ERA5 opens.
+4. Turn the network off (Wi-Fi off or cable out). Open **ERA5**: `Cannot reach storage.googleapis.com: …`, suggestion `Check the network connection. Behind a proxy, set HTTPS_PROXY …`. Turn the network back on and click **Refresh** (circular arrow in the header): ERA5 opens.
 
 ## M11 — Saving and exporting the plot of a remote store
 
-1. In the **EOPF S2** tab, plot `b04` of `/measurements/reflectance/r60m` again. Click **Save** (disk icon) under the plot.
+1. In the **EOPF S2** tab, plot `b04` of `/measurements/reflectance/r60m` again. Click **Save** next to the plot.
 2. A notification says `Plot saved successfully: sdv-plots/S2A_MSIL2A_20261029T102051_N0513_R065_T32TLP_20261029T164815.zarr/measurements/reflectance/r60m/b04_<time>.png`. **Reveal in Explorer**: the file is under the folder you opened (Before you start, step 5), in `sdv-plots/`.
-3. Click **Save As** (next to Save): the dialog proposes the same folder.
-4. Click **Export Webview Content** (download icon, top right): the dialog proposes `S2A_…zarr_webview_<time>.html` in the folder you opened. Save it and open it in a browser: the page shows the URL in File Information.
-5. In a new window without a folder (**File > New Window**), open **ERA5** and save a plot (slice `time` `0`): the file goes under your home folder, in `sdv-plots/`.
+3. Click **Save As...**: the dialog proposes the same folder.
+4. Click the **export** icon (arrow down) in the header: the dialog proposes `S2A_…zarr_webview_<time>.html` in the folder you opened. Save it and open it in a browser: the page shows the URL in File Information.
+5. In a new window without a folder (**File > New Window**), open **ERA5**, plot `2m_temperature` with `time` = `0` and click **Save**: the file goes under your home folder, in `sdv-plots/`.
 
 ## M12 — Python packages
 
-1. **Extension's own environment** (`useExtensionOwnEnvironment` on, environment created by 0.13.x): at the first start of 0.16, a notification shows `Scientific Data Viewer: rebuilding its Python environment for this new version (this can take a few minutes)…`, then `Scientific Data Viewer: Python environment rebuilt for this new version.` **Show Extension Logs** contains `Recreating extension virtual environment: the required packages changed`. Then the demos open. Reload the window: no second rebuild.
+1. **Extension's own environment** (`useExtensionOwnEnvironment` on): at the first start of this build, a notification shows `Scientific Data Viewer: rebuilding its Python environment for this new version (this can take a few minutes)…`, then `Scientific Data Viewer: Python environment rebuilt for this new version.` **Show Extension Logs** contains `Recreating extension virtual environment: environment revision 3 is older than required revision 4` (`revision 2` for an environment of 0.13.x: one rebuild covers both). Then the demos open. Reload the window: no second rebuild.
 2. **Your own interpreter without `fsspec` / `aiohttp`**. Create one from the repository folder:
 
    ```bash
    uv venv artefacts/venv-no-fsspec && uv pip install --python artefacts/venv-no-fsspec/bin/python xarray zarr matplotlib
    ```
 
-   Set `scientificDataViewer.python.overridePythonInterpreter` (user settings) to `<repository>/artefacts/venv-no-fsspec/bin/python` and run **Scientific Data Viewer: Refresh Python Environment**. Open **ERA5**: `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`, suggestion `Install required packages: pip install fsspec aiohttp`. In the troubleshooting list of that page, click **Install fsspec and aiohttp**; when the installation ends, click **Refresh** (🔄): ERA5 opens. Remove the override afterwards.
+   Set `scientificDataViewer.python.overridePythonInterpreter` (user settings) to `<repository>/artefacts/venv-no-fsspec/bin/python` and run **Scientific Data Viewer: Refresh Python Environment**. Open **ERA5**: `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`, suggestion `Install required packages: pip install fsspec aiohttp`. In the troubleshooting list of that page, click **Install fsspec and aiohttp**; when the installation ends, click **Refresh** (circular arrow): ERA5 opens. Remove the override afterwards.
 
 3. **Help > Welcome** > the Scientific Data Viewer walkthrough > **Set up Python**: the package table has a row `Remote Zarr (by URL) | fsspec, aiohttp`.
 

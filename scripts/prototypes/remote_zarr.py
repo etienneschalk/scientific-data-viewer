@@ -23,17 +23,20 @@ viewer's backend, with plain xarray / zarr / fsspec / matplotlib:
    and what a store without consolidated metadata does over plain HTTPS.
 
 Usage:
+    .venv/bin/python scripts/prototypes/remote_zarr.py         # catalogs only, ~5 s (paranoia)
+    .venv/bin/python scripts/prototypes/remote_zarr.py --full  # every part, ~5 min
     .venv/bin/python scripts/prototypes/remote_zarr.py [--out DIR] [--only stac,open,...]
     # obstore instead of fsspec (and the Planetary Computer target, which needs
     # a SAS token per request):
     uv run --no-project --python .venv/bin/python --with obstore \\
-        python scripts/prototypes/remote_zarr.py --store obstore
+        python scripts/prototypes/remote_zarr.py --full --store obstore
 
 Each store is opened in its own child process, with an address-space limit
 (CHILD_ADDRESS_SPACE), so a store that needs too much memory fails alone.
 Needs internet. Without it, it prints a note and exits 0 (paranoia's
-``prototypes`` step must not fail on an offline machine). A full run takes
-about 5 minutes and downloads about 50 MB.
+``prototypes`` step must not fail on an offline machine). Without arguments
+only the catalogs are read (paranoia runs it so); ``--full`` takes about 5
+minutes and downloads about 50 MB.
 Output: artefacts/prototypes/remote_zarr/ (git-ignored): report.md,
 report.json, one PNG per slice, cache/.
 """
@@ -935,7 +938,8 @@ def child_main(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--only", default="stac,open,slice,cache,urls")
+    parser.add_argument("--only", default=None, help="parts to run (default: stac)")
+    parser.add_argument("--full", action="store_true", help="every part")
     parser.add_argument("--store", choices=("fsspec", "obstore"), default="fsspec")
     parser.add_argument(
         "--targets", default="", help="comma-separated name prefixes to keep"
@@ -946,7 +950,11 @@ def main() -> int:
     args = parser.parse_args()
     if args.child:
         return child_main(args)
-    parts = set(args.only.split(","))
+    parts = set(
+        (args.only or ("stac,open,slice,cache,urls" if args.full else "stac")).split(
+            ","
+        )
+    )
     out: Path = args.out / args.store
     out.mkdir(parents=True, exist_ok=True)
 

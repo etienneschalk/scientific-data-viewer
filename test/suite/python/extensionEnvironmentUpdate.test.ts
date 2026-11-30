@@ -299,7 +299,24 @@ suite('Extension environment update on new version', () => {
             updatedAt: '2026-11-18T10:00:00.000Z',
         });
         assert.ok(ALL_REQUIREMENTS.includes('seaborn'));
-        assert.strictEqual(manager.ENVIRONMENT_REVISION, 3);
+        assert.ok(manager.ENVIRONMENT_REVISION >= 3);
+        assert.match(manager.getUpdateReason() ?? '', /older than required/);
+    });
+
+    test('v0.14 revision 3 environments are updated (fsspec, aiohttp)', () => {
+        const manager = makeExistingEnvironment();
+        // State written by v0.14: its requirements, without the remote packages
+        const remote = ['fsspec', 'aiohttp'];
+        writeState(manager, {
+            revision: 3,
+            requirements: [
+                ...ALL_REQUIREMENTS.filter((r) => !remote.includes(r)),
+                ...ENVIRONMENT_CONSTRAINTS,
+            ],
+            updatedAt: '2026-11-30T10:00:00.000Z',
+        });
+        assert.ok(remote.every((r) => ALL_REQUIREMENTS.includes(r)));
+        assert.strictEqual(manager.ENVIRONMENT_REVISION, 4);
         assert.match(manager.getUpdateReason() ?? '', /older than required/);
     });
 

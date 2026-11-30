@@ -2,7 +2,7 @@
 
 v0.16.0 opens **public Zarr stores by URL**: the command **Open Remote Dataset (Zarr URL)...** takes an `https://`, `s3://` or `gs://` URL and shows the store like a local file, without downloading it. Plots of a remote store have a **download budget**: a plot whose chunks pass `scientificDataViewer.remote.maxDownloadMB` (64 MB) is refused before anything is read. This is phase P1 of the [design](../design/REMOTE_ZARR.md); catalog browsing (STAC) is P2. This page is the entry point: what to read, what to review closely, what to test.
 
-It is built on `main` (v0.13.1). v0.14 (`eschalk/v0.14-cf-decoding`) and v0.15 (`eschalk/v0.15-cf-flags`) are still open and also change `python/sdv_backend/opening.py`, `cli.py`, `plotting/api.py`, `DataProcessor.ts` and `package.json`: rebase this branch once they are merged. The remote code is a new module with small hooks in those files, to keep that rebase short.
+It is built on `eschalk/v0.14-cf-decoding` (v0.14.0, which also holds the CF flags work first written for 0.15): merge 0.14 first. Remote stores go through 0.14's opening code (`_open_with_engine`), so the decoding settings, **Reopen raw** and **Troubleshooting > How this file was opened** work for them too.
 
 ---
 
@@ -50,7 +50,8 @@ The code worth reading slowly, most important first:
 1. **`_remote_store`** in `python/sdv_backend/remote.py`: the zarr store wrapper. A 403 becomes "absent", data bytes are counted against the budget. Every remote read goes through it.
 2. **`download_budget_refusal`** (same file) and its call in `plotting/api.py`: the chunk arithmetic (indices touched per dimension, stored dtype). A wrong estimate either refuses good plots or lets big ones through. Tests: `test_the_estimate_counts_the_chunks_a_selection_touches`.
 3. **`parse_location`** in `cli.py` and the `RemoteUrl` branches in `formats/detect.py`, `opening.py`, `info/extract.py`: local files must take exactly the path they took before.
-4. **`src/common/remote.ts`** and its uses in `UIController.ts` (`requireCurrentFile`, `checkFileSize`) and `DataProcessor.ts` (location given to the backend, budget argument, 60 s minimum timeout).
+4. **`_open_remote`** in `opening.py`: the remote branch of `open_datatree_with_fallback`. It passes the store `remote.py` builds to `_open_with_engine` (optional `prepared` location), then turns failures into messages and refuses an empty tree.
+5. **`src/common/remote.ts`** and its uses in `UIController.ts` (`requireCurrentFile`, `checkFileSize`) and `DataProcessor.ts` (location given to the backend, budget argument, 60 s minimum timeout).
 
 Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json` contributions, the screenshot tool's `--file <URL>`.
 
