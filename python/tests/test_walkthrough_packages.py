@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from sdv_backend.environment.packages import ENGINE_PACKAGES
+from sdv_backend.remote import REMOTE_PACKAGES
 
 SETUP_PYTHON_PAGE = (
     Path(__file__).resolve().parents[2] / "media" / "walkthrough" / "setup-python.md"
@@ -23,6 +24,6 @@ SETUP_PYTHON_PAGE = (
 def test_setup_python_page_names_every_backend_package() -> None:
     text = SETUP_PYTHON_PAGE.read_text(encoding="utf-8")
     mentioned = set(re.findall(r"`([A-Za-z0-9_.-]+)(?:[<>=!~][^`]*)?`", text))
-    required = {"xarray", "matplotlib", *ENGINE_PACKAGES.values()}
+    required = {"xarray", "matplotlib", *ENGINE_PACKAGES.values(), *REMOTE_PACKAGES}
     missing = sorted(required - mentioned)
     assert not missing, f"setup-python.md does not name: {', '.join(missing)}"

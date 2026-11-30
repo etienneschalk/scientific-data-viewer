@@ -31,6 +31,7 @@ from sdv_backend.info.variables import (
     is_datetime_variable,
 )
 from sdv_backend.opening import OpenedData
+from sdv_backend.remote import RemoteUrl
 from sdv_backend.results import FileFormatInfo, FileInfoError, FileInfoResult
 from sdv_backend.types import DictOfDatasets
 
@@ -92,7 +93,11 @@ def get_file_info(
                 format_info=file_format_info,
                 used_engine=opened.used_engine,
                 open_report=opened.report,
-                fileSize=os.path.getsize(file_path),
+                fileSize=(
+                    None
+                    if isinstance(file_path, RemoteUrl)
+                    else os.path.getsize(file_path)
+                ),
                 xarray_html_repr=repr_html,
                 xarray_text_repr=repr_text,
                 xarray_show_versions=versions_text,
@@ -104,9 +109,17 @@ def get_file_info(
                 xarray_text_repr_flattened={},
                 datetime_variables={},
             )
+            # Min / max of a datetime variable read it in full: 27 s for the
+            # time axis of AWS MUR SST. Not shown in the viewer: skipped remotely.
+            load_datetime_ranges = not isinstance(file_path, RemoteUrl)
             for group, xds in groups.items():
                 _add_group_info(
-                    info, group, xds, inherited_sources.get(group, {}), options
+                    info,
+                    group,
+                    xds,
+                    inherited_sources.get(group, {}),
+                    options,
+                    load_datetime_ranges,
                 )
 
         logger.info(f"Detected datetime variables: {info.datetime_variables}")
@@ -123,7 +136,9 @@ def _file_info_error(
     return FileInfoError(
         error=str(exc) or type(exc).__name__,
         error_type=type(exc).__name__,
-        suggestion="Check if the file is corrupted or in an unsupported format",
+        # RemoteOpenError carries its own (network, access, URL)
+        suggestion=getattr(exc, "suggestion", None)
+        or "Check if the file is corrupted or in an unsupported format",
         format_info=file_format_info,
         xarray_show_versions=versions_text,
     )
@@ -252,6 +267,7 @@ def _add_group_info(
     xds: xr.Dataset,
     inherited_from: dict[str, str],
     options: InfoOptions,
+    load_datetime_ranges: bool = True,
 ) -> None:
     """Fill every ``*_flattened`` entry of ``info`` for one group."""
     logger.info(f"Processing group: {group}")
@@ -275,7 +291,9 @@ def _add_group_info(
                 f"Found datetime coordinate: {group}/{coord_name} (dtype: {coord.dtype})"
             )
             info.datetime_variables.setdefault(group, []).append(
-                _datetime_range(str(coord_name), coord, "coordinate")
+                _datetime_range(
+                    str(coord_name), coord, "coordinate", load_datetime_ranges
+                )
             )
 
     for var_name, var in xds.data_vars.items():
@@ -293,7 +311,7 @@ def _add_group_info(
                 f"Found datetime data variable: {group}/{var_name} (dtype: {var.dtype})"
             )
             info.datetime_variables.setdefault(group, []).append(
-                _datetime_range(str(var_name), var, "variable")
+                _datetime_range(str(var_name), var, "variable", load_datetime_ranges)
             )
 
     repr_text, repr_html = _text_and_html_repr(xds)
@@ -301,13 +319,18 @@ def _add_group_info(
     info.xarray_text_repr_flattened[group] = repr_text
 
 
-def _datetime_range(name: str, da: xr.DataArray, kind: str) -> dict[str, Any]:
+def _datetime_range(
+    name: str, da: xr.DataArray, kind: str, load: bool = True
+) -> dict[str, Any]:
     """{'name', 'min', 'max'} with ISO strings, ignoring NaT / missing values.
 
-    ``min`` / ``max`` are None when there is no valid value or they cannot be
-    computed. Works for ``datetime64`` and cftime (non-standard calendars).
+    ``min`` / ``max`` are None when there is no valid value, they cannot be
+    computed, or ``load`` is False. Works for ``datetime64`` and cftime
+    (non-standard calendars).
     """
     min_val = max_val = None
+    if not load:
+        return {"name": name, "min": min_val, "max": max_val}
     try:
         values = np.asarray(da.values).ravel()
         if np.issubdtype(values.dtype, np.datetime64):

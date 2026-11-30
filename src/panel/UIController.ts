@@ -32,6 +32,7 @@ import { SaveResult } from './communication/MessageTypes';
 import { CreatePlotResponse } from '../shared/plotLayout';
 import { ThemeManager } from './ThemeManager';
 import { PerformanceTimer } from '../common/PerformanceTimer';
+import { datasetLocation, isRemoteUri, remoteSaveBase } from '../common/remote';
 
 /** Commands the webview may run through `executeCommand`. */
 export const WEBVIEW_ALLOWED_COMMANDS: ReadonlySet<string> = new Set([
@@ -175,11 +176,14 @@ export class UIController {
         );
     }
 
+    /** Path of the data file; for a remote store, the one it has for saving. */
     private requireCurrentFile(): string {
         if (!this.fileUri) {
             throw new Error('No file loaded');
         }
-        return this.fileUri.fsPath;
+        return isRemoteUri(this.fileUri)
+            ? remoteSaveBase(this.fileUri)
+            : this.fileUri.fsPath;
     }
 
     /**
@@ -227,19 +231,9 @@ export class UIController {
             );
         }
 
-        const stat = await vscode.workspace.fs.stat(
-            vscode.Uri.file(fileUri.fsPath),
-        );
-        const maxSizeMB = getMaxSize();
-        // A directory (Zarr store) reports the size of its entry, not of its
-        // data: the limit is for files only (see the setting's description)
-        const isDirectory = (stat.type & vscode.FileType.Directory) !== 0;
-        if (!isDirectory && stat.size > maxSizeMB * 1024 * 1024) {
-            throw new Error(
-                `File too large (${Math.round(
-                    stat.size / 1024 / 1024,
-                )}MB). Maximum allowed: ${maxSizeMB}MB`,
-            );
+        // A remote store has no size to check: its plots have a download budget
+        if (!isRemoteUri(fileUri)) {
+            await this.checkFileSize(fileUri);
         }
 
         const operationId = `info-${this.id}-${++this.infoRunCounter}`;
@@ -267,6 +261,23 @@ export class UIController {
             );
         }
         return response.result;
+    }
+
+    private async checkFileSize(fileUri: vscode.Uri): Promise<void> {
+        const stat = await vscode.workspace.fs.stat(
+            vscode.Uri.file(fileUri.fsPath),
+        );
+        const maxSizeMB = getMaxSize();
+        // A directory (Zarr store) reports the size of its entry, not of its
+        // data: the limit is for files only (see the setting's description)
+        const isDirectory = (stat.type & vscode.FileType.Directory) !== 0;
+        if (!isDirectory && stat.size > maxSizeMB * 1024 * 1024) {
+            throw new Error(
+                `File too large (${Math.round(
+                    stat.size / 1024 / 1024,
+                )}MB). Maximum allowed: ${maxSizeMB}MB`,
+            );
+        }
     }
 
     private async handleCreatePlot(
@@ -569,7 +580,7 @@ export class UIController {
             this.lastLoadTime = new Date();
             this.messageBus.emit('dataLoaded', {
                 data: {
-                    currentFile: fileUri.fsPath,
+                    currentFile: datasetLocation(fileUri),
                     dataInfo,
                     lastLoadTime: this.lastLoadTime.toISOString(),
                 },

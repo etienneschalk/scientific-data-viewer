@@ -16,6 +16,7 @@
 //   --chrome <path>     Chrome / Chromium / Edge (default: $CHROME_PATH, then
 //                       Playwright's Chromium, then the usual install locations)
 //   --file <path>       screenshot this data file instead of the generated one
+//                       (or the URL of a remote Zarr store)
 //   --theme <id>        only this theme (repeatable; see themes.mjs)
 //   --scenario <name>   only this scenario (repeatable)
 //   --setting <k=v>     override an extension setting, e.g. nestedAttributesView=false
@@ -421,7 +422,9 @@ async function main() {
     const versionDir = path.resolve(REPO, options.out, versionFolder());
     const fixtureDir = path.resolve(REPO, options.out, '.fixture');
     fs.mkdirSync(fixtureDir, { recursive: true });
-    let dataFile = options.file && path.resolve(options.file);
+    // A URL (remote Zarr store) goes to the backend as it is
+    const isUrl = /^[a-z][a-z0-9+.-]*:\/\//i.test(options.file ?? '');
+    let dataFile = options.file && (isUrl ? options.file : path.resolve(options.file));
     const brokenFile = path.join(fixtureDir, 'not_a_netcdf_file.nc');
     if (!dataFile) {
         dataFile = path.join(fixtureDir, 'screenshot_sample.nc');
@@ -467,6 +470,7 @@ async function main() {
             netcdfEngineOrder: config.netcdfEngineOrder,
             showInheritedCoordinates: config.showInheritedCoordinates,
             facetgridFigsize: null,
+            maxDownloadMB: isUrl ? config['remote.maxDownloadMB'] : undefined,
         });
         const key = JSON.stringify(args);
         if (!plotCache.has(key)) {

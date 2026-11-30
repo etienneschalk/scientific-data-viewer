@@ -572,6 +572,26 @@ suite('buildCreatePlotCliArgs', () => {
             assert.ok(args.includes(flag), flag);
         }
     });
+
+    test('passes the download budget of a remote store', () => {
+        const url = 'https://data.dynamical.org/noaa/gfs/forecast/latest.zarr';
+        const args = buildCreatePlotCliArgs(
+            url,
+            { variable: '/temperature_2m' },
+            { ...baseOptions, maxDownloadMB: 64 },
+        );
+        assert.deepStrictEqual(args.slice(0, 3), [
+            'plot',
+            url,
+            '/temperature_2m',
+        ]);
+        assert.deepStrictEqual(args.slice(-2), ['--max-download-mb', '64']);
+        assert.ok(
+            !buildCreatePlotCliArgs('/d/a.nc', { variable: '/t' }, baseOptions)
+                .join(' ')
+                .includes('--max-download-mb'),
+        );
+    });
 });
 
 suite('decoding CLI flags (info and plot)', () => {

@@ -64,6 +64,7 @@ HOST_LAYERS = [
         "python/ExtensionVirtualEnvironmentManager",
         "python/officialPythonExtensionApiUtils",
         "common/PerformanceTimer",
+        "common/remote",
     ],
     [
         "common/runProcess",
@@ -104,6 +105,7 @@ PY_PACKAGES = {
     "opening": ("opening.py", "OpenedData · engine + decode_times fallback"),
     "decoding": ("decoding.py", "decoders + backend_kwargs: sources, allowlist"),
     "flags": ("flags.py", "CF flag_values / flag_masks / flag_meanings"),
+    "remote": ("remote.py", "RemoteUrl · HTTP Zarr store · download budget"),
     "formats": ("formats/", None),
     "environment": ("environment/", None),
 }

@@ -69,7 +69,7 @@ files below the data file's folder (or the temp folder) — see `resolveWebviewF
 ## Python backend (`python/sdv_backend/`)
 
 See the module table in `docs/DEVELOPMENT.md`. Dependencies point one way:
-`cli → info / plotting → opening → formats → environment`. Unexpected exceptions still
+`cli → info / plotting → opening → formats → remote → environment`. Unexpected exceptions still
 produce JSON (`{"error": ...}`), so the extension can always show a message.
 
 ## Testing

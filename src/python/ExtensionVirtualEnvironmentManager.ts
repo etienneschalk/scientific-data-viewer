@@ -29,6 +29,9 @@ export const ALL_REQUIREMENTS: readonly string[] = [
     'cdflib',
     // seaborn: colormaps of the cmap control (seaborn:rocket...), optional
     'seaborn',
+    // Remote Zarr stores (Open Remote Dataset): fsspec's HTTP file system
+    'fsspec',
+    'aiohttp',
 ];
 
 /**

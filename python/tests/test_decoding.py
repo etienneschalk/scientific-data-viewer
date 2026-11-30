@@ -197,6 +197,16 @@ def test_format_open_call_comments_each_source() -> None:
     assert "        'filter_by_keys': {'a': 1},  # setting" in call
 
 
+def test_format_open_call_keeps_a_location_comment_after_its_comma() -> None:
+    # Kerchunk JSON and remote stores comment their location: the copied
+    # snippet must stay valid Python
+    location = "'refs.json'  # references, target paths made absolute"
+    call = format_open_call("xarray.open_dataset", location, "kerchunk", [])
+
+    assert "    'refs.json',  # references, target paths made absolute" in call
+    compile(call, "<open call>", "eval")
+
+
 @pytest.mark.parametrize(
     "text",
     ["[]", '{"netcdf4": 1}', "not json"],

@@ -20,6 +20,7 @@ from sdv_backend.formats.zarr import (
     looks_like_zip,
     zip_zarr_root_prefix,
 )
+from sdv_backend.remote import RemoteUrl, remote_format_info
 from sdv_backend.results import FileFormatInfo
 from sdv_backend.types import SupportedExtensionType
 
@@ -71,6 +72,8 @@ def detect_file_format(
     FileFormatInfo
         Information about the detected file format including available engines
     """
+    if isinstance(file_path, RemoteUrl):
+        return remote_format_info()
     ext: str = file_path.suffix.lower()
     zip_store = looks_like_zip(file_path)
     if zip_store:

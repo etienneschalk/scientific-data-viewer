@@ -303,7 +303,9 @@ def format_open_call(
 ) -> str:
     """Python snippet reproducing the open call, each keyword commented with
     its source (copied from the Troubleshooting section)."""
-    lines = [f"{function}(", f"    {location},"]
+    # A comment in the location (``'refs.json'  # ...``) goes after its comma
+    code, sep, comment = location.partition("  # ")
+    lines = [f"{function}(", f"    {code},{sep}{comment}"]
     if engine is not None:
         lines.append(f"    engine={engine!r},")
     for kwarg in kwargs:

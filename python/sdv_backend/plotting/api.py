@@ -58,6 +58,7 @@ from sdv_backend.plotting.selection import (
     split_variable_path,
 )
 from sdv_backend.plotting.style import MATPLOTLIB_RC_CONTEXT
+from sdv_backend.remote import RemoteUrl, download_budget_refusal
 from sdv_backend.results import CreatePlotError, CreatePlotResult, FileFormatInfo
 
 
@@ -161,6 +162,12 @@ def create_plot(
                 var, applied_isel = apply_dimension_slices(
                     var, options.dimension_slices
                 )
+                if isinstance(file_path, RemoteUrl):
+                    refusal = download_budget_refusal(
+                        file_path, get_variable(group, variable_name), applied_isel
+                    )
+                    if refusal:
+                        raise PlotInputError(refusal)
                 hidden = (
                     _hide_flags(var, group, applied_isel, options, opened, raw_group)
                     if options.hide_flags

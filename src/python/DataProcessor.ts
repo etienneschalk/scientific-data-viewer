@@ -12,12 +12,14 @@ import {
     getShowInheritedCoordinates,
     getFacetgridFigsize,
     getPlotTimeoutMs,
+    getRemoteMaxDownloadMB,
     uriRequestsKerchunkOpen,
     getDecodingSettings,
     getEngineBackendKwargs,
     DecodingSettings,
     EngineBackendKwargs,
 } from '../common/config';
+import { datasetLocation, isRemoteUri } from '../common/remote';
 import {
     DataInfoPythonResponse,
     CreatePlotPythonResponse,
@@ -116,6 +118,8 @@ export interface CreatePlotCliOptions extends DecodingCliOptions {
     showInheritedCoordinates: boolean;
     openAsKerchunk?: boolean;
     facetgridFigsize?: [number, number] | null;
+    /** Remote stores only: download budget of the plot, in MB */
+    maxDownloadMB?: number;
 }
 
 function isNonEmpty(value: string | null | undefined): value is string {
@@ -217,6 +221,9 @@ export function buildCreatePlotCliArgs(
         );
     }
     pushDecodingCliArgs(args, options);
+    if (options.maxDownloadMB !== undefined) {
+        args.push('--max-download-mb', String(options.maxDownloadMB));
+    }
     return args;
 }
 
@@ -225,6 +232,9 @@ export function buildCreatePlotCliArgs(
  * plotting); this only guards against a hung interpreter or remote store.
  */
 export const DATA_INFO_TIMEOUT_MS = 5 * 60 * 1000;
+
+/** Least time a plot of a remote store gets, whatever `plotTimeoutMs` says. */
+export const REMOTE_MIN_PLOT_TIMEOUT_MS = 60 * 1000;
 
 export class DataProcessor {
     private readonly scriptPath: string;
@@ -261,7 +271,7 @@ export class DataProcessor {
             );
         }
 
-        const args = buildGetDataInfoCliArgs(uri.fsPath, {
+        const args = buildGetDataInfoCliArgs(datasetLocation(uri), {
             convertBandsToVariables: open.convertBandsToVariables,
             smallVariableBytes: getSmallVariableBytes(),
             smallValueDisplayMaxLen: getSmallValueDisplayMaxLen(),
@@ -311,7 +321,8 @@ export class DataProcessor {
         }
 
         const style = getMatplotlibStyle();
-        const args = buildCreatePlotCliArgs(uri.fsPath, plot, {
+        const remote = isRemoteUri(uri);
+        const args = buildCreatePlotCliArgs(datasetLocation(uri), plot, {
             style,
             convertBandsToVariables: open.convertBandsToVariables,
             netcdfEngineOrder: getNetcdfEngineOrder(),
@@ -321,7 +332,12 @@ export class DataProcessor {
             decoding: getDecodingSettings(),
             raw: open.raw,
             engineBackendKwargs: getEngineBackendKwargs(),
+            maxDownloadMB: remote ? getRemoteMaxDownloadMB() : undefined,
         });
+        // A remote plot downloads its data first: 64 MB took 45 s from one server
+        if (remote) {
+            timeoutMs = Math.max(timeoutMs, REMOTE_MIN_PLOT_TIMEOUT_MS);
+        }
 
         Logger.info(
             `[DataProcessor] [createPlot] Creating plot for variable '${plot.variable}' with style '${style}' (operation: ${plot.operationId ?? 'none'}, timeout: ${timeoutMs}ms)`,

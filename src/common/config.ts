@@ -10,6 +10,7 @@ export const CMD_OPEN_VIEWER_MULTIPLE =
     'scientificDataViewer.openViewerMultiple';
 export const CMD_OPEN_VIEWER_FOLDER = 'scientificDataViewer.openViewerFolder';
 export const CMD_OPEN_AS_KERCHUNK = 'scientificDataViewer.openAsKerchunk';
+export const CMD_OPEN_REMOTE_DATASET = 'scientificDataViewer.openRemoteDataset';
 export const CMD_REFRESH_PYTHON_ENVIRONMENT =
     'scientificDataViewer.refreshPythonEnvironment';
 export const CMD_SHOW_LOGS = 'scientificDataViewer.showLogs';
@@ -65,6 +66,7 @@ const DECODING_DECODE_TIMES = 'decoding.decodeTimes';
 const DECODING_DECODE_COORDS = 'decoding.decodeCoords';
 const DECODING_USE_CFTIME = 'decoding.useCftime';
 const ENGINE_BACKEND_KWARGS = 'engineBackendKwargs';
+const REMOTE_MAX_DOWNLOAD_MB = 'remote.maxDownloadMB';
 
 // Default values
 const DEFAULT_MAX_FILE_SIZE = 1000000000000;
@@ -95,6 +97,7 @@ const DEFAULT_FACETGRID_FIGSIZE: readonly number[] = [];
 /** Smallest panel side in inches, as in the package.json schema */
 const MIN_FACETGRID_FIGSIZE = 0.1;
 const DEFAULT_SHOW_LOAD_TIME_IN_LOCAL_TIME = true;
+const DEFAULT_REMOTE_MAX_DOWNLOAD_MB = 64;
 
 // Configuration functions
 export function getUseExtensionOwnEnvironmentConfigFullKey(): string {
@@ -200,6 +203,20 @@ export function getNestedAttributesView(): boolean {
         NESTED_ATTRIBUTES_VIEW,
         DEFAULT_NESTED_ATTRIBUTES_VIEW,
     );
+}
+
+/**
+ * Download budget of one plot of a remote store, in MB (10^6 bytes): a plot
+ * whose chunks add up to more is refused before anything is read.
+ */
+export function getRemoteMaxDownloadMB(): number {
+    const value = getWorkspaceConfig().get<number>(
+        REMOTE_MAX_DOWNLOAD_MB,
+        DEFAULT_REMOTE_MAX_DOWNLOAD_MB,
+    );
+    return typeof value === 'number' && Number.isFinite(value) && value > 0
+        ? value
+        : DEFAULT_REMOTE_MAX_DOWNLOAD_MB;
 }
 
 export function getPlotTimeoutMs(): number {

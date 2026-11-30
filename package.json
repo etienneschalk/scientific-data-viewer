@@ -2,7 +2,7 @@
     "name": "scientific-data-viewer",
     "displayName": "Scientific Data Viewer – NetCDF, Zarr, HDF5, GRIB, GeoTIFF",
     "description": "View NetCDF, Zarr, HDF5, GRIB, GeoTIFF, CDF and Kerchunk files in VS Code: browse dimensions, variables and attributes, and plot any variable with xarray.",
-    "version": "0.14.0",
+    "version": "0.16.0",
     "publisher": "eschalk0",
     "icon": "media/icon.png",
     "galleryBanner": {
@@ -92,6 +92,12 @@
                 "title": "Open as Kerchunk / virtual Zarr",
                 "category": "Scientific Data Viewer",
                 "description": "Experimental: open a Kerchunk JSON or Parquet reference file as virtual Zarr (does not steal ordinary JSON editors)"
+            },
+            {
+                "command": "scientificDataViewer.openRemoteDataset",
+                "title": "Open Remote Dataset (Zarr URL)...",
+                "category": "Scientific Data Viewer",
+                "description": "Opens a public remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it"
             },
             {
                 "command": "scientificDataViewer.refreshPythonEnvironment",
@@ -215,6 +221,10 @@
                 },
                 {
                     "command": "scientificDataViewer.openAsKerchunk",
+                    "when": "true"
+                },
+                {
+                    "command": "scientificDataViewer.openRemoteDataset",
                     "when": "true"
                 },
                 {
@@ -1016,6 +1026,14 @@
                     },
                     "description": "Extra backend_kwargs passed to xarray, per engine (user settings only).",
                     "markdownDescription": "Extra `backend_kwargs` passed to `xarray.open_dataset` / `open_datatree`, per engine, e.g. `{\"h5netcdf\": {\"phony_dims\": \"sort\"}}` or `{\"cfgrib\": {\"filter_by_keys\": {\"typeOfLevel\": \"surface\"}}}`.\n\n**Allowed keys only**: `netcdf4`: `auto_complex`; `h5netcdf`: `phony_dims`, `invalid_netcdf`, `decode_vlen_strings`; `scipy`: `mmap`; `zarr`: `consolidated`, `zarr_format`, `use_zarr_fill_value_as_mask`; `cfgrib`: `filter_by_keys`, `read_keys`, `ignore_keys`, `encode_cf`, `squeeze`, `time_dims`, `errors`, `extra_coords`, `coords_as_attributes`, `cache_geo_coords`; `rasterio`: `parse_coordinates`, `masked`, `default_name`. Other keys (writing modes, `storage_options`, drivers, credentials...) are ignored and listed in **Troubleshooting > How this file was opened**.\n\nFor safety this setting is **read from your user settings only**: a value in a workspace `.vscode/settings.json` (e.g. in a cloned repository) is ignored. Use **Refresh** (🔄) after changing."
+                },
+                "scientificDataViewer.remote.maxDownloadMB": {
+                    "type": "number",
+                    "default": 64,
+                    "exclusiveMinimum": 0,
+                    "order": 1020,
+                    "description": "Download budget of one plot of a remote dataset, in MB.",
+                    "markdownDescription": "Download budget of **one plot** of a remote dataset (**Open Remote Dataset (Zarr URL)...**), in **MB** (10^6 bytes). Before reading, the viewer adds up the chunks the plot needs (uncompressed: the real download is often smaller) and refuses the plot when they pass this budget, with the size and the chunk shape. Slice the dimensions with large chunks, or raise this value. Default: 64."
                 }
             }
         }

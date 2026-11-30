@@ -121,7 +121,8 @@ export interface DataInfoResult {
     used_engine: string;
     /** How the file was opened (Troubleshooting > How this file was opened) */
     open_report?: OpenReport;
-    fileSize: number;
+    /** Bytes; null for a remote store */
+    fileSize: number | null;
     xarray_html_repr: string;
     xarray_text_repr: string;
     xarray_show_versions: string;

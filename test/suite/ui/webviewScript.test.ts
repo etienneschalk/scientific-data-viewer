@@ -788,6 +788,11 @@ suite('Webview script (jsdom)', () => {
             ),
         );
         harness.click(
+            harness.document.querySelector(
+                '[data-action="install-packages"][data-packages="fsspec,aiohttp"]',
+            ),
+        );
+        harness.click(
             harness.document.querySelector('[data-action="show-logs"]'),
         );
 
@@ -803,6 +808,10 @@ suite('Webview script (jsdom)', () => {
             {
                 command: 'scientificDataViewer.python.installPackages',
                 args: [['kerchunk']],
+            },
+            {
+                command: 'scientificDataViewer.python.installPackages',
+                args: [['fsspec', 'aiohttp']],
             },
             { command: 'scientificDataViewer.showLogs' },
         ]);

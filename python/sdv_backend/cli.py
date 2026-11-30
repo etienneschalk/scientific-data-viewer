@@ -3,7 +3,7 @@
 import argparse
 import json
 import sys
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from sdv_backend._bootstrap import logger
@@ -29,6 +29,7 @@ from sdv_backend.plotting.options import (
     parse_col_wrap,
     parse_facetgrid_figsize,
 )
+from sdv_backend.remote import RemoteUrl, is_remote_url
 from sdv_backend.results import CreatePlotResult, FileInfoResult
 from sdv_backend.serialization import to_json_best_effort
 
@@ -81,8 +82,14 @@ def _run(args: argparse.Namespace) -> int:
         print(to_json_best_effort({"error": "Variable name is required for plot mode"}))
         return 1
 
-    # Opening a Zarr metadata file should open the store that contains it
-    args.file_path = resolve_store_path(args.file_path)
+    if isinstance(args.file_path, RemoteUrl):
+        if args.mode == "plot" and args.max_download_mb is not None:
+            args.file_path = replace(
+                args.file_path, max_download_bytes=int(args.max_download_mb * 1e6)
+            )
+    else:
+        # Opening a Zarr metadata file should open the store that contains it
+        args.file_path = resolve_store_path(args.file_path)
 
     if args.mode == "info":
         result = get_file_info(args.file_path, _info_options(args))
@@ -132,7 +139,11 @@ Examples:
         help="Mode: 'info' to get file information, 'plot' to create plots",
     )
 
-    parser.add_argument("file_path", type=Path, help="Path to the data file")
+    parser.add_argument(
+        "file_path",
+        type=parse_location,
+        help="Path to the data file, or URL of a remote Zarr store (https, http, s3, gs)",
+    )
 
     parser.add_argument(
         "variable_name",
@@ -399,7 +410,22 @@ Examples:
         ),
     )
     _add_decoding_arguments(parser)
+
+    parser.add_argument(
+        "--max-download-mb",
+        type=float,
+        default=None,
+        help=(
+            "Plot mode, remote stores only: stop the plot once its data chunks "
+            "pass this many MB (10^6 bytes)"
+        ),
+    )
     return parser
+
+
+def parse_location(text: str) -> Path | RemoteUrl:
+    """The data location: a URL with a remote scheme, else a local path."""
+    return RemoteUrl(text) if is_remote_url(text) else Path(text)
 
 
 def _engine_backend_kwargs_arg(text: str) -> dict:

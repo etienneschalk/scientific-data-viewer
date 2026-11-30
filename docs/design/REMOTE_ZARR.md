@@ -2,9 +2,9 @@
 
 |                 |                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Status**      | Draft for review — design and prototype only, no product code                                                        |
+| **Status**      | P1 implemented in 0.16.0 (§ 10.2); P2–P4 and the questions of § 12 open                                              |
 | **Date**        | 2026-11-19                                                                                                           |
-| **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.13.0)                                                                  |
+| **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.13.1)                                                                  |
 | **Prototype**   | [`scripts/prototypes/remote_zarr.py`](../../scripts/prototypes/remote_zarr.py) → `artefacts/prototypes/remote_zarr/` |
 | **Growth plan** | §5.3 "Remote data (no download)", and §5.2 "ESA EOPF Sentinel Zarr", which it serves                                 |
 | **Scope**       | Anonymous (public) data only. Authentication is a later phase (§ 10, P4)                                             |
@@ -589,6 +589,30 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 | E   | **Local "hostile" HTTP Zarr server** (`http.server` + options: 403 instead of 404, no listing, latency, 500 on one chunk)                                                                                                                                 | Can every error of § 6.6 be reproduced offline, for tests?                                                           | The server is the pytest fixture of § 11                                                                       |
 | F   | **obstore vs fsspec** on the same stores (`remote_zarr.py --store obstore`, done for § 3.3)                                                                                                                                                               | Which store is the default for P1, and what does each add to the uv environment?                                     | **Done** (§ 3.3): fsspec + aiohttp by default, obstore optional for signed Azure                               |
 | G   | **Proxy check**: fetch a STAC page from the extension host (`fetch` and `https.request`) and open a store from the backend (`trust_env=True`) behind a corporate proxy                                                                                    | Do both halves work behind a corporate proxy, and with which VS Code settings?                                       | Both work, or the limitation is documented in the settings' descriptions                                       |
+
+### 10.2 P1 as implemented (0.16.0)
+
+**Built**: the command _Open Remote Dataset (Zarr URL)..._, the backend module `python/sdv_backend/remote.py`, the download budget, and `fsspec` + `aiohttp` in the extension's environment. Details and file list: the 0.16.0 entry of [`CHANGELOG.md`](../../CHANGELOG.md); test procedure: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.0.md`](../v0.16/MANUAL_TEST_PLAN_0.16.0.md).
+
+**Choices made for P1.** Where the design left a choice, the one with the least code was taken. Each can change later, and none of them answers a question of § 12:
+
+| Design (§)                                  | P1                                                                                                                                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DatasetLocation` type (§ 5.1)              | No new type. The tab's `vscode.Uri` is the URL itself (`https://…`, `s3://…`); `src/common/remote.ts` says whether a URI is remote and what the backend gets.                                                                               |
+| Panel identity, restore (§ 6.2, question 2) | `createWebviewPanel`, as the other command-opened panels. No serializer: a remote tab, like them, is not restored after a window reload.                                                                                                    |
+| Budget (§ 6.4, § 7.3)                       | The estimate refuses a plot before any read, with the size and the chunk shape. No alternatives offered and no **Plot anyway** button: the message says to slice or to raise the setting (P3). A second check stops a read past the budget. |
+| Metadata cache (§ 7.4)                      | Not built. Opening without default indexes already brings a reopen to 0.2–1 s (F2); the cache is a P3 gain (F4).                                                                                                                            |
+| Entry points (§ 6.1)                        | The command only: no recent URLs, no example list, no `vscode://` link handler. The input box starts with the clipboard.                                                                                                                    |
+| Plot timeout (§ 4.2)                        | A remote plot gets at least 60 s, whatever `plotTimeoutMs` says.                                                                                                                                                                            |
+| Format label                                | "Zarr (remote)", without the v2 / v3 of local stores (it is known only after opening).                                                                                                                                                      |
+| `http://` (§ 7.2)                           | Accepted without a warning (local test servers, institutional servers).                                                                                                                                                                     |
+
+**Found while building it**:
+
+- **The automatic layout draws one panel per step of every free dimension** (`docs/PLOTTING.md`, known limitation). On a 3D remote variable that is one panel per time step: on ERA5 without a slice (552,264 steps), the plot process was still creating panels after 10 minutes, at 2.6 GB, before reading any data. The budget catches it on remote stores (the estimate covers the whole array: 2.3 TB, refused in 1.3 s). On local files it stays a timeout.
+- **A 403 also comes for data chunks**: Copernicus Marine answers 403 for a chunk that was never written (over land, only fill values). The wrapper reads a 403 as "absent" for every key; a store is reported private only when no metadata document answers at all.
+- **xarray reads every datetime variable in full for its min / max** (the `datetime_variables` of the info result, not shown in the viewer): 27 s for the MUR SST time axis. Skipped for remote stores.
+- **Zarr support needs xarray ≥ 2025.3 with zarr-python 3**, local or remote: xarray 2024.10 and 2025.1.2 fail to open any Zarr v3 store with zarr 3.0.8 (`'NoneType' object has no attribute 'read_only'`), and zarr 3.0.8+ needs Python ≥ 3.11 (3.0.0–3.0.7 are yanked). The backend's floor (Python 3.10, xarray 2024.10) does not hold for Zarr. This predates 0.16; the remote tests pass on Python 3.11 + xarray 2025.3.1 / 2025.6.1 + zarr 3.0.8.
 
 ## 11. Testing
 

@@ -27,6 +27,12 @@ from sdv_backend.decoding import (
 from sdv_backend.environment.engines import can_use_datatree
 from sdv_backend.formats.kerchunk import kerchunk_refs_with_absolute_paths
 from sdv_backend.formats.zarr import zarr_open_location
+from sdv_backend.remote import (
+    RemoteUrl,
+    check_remote_tree,
+    explain_remote_open_error,
+    remote_open_location,
+)
 from sdv_backend.results import EngineFailure, FileFormatInfo, OpenKwarg, OpenReport
 from sdv_backend.types import DictOfDatasets
 
@@ -176,10 +182,12 @@ def _open_with_engine(
     options: DecodingOptions,
     failed_engines: list[EngineFailure],
     raw_variables: Collection[str] = (),
+    prepared: tuple[Any, dict[str, Any], str] | None = None,
 ) -> "tuple[xr.DataTree | DictOfDatasets, OpenReport]":
     """Open with one xarray engine: a DataTree, or ``{"/": Dataset}`` for engines
-    without group support (GRIB, rasterio, kerchunk)."""
-    location, open_extra, location_text = _open_location(file_path, engine)
+    without group support (GRIB, rasterio, kerchunk). ``prepared``: what
+    ``_open_location`` would return, when the caller built it (remote store)."""
+    location, open_extra, location_text = prepared or _open_location(file_path, engine)
     band_as_variable = engine == "rasterio" and convert_bands_to_variables
     viewer_backend_kwargs = (
         {"band_as_variable": (True, "setting convertBandsToVariables")}
@@ -233,8 +241,13 @@ def _open_with_engine(
             notes.extend(raster_notes)
         data = {"/": ds}
 
+    extra_source = (
+        "viewer (remote store)"
+        if isinstance(file_path, RemoteUrl)
+        else "viewer (ZIP store)"
+    )
     kwargs = list(resolved.kwargs) + [
-        OpenKwarg(name, value, "viewer (ZIP store)", KIND_KWARG)
+        OpenKwarg(name, value, extra_source, KIND_KWARG)
         for name, value in open_extra.items()
     ]
     report = _report(
@@ -299,6 +312,22 @@ def _open_with_cdflib(
     return xds, report
 
 
+def _open_remote(
+    location: RemoteUrl, options: DecodingOptions, raw_variables: Collection[str]
+) -> "tuple[xr.DataTree, str, OpenReport]":
+    """A remote Zarr store: the zarr engine on the store ``remote.py`` builds,
+    with the decoders as for a local store, and its failures explained."""
+    prepared = remote_open_location(location)
+    try:
+        tree, report = _open_with_engine(
+            location, "zarr", False, options, [], raw_variables, prepared
+        )
+    except Exception as exc:
+        raise explain_remote_open_error(exc, location, prepared[0]) from exc
+    check_remote_tree(cast("xr.DataTree", tree), location)
+    return cast("xr.DataTree", tree), "zarr", report
+
+
 def open_datatree_with_fallback(
     file_path: Path,
     file_format_info: FileFormatInfo,
@@ -330,6 +359,9 @@ def open_datatree_with_fallback(
             f"No engines available for {file_format_info.extension} files. "
             f"Missing packages: {', '.join(file_format_info.missing_packages)}"
         )
+
+    if isinstance(file_path, RemoteUrl):
+        return _open_remote(file_path, options, raw_variables)
 
     # cdflib (NASA CDF) uses its own API, not xr.open_dataset
     if "cdflib" in file_format_info.available_engines:

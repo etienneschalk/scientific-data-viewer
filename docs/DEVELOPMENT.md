@@ -94,10 +94,11 @@ python python/get_data_info.py plot artefacts/sample-data/sample_data.nc /temper
 | `formats/`                       | Format detection (Zarr incl. zipped, Kerchunk, GeoTIFF/COG)                                                                                                                                                                                     |
 | `opening.py`                     | Opening as DataTree or per-group Datasets, engine and `decode_times` fallbacks, `OpenReport` (`OpenedData`)                                                                                                                                     |
 | `decoding.py`                    | Which decoders and `backend_kwargs` are passed, and their source (viewer default, setting, time fallback, raw); allowlist of user `backend_kwargs`                                                                                              |
+| `remote.py`                      | Remote Zarr stores by URL (`https`, `s3`, `gs`): store over fsspec HTTP, error messages, download budget of plots ([design](./design/REMOTE_ZARR.md))                                                                                           |
 | `info/`                          | `get_file_info`: reprs, per-group variables/coordinates/attributes, datetime ranges                                                                                                                                                             |
 | `plotting/`                      | `create_plot`: variable selection, slicing, datetime filtering, layout (`layout.py`), drawing (`draw.py`), `seaborn:` colormaps (`colormaps.py`), log scale (`norm.py`), CF flags (`flags.py`), PNG rendering; see [PLOTTING.md](./PLOTTING.md) |
 
-Dependencies point one way: `cli → info / plotting → opening → formats → environment`; `decoding` (options and keyword resolution) is used by `cli`, the option classes and `opening`.
+Dependencies point one way: `cli → info / plotting → opening → formats → remote → environment`; `decoding` (options and keyword resolution) is used by `cli`, the option classes and `opening`.
 
 Other scripts in `python/`:
 

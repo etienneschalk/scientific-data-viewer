@@ -191,8 +191,8 @@ class FileInfoResult:
         xarray engine used to read the file
     open_report : OpenReport, optional
         How the file was opened: engine, keywords and their sources, time fallback
-    fileSize : int
-        File size in bytes
+    fileSize : int or None
+        File size in bytes; None for a remote store
     xarray_html_repr : str
         HTML representation of the dataset
     xarray_text_repr : str
@@ -217,7 +217,7 @@ class FileInfoResult:
 
     format_info: FileFormatInfo
     used_engine: str
-    fileSize: int
+    fileSize: int | None
     xarray_html_repr: str = field(repr=False)
     xarray_text_repr: str = field(repr=False)
     xarray_show_versions: str

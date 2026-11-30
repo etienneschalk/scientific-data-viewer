@@ -38,7 +38,8 @@
         "**Kerchunk / virtual Zarr** (experimental): open `*.kerchunk.json` / `*.ref.json`, or use **Open as Kerchunk / virtual Zarr** on JSON/Parquet references (`pip install kerchunk`; not in the default uv env)",
         "**CF decoding you can inspect**: File Information shows the decoding mode (**CF decoded**, **degraded** when broken time units forced `decode_times=False`, or **raw**); **Reopen raw** reloads the file without any decoding (masking, scaling, times, coordinates) for investigation. **Troubleshooting > How this file was opened** gives the exact xarray call, each keyword commented with its source",
         "**CF flag variables plotted by meaning**: a variable with `flag_values` and `flag_meanings` (land cover classes, quality levels, status codes) is drawn with one color per meaning (the file's `flag_colors` when present) and a colorbar naming each class with its share; 1D flags as steps with the meanings on the y-axis, bars instead of a histogram. Bit flags (`flag_masks`) get one panel per flag, or a block plot along time. The **Flags** controls pick meanings by name (**flag_select**), fold bit flags into one map (**flag_combine**: any / all / none, e.g. `cloud OR cloud_shadow`) and hide the points a quality flag marks (**hide_flags**, through `ancillary_variables`). The **Flags** section of each variable lists the meanings, values, masks and bits; the **flags** plot control turns it off",
-        "**Log color scale and seaborn colormaps**: the **norm** plot control draws a variable on a logarithmic scale without changing the data (colors follow `log10(value)`, colorbar in data units; log data axis for lines; values ≤ 0 left out and counted in a note). **cmap** also takes seaborn colormaps and palettes with a `seaborn:` prefix (`seaborn:rocket`, `seaborn:mako_r`, `seaborn:light:seagreen`); seaborn is installed in the extension's own environment, optional elsewhere"
+        "**Log color scale and seaborn colormaps**: the **norm** plot control draws a variable on a logarithmic scale without changing the data (colors follow `log10(value)`, colorbar in data units; log data axis for lines; values ≤ 0 left out and counted in a note). **cmap** also takes seaborn colormaps and palettes with a `seaborn:` prefix (`seaborn:rocket`, `seaborn:mako_r`, `seaborn:light:seagreen`); seaborn is installed in the extension's own environment, optional elsewhere",
+        "**Remote Zarr by URL** (new in 0.16): _Open Remote Dataset (Zarr URL)..._ opens a public Zarr store over `https://`, `s3://` or `gs://` without downloading it (ESA EOPF Sentinel products, Copernicus Marine, ERA5, CMIP6...). A plot whose data chunks pass a download budget (`scientificDataViewer.remote.maxDownloadMB`, 64 MB) is refused before anything is read. Public data only."
     ],
     "formatTableOverrides": {
         "Zarr (ZIP)": {
@@ -92,9 +93,11 @@
             "zarr>=3",
             "h5netcdf>=1.8",
             "cdflib",
-            "seaborn"
+            "seaborn",
+            "fsspec",
+            "aiohttp"
         ],
-        "optionalNote": "With xarray 2026.4+, use **zarr-python ≥ 3** (`pip install \"zarr>=3\"`). **h5netcdf ≥ 1.8** improves NetCDF4 filter metadata. Kerchunk is optional (`pip install kerchunk`) and not in the default uv bundle. seaborn is only needed for `seaborn:` colormaps."
+        "optionalNote": "With xarray 2026.4+, use **zarr-python ≥ 3** (`pip install \"zarr>=3\"`). **h5netcdf ≥ 1.8** improves NetCDF4 filter metadata. Kerchunk is optional (`pip install kerchunk`) and not in the default uv bundle. seaborn is only needed for `seaborn:` colormaps. `fsspec` and `aiohttp` read remote Zarr stores (Open Remote Dataset)."
     },
     "prerequisites": {
         "summary": "Before using this extension, you need either **Python 3.13** or **uv** installed on your system.",
@@ -113,6 +116,10 @@
         {
             "title": "📂 Opening Data Files",
             "markdown": "1. **Click on file from File Explorer**:\n   - Click on any supported file in the File Explorer\n   - File opens directly in the Scientific Data Viewer\n   - Command \"View: Split Editor\" is supported\n\n2. **Drag and drop from File Explorer**\n   - Drag and drop any supported file (or folder)\n   - File (or folder) opens directly in the Scientific Data Viewer\n     - Multiple files (or folders) can be opened at once if they are selected\n   - Command \"View: Split Editor\" is supported\n\n3. **Context menu from File Explorer**:\n   - Right-click on any supported file (or folder)\n   - Select \"Open Scientific Data Viewer\" for single file or folder\n   - Select \"Open Scientific Data Viewer for Selection\" to open multiple selected files or folders\n   - Command \"View: Split Editor\" is NOT supported\n   - **Zarr stores**: `.zarr` folders, directories with `zarr.json` / `.zgroup` (even without a `.zarr` suffix), and `.zip` / `.zarr.zip` archives that contain a Zarr store (`*.zarr.zip` also opens on click, like a supported file; a bare `.zip` only from this menu, so ordinary archives keep their usual editor). Use **Open Scientific Data Viewer (Folder)** for directory stores (shown on all folders because metadata cannot be sniffed in menu `when` clauses).\n   - **Kerchunk / virtual Zarr** (:warning: experimental): files named `*.kerchunk.json` or `*.ref.json` open in a dedicated editor. For other `.json` / `.parquet` / `.parq` files, use **Open as Kerchunk / virtual Zarr**. Ordinary JSON is not hijacked. Requires the optional `kerchunk` package (`pip install kerchunk`). Not installed in the extension uv environment by default.\n\n4. **From command palette**:\n   - Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>\n   - Type \"Open Scientific Data Viewer\" (or \"Open Scientific Data Viewer (Folder)\")\n   - Select a file (or folder) from the file picker\n     - Multiple files (or folders) can be opened at once if they are selected\n   - Command \"View: Split Editor\" is NOT supported\n\nNote: the only current way to get access to the split editor for Zarr folders is drag and drop."
+        },
+        {
+            "title": "🌐 Opening Remote Datasets (Zarr)",
+            "markdown": "Public Zarr stores can be opened by URL, without downloading them:\n\n1. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> ➜ _Scientific Data Viewer: Open Remote Dataset (Zarr URL)..._\n2. Paste the URL of the store (the box starts with the clipboard when it holds a URL):\n   - `https://…/store.zarr`, e.g. an ESA EOPF Sentinel product from [the EOPF STAC catalog](https://stac.core.eopf.eodc.eu) (asset **product**)\n   - `s3://bucket/path` (anonymous AWS S3, e.g. `s3://mur-sst/zarr-v1`)\n   - `gs://bucket/path` (public Google Cloud Storage, e.g. `gs://gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2`)\n3. The store opens like a local file: groups, variables, attributes, encoding, plots.\n\nRemote stores are read in chunks. Before a plot, the viewer adds up the chunks it needs; above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused, with the size and the chunk shape. Slice the dimensions with large chunks (**Dimension Slices**), e.g. `time = 0` for one map, or raise the budget.\n\nRequirements: the Python packages `fsspec` and `aiohttp` (in the extension-managed environment; the viewer offers to install them otherwise), and a store with **consolidated metadata** (catalog stores have it). Only public data: stores that need a login, a token or a signature (e.g. Microsoft Planetary Computer) are refused with a message."
         },
         {
             "title": "🔬 Exploring Data",
@@ -137,7 +144,8 @@
                 "scientificDataViewer.smallVariableBytes",
                 "scientificDataViewer.smallValueDisplayMaxLen",
                 "scientificDataViewer.facetgridFigsize",
-                "scientificDataViewer.plotTimeoutMs"
+                "scientificDataViewer.plotTimeoutMs",
+                "scientificDataViewer.remote.maxDownloadMB"
             ]
         },
         {

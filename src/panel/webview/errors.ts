@@ -41,6 +41,7 @@ function renderTroubleshootingSteps(): string {
                     <li>JPEG-2000: ${installLink(['rioxarray'], 'Install rioxarray')}</li>
                     <li>CDF (NASA): ${installLink(['cdflib'], 'Install cdflib')}</li>
                     <li>Kerchunk / virtual Zarr: ${installLink(['kerchunk'], 'Install kerchunk')}</li>
+                    <li>Remote Zarr (Open Remote Dataset): ${installLink(['fsspec', 'aiohttp'], 'Install fsspec and aiohttp')}</li>
                 </ul>
             </li>
             <li>Refresh the Python environment: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → "Scientific Data Viewer: Refresh Python Environment"</li>
