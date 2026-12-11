@@ -2,7 +2,7 @@
 
 |                 |                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Status**      | P1 implemented in 0.15.0 (§ 10.2); P2–P4 and the questions of § 12 open                                              |
+| **Status**      | P1 and P2 implemented in 0.15.0 (§ 10.2, § 10.3); P3–P4 and the questions of § 12 open                               |
 | **Date**        | 2026-11-19                                                                                                           |
 | **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.14.0)                                                                  |
 | **Prototype**   | [`scripts/prototypes/remote_zarr.py`](../../scripts/prototypes/remote_zarr.py) → `artefacts/prototypes/remote_zarr/` |
@@ -96,7 +96,7 @@ What a viewer has to understand, seen in the live catalogs:
 - **Where the asset lives:**
   - On items (EOPF, Copernicus Marine).
   - On the **collection, with no items at all** (Planetary Computer).
-- **Root or sub-group.** EOPF publishes the product root _and_ assets that point inside it (`…zarr/measurements/reflectance/r10m`, even single arrays `…/r10m/b04`). Opening a sub-group URL as a store works, because consolidated metadata exists at every level in EOPF v2. The better UX is still to open the **root** and reveal the sub-group (§ 6.3).
+- **Root or sub-group.** EOPF publishes the product root _and_ assets that point inside it (`…zarr/measurements/reflectance/r10m`, even single arrays `…/r10m/b04`). Opening a sub-group URL as a store does **not** work: only the root has consolidated metadata, so the sub-group alone shows no variable and no group (checked in 0.15 on an S2 L2A product; this paragraph first said the opposite). The **root** must be opened and the sub-group revealed (§ 6.3).
 - **Hints for opening:**
   - `xarray:open_kwargs` / `xarray:open_dataset_kwargs` / `xarray:open_datatree_kwargs` (xarray-assets extension). Examples: Planetary Computer `{"consolidated": true}`; EOPF `{"engine": "eopf-zarr", "op_mode": "native", "chunks": {}}`.
   - `zarr:node_type`, `zarr:consolidated` (the newer [zarr STAC extension](https://github.com/stac-extensions/zarr), on EOPF v3).
@@ -613,6 +613,31 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 - **A 403 also comes for data chunks**: Copernicus Marine answers 403 for a chunk that was never written (over land, only fill values). The wrapper reads a 403 as "absent" for every key; a store is reported private only when no metadata document answers at all.
 - **xarray reads every datetime variable in full for its min / max** (the `datetime_variables` of the info result, not shown in the viewer): 27 s for the MUR SST time axis. Skipped for remote stores.
 - **Zarr support needs xarray ≥ 2025.3 with zarr-python 3**, local or remote: xarray 2024.10 and 2025.1.2 fail to open any Zarr v3 store with zarr 3.0.8 (`'NoneType' object has no attribute 'read_only'`), and zarr 3.0.8+ needs Python ≥ 3.11 (3.0.0–3.0.7 are yanked). The backend's floor (Python 3.10, xarray 2024.10) does not hold for Zarr. This predates 0.15. The remote tests pass on Python 3.11 + xarray 2025.3.1 / 2025.6.1 + zarr 3.0.8, and 0.15 states the floor: `ENGINE_MINIMUM_XARRAY` in `environment/packages.py` reports `xarray>=2025.3` as missing for the zarr engine.
+
+### 10.3 P2 as implemented (0.15.0)
+
+**Built**: the **Remote Data (Zarr)** view of the Explorer (`src/remote/RemoteDataView.ts`, STAC client `src/remote/stac.ts`): catalogs from `scientificDataViewer.remote.catalogs`, STAC API and static catalogs, 20 items per page with **Load more…**, items with date and cloud cover, Zarr assets that open the product root at their group, the search of an API collection, **Recent**, **Copy URL**, **Add STAC Catalog...**. Details: the 0.15.0 entry of [`CHANGELOG.md`](../../CHANGELOG.md); test procedure: M14-M19 of [`docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`](../v0.15/MANUAL_TEST_PLAN_0.15.0.md).
+
+**Choices made for P2**, again the least code where the design left a choice:
+
+| Design (§)               | P2                                                                                                                                                                                                                                                 |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP client (§ 8)        | Node's `https` module, not `fetch`: VS Code's proxy support covers it (prototype G not run), and `engines.vscode` stays at `^1.74.0`. 30 s time limit, 20 MB per document, 5 redirects.                                                            |
+| Shipped catalogs (§ 8)   | EOPF and Copernicus Marine. Planetary Computer is left out: its stores need a SAS token (P3). Added by hand, it lists its collections and its stores are refused (HTTP 409); its `abfs://` assets are refused with the reason, without a tab.      |
+| Caching (§ 8)            | The children of a node are kept until **Refresh** or a change of the setting; no 1-hour expiry.                                                                                                                                                    |
+| Item details (§ 8)       | Date and cloud cover in the row; platform, instrument and product type in the tooltip. No thumbnail: a tooltip would download a picture on hover.                                                                                                  |
+| Sub-group assets (§ 6.3) | (b), the root opened and the group revealed. The root is the Zarr asset whose URL starts the others'; a group is told from an array by `zarr:node_type`, else by the `dataset` role (EOPF v2); an array reveals the group that holds it.           |
+| Revealing the group      | The tab's URI carries the group as its fragment (`….zarr#/measurements/reflectance/r10m`). The backend gets the URL without it; a store already open is focused and scrolled, not opened twice.                                                    |
+| Search (§ 8)             | On STAC APIs only, with presets: period (last 7 / 30 / 365 days, any date), area typed as `west,south,east,north`, most recent or least cloudy first. No CQL2 filter, no map to draw the area. The results come first under the collection.        |
+| Bookmarks                | **Recent** instead: the last 10 stores opened, from the view or by URL, in `globalState`. No bookmarks.                                                                                                                                            |
+| Security (§ 9)           | `remote.catalogs` is machine-scoped and read from the user settings only. A public catalog's links and redirects to private addresses are not followed; a catalog on a private address may link inside it. No open hint of a catalog is passed on. |
+| Not built                | The walkthrough step, the license / provider link of a catalog, the version in the `User-Agent` (`scientific-data-viewer`).                                                                                                                        |
+
+**Found while building it**:
+
+- **An EOPF sub-group cannot be opened alone** (§ 2.2 first said it could): its URL shows no variable and no group, as only the product root has consolidated metadata. Opening the root and revealing the group is the only way, not just the better one.
+- **Catalogs spell the Zarr media type two ways**: `application/vnd+zarr` (EOPF, Copernicus Marine, Planetary Computer) and `application/vnd.zarr; version=3` (Zarr v3 collections). The view accepts any type that contains `zarr`.
+- **Copernicus Marine publishes several stores per dataset, cut for different uses**: for the global bathymetry, `deptho` reads 83.9 MB from `static` (refused by the budget) and plots in about 2 s from `downsampled4`. The view lists them side by side; choosing for the user is a P3 question (cheaper alternatives).
 
 ## 11. Testing
 

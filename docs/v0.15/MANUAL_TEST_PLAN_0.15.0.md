@@ -1,6 +1,6 @@
 # v0.15.0 — Manual test plan
 
-About 45 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 1 hour 15 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
 Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed.
 
@@ -34,10 +34,11 @@ Where to look:
 
 - **The command**: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> > **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...**
 - **File Information** is the first section of the viewer. Its first line ends with **Decoding: …** and a **Reopen raw** / **Reopen decoded** link.
-- **Variables** are in the group cards: open the card (e.g. **Group: /measurements/reflectance/r60m**), then click the row of a variable to open it. Its **PLOT** section has **Create Plot** and **Settings**. The error of a plot shows under these buttons, starting with `Data processing error:`.
+- **Variables** are in the group cards: open the card (e.g. **Group: /measurements/reflectance/r60m**), then click the row of a variable to open it. Its **PLOT** section has **Create Plot** and **Settings**. The error of a plot shows under these buttons, starting with `Error creating plot: Data processing error:`.
 - **Dimension slices**: click **Settings** of the variable. A panel opens on the tab **This variable**; under **Dimension slices**, each dimension has three boxes **start : stop : step**. A single index is a number in **start** with **stop** empty. **Reset** next to **Dimension slices** empties them; **Escape** closes the panel.
 - **How this file was opened** is the first entry of the **Troubleshooting** section, the last section of the viewer.
 - **Show Extension Logs** (command palette) shows what the backend did.
+- **The Remote Data view** is the last view of the Explorer side bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>): **Remote Data (Zarr)**. Fold the folder view to give it room. Its title bar shows its buttons when the mouse is over the view: **Open Remote Dataset (Zarr URL)...** (link), **Add STAC Catalog...** (+), **Refresh Remote Data** (circular arrow) and **Collapse All**.
 
 ## M1 — The command and its input box
 
@@ -68,7 +69,7 @@ Where to look:
 ## M4 — The download budget refuses a full-resolution band
 
 1. In the card **Group: /measurements/reflectance/r10m**, open `b04` (10 m) and click **Create Plot**.
-2. Within 2 seconds, under its buttons: `Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full. Slice the dimensions with large chunks to fewer values (Dimension slices), or raise the setting scientificDataViewer.remote.maxDownloadMB.`
+2. Within 2 seconds, under its buttons: `Error creating plot: Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full. Slice the dimensions with large chunks to fewer values (Dimension slices), or raise the setting scientificDataViewer.remote.maxDownloadMB.`
 3. It answers at once because nothing is downloaded: the size is computed from the chunk grid before reading.
 
 ## M5 — ERA5 on Google Cloud (`gs://`)
@@ -137,6 +138,56 @@ Open each URL with the command. The viewer shows an error page with a message an
 1. Run **Scientific Data Viewer: Open Sample File**. **File Information** shows a **Size**; **Create Plot** on `tas` works.
 2. Open a local Zarr store: `artefacts/sample-data/sample_zarr_single_group_from_dataset.zarr` (run `python python/create_sample_data.py` first if `artefacts/sample-data/` is empty) with **Open Scientific Data Viewer (Folder)**. **Format: Zarr v3** (not "remote"); plots work; **Save** writes next to the store.
 
+## M14 — The Remote Data view: catalogs and collections
+
+1. Unfold **Remote Data (Zarr)**: two catalogs, **ESA EOPF Sentinel Zarr Samples** (`stac.core.eopf.eodc.eu` in grey) and **Copernicus Marine** (`stac.marine.copernicus.eu`). If you opened remote stores in M1-M13, a **Recent** node comes first (M19).
+2. Unfold **ESA EOPF Sentinel Zarr Samples**: 16 collections, each with its title and its id in grey, from **Sentinel-2 Level-2A** (`sentinel-2-l2a`) to **Sentinel-2 Level-2A (Zarr3)** (`sentinel-2-l2a-zarr3`). Hover one: its title in bold and the start of its description.
+3. Hover **Sentinel-2 Level-2A**: a magnifier shows at the right of the row (M16).
+
+## M15 — Items, pages and the assets of a product
+
+1. Unfold **Sentinel-2 Level-2A**: 20 products (`S2…_MSIL2A_…`), the newest first, each with its date and cloud cover in grey (e.g. `2026-12-10 09:13 UTC · 100 % cloud`). The last row is **Load more…**.
+2. Click **Load more…**: 20 older products take its place, and a new **Load more…** ends the list.
+3. Hover a product: its id, date and cloud cover, `platform: sentinel-2b` (or `2a`, `2c`), `instruments: msi`, `product:type: S02MSIL2A`, and the URL of the item.
+4. Unfold a product. In this order: **product: EOPF Product** (`Zarr store`); three groups **SR_10m: Surface Reflectance - 10m** (`group /measurements/reflectance/r10m`), **SR_20m**, **SR_60m**; 16 bands and maps from **AOT_10m: Aerosol optical thickness (AOT)** to **WVP_10m: Water vapour (WVP)** (`array in …`); then, with a plain file icon, **zipped_product: Zipped EOPF Product** (`application/zip`) and **product_metadata: Consolidated Metadata** (`application/json`).
+5. Hover **zipped_product**: the tooltip ends with `Not a Zarr store: not opened by the viewer.` Click it: nothing opens.
+
+## M16 — Search a collection
+
+1. Click the magnifier of **Sentinel-2 Level-2A** (or right-click > **Search Items...**).
+2. **Acquired in**: `Last 7 days`, `Last 30 days`, `Last 365 days`, `Any date`. Pick **Last 365 days**.
+3. **Area: west,south,east,north in degrees (empty: whole world)**. Type `6.9,43.5,7.2`: `Four numbers: west,south,east,north (degrees), e.g. 6.9,43.5,7.2,43.75`, and **Enter** does nothing. Type `6.9,43.5,7.2,43.75` (Nice), **Enter**.
+4. **Order**: `Most recent first`, `Least cloudy first`. Pick **Least cloudy first**.
+5. A progress bar runs under the view title, then a node **Search · last 365 days · area 6.9,43.5,7.2,43.75 · least cloudy (20+ items)** comes first under **Sentinel-2 Level-2A**, unfolded and selected. Its products are on tile `T32TLP`, the least cloudy first (the first ones under 1 % cloud). Its last row is **Load more…**: click it, 20 more come.
+6. Search again: **Any date**, empty area, **Most recent first**. **Search · any date (20+ items)** replaces the first search.
+
+## M17 — Open a group or a band: the whole product, at the group
+
+1. Run the search of M16 step 5 again. Unfold its first product and click **SR_10m**. A tab named after the product (`S2…_MSIL2A_….zarr`) opens. When it is loaded, the viewer scrolls to **Group: /measurements/reflectance/r10m**.
+2. **Troubleshooting > How this file was opened**: the URL is the product's (it ends with `.zarr`), not the group's.
+3. Click **SR_60m**: no new tab; the same tab comes to the front and scrolls to **Group: /measurements/reflectance/r60m**. Click **B04_10m**: the same, at **Group: /measurements/reflectance/r10m**.
+4. Click **product**: the same tab comes to the front.
+5. Right-click the product row > **Copy URL**: a notification `Copied: https://stac.core.eopf.eodc.eu/collections/sentinel-2-l2a/items/S2…`. Right-click **SR_10m** > **Copy URL**: the URL ends with `.zarr/measurements/reflectance/r10m`.
+
+## M18 — Copernicus Marine: a static catalog
+
+1. Unfold **Copernicus Marine**: 364 products, without magnifier (a static catalog has no search). The first is **GLOBAL_ANALYSISFORECAST_PHY_001_024**.
+2. Unfold it: 22 datasets, from **Statics (coordinates)**, **Statics (bathymetry)** to **Sea surface temperature anomaly, monthly**.
+3. Unfold **Statics (bathymetry)**: **static: Dataset in Zarr** and **downsampled4: Downsampled dataset (by 4) in Zarr** (`Zarr store`), then **native: Native dataset** (`application/x-netcdf`) and **wmts: OGC Web Map Tile Service (WMTS)** (`application/xml`).
+4. Click **downsampled4**. **Create Plot** on `deptho`: a world map of the sea floor depth, in about 3 seconds.
+5. Click **static**. **Create Plot** on `deptho`: refused at once, `This plot would read about 83.9 MB of data, above the download budget of 64.0 MB. The chunks of deptho hold 512 x 1024 values (latitude, longitude), …`. Copernicus Marine publishes the downsampled store for such maps.
+
+## M19 — Recent, Add STAC Catalog, settings
+
+1. **Recent** is the first node of the view. Unfold it: the stores opened so far, from the view and by URL, the last one first, 10 at most. Each shows the store's name (`downsampled4.zarr`) and its host in grey; hover: the full URL. The product of M17 is listed once, without a group. Click an entry: its tab comes to the front (or it opens).
+2. Click **+** (**Add STAC Catalog...**). Type `ftp://x`: `Enter an https:// (or http://) URL`. Type `https://planetarycomputer.microsoft.com/api/stac/v1`, **Enter**. The name box proposes `planetarycomputer.microsoft.com`: type `Planetary Computer`, **Enter**. The catalog comes last in the view. **Preferences: Open User Settings (JSON)**: `scientificDataViewer.remote.catalogs` lists the three catalogs.
+3. Unfold **Planetary Computer**: about 140 collections. Unfold **Daymet Annual Hawaii** (`daymet-annual-hi`): **zarr-abfs** and **zarr-https** (`Zarr store`), then `No item`. Click **zarr-abfs**: an error notification `zarr-abfs: "abfs://" is not supported: use https://, http://, s3:// or gs://`, no tab. Click **zarr-https**: a tab with the error of M10 step 1 (HTTP 409: Planetary Computer needs signed URLs, not supported yet).
+4. In the folder you opened, create `.vscode/settings.json` with `{"scientificDataViewer.remote.catalogs": [{"name": "From the workspace", "url": "https://example.com/catalog.json"}]}`. Click **Refresh Remote Data**: **From the workspace** does not appear (the setting is read from the user settings only). Delete the file.
+5. Delete the **Planetary Computer** entry from the user settings and save: it leaves the view at once.
+6. Turn the network off. Unfold **Copernicus Marine** after a **Refresh Remote Data**: a row `Could not load: …` under it. Turn the network back on, **Refresh Remote Data**: the products come back.
+
+Not tested by hand: a public catalog whose links or redirects lead to a private address (`localhost`, `192.168.x`, `169.254.169.254`…) is not followed (`test/suite/remote/`).
+
 ## Results sheet
 
 | Step | Result (OK / KO + note) | Tester / date |
@@ -154,3 +205,9 @@ Open each URL with the command. The viewer shows an error page with a message an
 | M11  |                         |               |
 | M12  |                         |               |
 | M13  |                         |               |
+| M14  |                         |               |
+| M15  |                         |               |
+| M16  |                         |               |
+| M17  |                         |               |
+| M18  |                         |               |
+| M19  |                         |               |

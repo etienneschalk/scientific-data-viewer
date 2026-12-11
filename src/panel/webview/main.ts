@@ -144,7 +144,7 @@ function setAllDetailsOpen(open: boolean): void {
     });
 }
 
-/** Scroll to an outline target, opening every enclosing <details>. */
+/** Scroll to an outline target, opening every enclosing <details> (and a group's card). */
 function doScrollToHeader(
     headerId: string,
     headerLabel: string,
@@ -164,6 +164,11 @@ function doScrollToHeader(
             parentDetails.open = true;
         }
         current = parentDetails ? parentDetails.parentElement : null;
+    }
+    // A group: its card is inside the target
+    const card = element.querySelector(':scope > details.group-card');
+    if (card instanceof HTMLDetailsElement) {
+        card.open = true;
     }
     const top =
         element.getBoundingClientRect().top +

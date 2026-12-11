@@ -6,6 +6,7 @@ import { DataProcessor } from './python/DataProcessor';
 import { OutlineProvider } from './outline/OutlineProvider';
 import { HeaderExtractor } from './outline/HeaderExtractor';
 import { getOutlineEnabled } from './common/config';
+import { joinId } from './shared/ids';
 import {
     CMD_OPEN_DEVELOPER_TOOLS,
     CMD_SHOW_LOGS,
@@ -31,6 +32,8 @@ export class DataViewerPanel {
     private readonly _disposables: vscode.Disposable[] = [];
     private _isDisposed: boolean = false;
     private _hasError: boolean = false;
+    /** Group to scroll to once the data is loaded (URI fragment, Remote Data view) */
+    private _pendingGroup: string | undefined;
 
     public static setOutlineProvider(outlineProvider: OutlineProvider): void {
         DataViewerPanel._outlineProvider = outlineProvider;
@@ -89,14 +92,20 @@ export class DataViewerPanel {
         // The whole URI is compared so that "Open as Kerchunk" (query openAs=kerchunk)
         // gets its own panel next to the plain JSON one.
         if (!getAllowMultipleTabsForSameFile()) {
+            // The fragment only names a group to reveal (remote stores)
+            const store = (uri: vscode.Uri) =>
+                uri.with({ fragment: '' }).toString();
             for (const panel of DataViewerPanel._panels.values()) {
-                if (panel.getFileUri().toString() === fileUri.toString()) {
+                if (store(panel.getFileUri()) === store(fileUri)) {
                     Logger.info(
                         `File ${fileUri.fsPath} is already open, focusing existing panel (allowMultipleTabsForSameFile: false)`,
                     );
                     panel._webviewPanel.reveal(
                         vscode.window.activeTextEditor?.viewColumn,
                     );
+                    if (fileUri.fragment) {
+                        panel.revealGroup(fileUri.fragment);
+                    }
                     return;
                 }
             }
@@ -231,6 +240,7 @@ export class DataViewerPanel {
         this._id = id;
         this._fileUri = fileUri;
         this._webviewPanel = webviewPanel;
+        this._pendingGroup = fileUri.fragment || undefined;
 
         // Set the webview's initial html content
         Logger.info(
@@ -248,6 +258,10 @@ export class DataViewerPanel {
             (success) => {
                 Logger.info(`[UIController] Success: ${success}`);
                 this._hasError = false;
+                if (this._pendingGroup) {
+                    this.revealGroup(this._pendingGroup);
+                    this._pendingGroup = undefined;
+                }
             },
             DataViewerPanel.requireDataProcessor(),
             () => {
@@ -437,6 +451,11 @@ export class DataViewerPanel {
         headerLabel: string,
     ): void {
         this._uiController.emitCommandScrollToHeader(headerId, headerLabel);
+    }
+
+    /** Scroll to the card of ``group`` (e.g. ``/measurements/reflectance/r10m``). */
+    public revealGroup(group: string): void {
+        this.emitCommandScrollToHeader(joinId(['data-group', group]), group);
     }
 
     /**

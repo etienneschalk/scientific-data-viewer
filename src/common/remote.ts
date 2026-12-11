@@ -24,9 +24,14 @@ export function isRemoteUri(uri: vscode.Uri): boolean {
     return REMOTE_SCHEMES.includes(uri.scheme);
 }
 
-/** What the backend opens: the local path, or the URL of a remote store. */
+/**
+ * What the backend opens: the local path, or the URL of a remote store. The
+ * fragment of a remote URI only names a group to reveal: it is not sent.
+ */
 export function datasetLocation(uri: vscode.Uri): string {
-    return isRemoteUri(uri) ? uri.toString(true) : uri.fsPath;
+    return isRemoteUri(uri)
+        ? uri.with({ fragment: '' }).toString(true)
+        : uri.fsPath;
 }
 
 /**

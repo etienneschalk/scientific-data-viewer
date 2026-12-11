@@ -1,7 +1,8 @@
 # Scientific Data Viewer v0.15.0 Release Notes
 
-**TL;DR** — Open a public Zarr store by its URL, and look inside it without downloading it.
+**TL;DR** — Find public Zarr data in STAC catalogs, open it by a click or by its URL, and look inside it without downloading it.
 
+- **Remote Data (Zarr) view** in the Explorer: public STAC catalogs (ESA EOPF Sentinel products and Copernicus Marine by default), down to their collections, items and Zarr stores. Search a collection by date, area and cloud cover. Click a Zarr asset to open it.
 - **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS and AWS open data. Public data only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB.
 - The extension's own Python environment gains `fsspec` and `aiohttp`, and is rebuilt once at the first start.
@@ -12,7 +13,21 @@
 
 ESA is moving the Sentinel products to Zarr (EOPF), and much climate and weather data is already published as public Zarr stores: ERA5 and CMIP6 on Google Cloud, Copernicus Marine's ARCO layer, NOAA forecasts on AWS. These stores are meant to be read in place: a user who wants to know what a product holds should not download gigabytes first. No VS Code tool opened them; web viewers exist, but they do not decode the data with xarray, and they are not in the editor.
 
-[`docs/design/REMOTE_ZARR.md`](design/REMOTE_ZARR.md) surveys the public catalogs and measures 13 public stores. 0.15 builds its first phase: open one store by URL.
+[`docs/design/REMOTE_ZARR.md`](design/REMOTE_ZARR.md) surveys the public catalogs and measures 13 public stores. 0.15 builds its first two phases: open one store by URL (P1), and browse STAC catalogs down to their stores (P2).
+
+### Why a catalog view
+
+A URL is hard to find: an EOPF Sentinel-2 product is `https://data.eodc.eu/collections/EOPF_ZARR/products/cpm_v270/S02MSIL2A/2026/10/29/S2A_MSIL2A_20261029T102051_N0513_R065_T32TLP_20261029T164815.zarr`. Users find data through catalogs, and the public ones speak STAC: the EOPF STAC API (16 collections, a search endpoint) and Copernicus Marine's static catalog (364 products; each dataset published as several Zarr stores, cut by time, by area, or downsampled). The view walks both kinds the same way: catalog, collection, item, assets.
+
+Three choices come from the real catalogs:
+
+- **A node inside a product opens the product.** EOPF items list the product root and nodes inside it (`…zarr/measurements/reflectance/r10m`, even single bands). Only the root has consolidated metadata: a node opened alone shows nothing. So a group or band asset opens the whole product and scrolls the viewer to its group.
+- **Browsing needs no Python.** The extension host requests the catalogs itself (Node's HTTPS client, so VS Code's proxy settings apply). Expanding a node is one request; Python starts only when a store is opened.
+- **Search, kept small.** A STAC API answers a search by date, area and cloud cover; that is what the view asks for, with presets (last 7 / 30 / 365 days, least cloudy first). Richer filters (CQL2) are left to the catalogs' web pages.
+
+### What the extension may request
+
+The catalog list is a URL list that VS Code requests on its own, so it follows the rule of `engineBackendKwargs`: `scientificDataViewer.remote.catalogs` is machine-scoped and read from the user settings only. A repository you clone cannot add a catalog through its `.vscode/settings.json`. And a public catalog cannot send VS Code to this machine or its local network: links and redirects from a public host to `localhost`, `10.x`, `172.16-31.x`, `192.168.x`, `169.254.x` (cloud metadata) or local IPv6 addresses are not followed. A catalog you add on such an address may link inside it.
 
 ### How it reads them
 
@@ -35,7 +50,8 @@ The budget also stops a known limitation of the automatic layout on remote store
 
 - **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec` and `aiohttp` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
 - **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link.
-- New setting: `scientificDataViewer.remote.maxDownloadMB` (default 64).
+- New settings: `scientificDataViewer.remote.maxDownloadMB` (default 64) and `scientificDataViewer.remote.catalogs` (user settings only; default: EOPF and Copernicus Marine).
+- A new view, **Remote Data (Zarr)**, appears folded at the bottom of the Explorer. It requests nothing until you unfold a catalog. Right-click its title > **Hide** if you do not need it.
 - Nothing changes for local files.
 
 ## Manual verification
@@ -47,11 +63,19 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 3. **Create Plot** on `/measurements/reflectance/r10m/b04`: refused at once, `This plot would read about 302.0 MB of data, above the download budget of 64.0 MB…`.
 4. ERA5 (`gs://…`): `2m_temperature` with the slice `time` = `0` gives a world map; without a slice, the plot is refused (2.3 TB).
 5. A private store (`s3://veda-data-store/…`): `… refused anonymous access (HTTP 403) …`, with a suggestion.
+6. Explorer > **Remote Data (Zarr)** > **ESA EOPF Sentinel Zarr Samples** > **Sentinel-2 Level-2A**: 20 products with date and cloud cover, then **Load more…**.
+7. The magnifier on **Sentinel-2 Level-2A**: last 365 days, area `6.9,43.5,7.2,43.75`, least cloudy first: a **Search · …** node first, with products over Nice.
+8. Unfold a product, click **SR_10m**: the whole product opens, scrolled to the group `/measurements/reflectance/r10m`.
+9. **Copernicus Marine** > **GLOBAL_ANALYSISFORECAST_PHY_001_024** > **Statics (bathymetry)** > **downsampled4**: the store opens; `deptho` plots a world bathymetry map.
+10. **Recent** lists the stores opened (by a click or by URL).
 
 ## Known limitations
 
 - **Public data only.** Stores that need a login, a token or a signature are refused with a message (Microsoft Planetary Computer, NASA Earthdata, CDSE). Planned in later phases of the design.
-- **No catalog browsing yet.** The URL must be found elsewhere (for EOPF: [the EOPF STAC API](https://stac.core.eopf.eodc.eu), asset **product**). A catalog tree in VS Code is the next phase.
+- **Search only on STAC APIs**, by date, area and cloud cover. A static catalog (Copernicus Marine) is browsed, not searched; VS Code's tree filter (type while the view has focus) finds a product among the ones shown.
+- **No preview** of an item (thumbnail, footprint on a map): the tooltip shows its date, cloud cover, platform and product type.
+- **Private addresses are told by the URL only**: a public host name that resolves to a private address is not detected.
+- **Recent is per machine**: it lives in VS Code's global state, not in Settings Sync.
 - **Remote tabs are not restored** after a window reload, like the other tabs opened by a command: run the command again.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
 - **Plots are refused, not reduced**: the message says what to slice; the viewer does not yet propose a coarser overview level or a cheaper plot.
@@ -63,8 +87,10 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | Area            | Change                                                                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`) |
+| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)    |
 | **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop      |
 | **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |
+| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)        |
 | **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                   |

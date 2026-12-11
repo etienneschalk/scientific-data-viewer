@@ -67,6 +67,7 @@ const DECODING_DECODE_COORDS = 'decoding.decodeCoords';
 const DECODING_USE_CFTIME = 'decoding.useCftime';
 const ENGINE_BACKEND_KWARGS = 'engineBackendKwargs';
 const REMOTE_MAX_DOWNLOAD_MB = 'remote.maxDownloadMB';
+const REMOTE_CATALOGS = 'remote.catalogs';
 
 // Default values
 const DEFAULT_MAX_FILE_SIZE = 1000000000000;
@@ -202,6 +203,40 @@ export function getNestedAttributesView(): boolean {
     return getWorkspaceConfig().get<boolean>(
         NESTED_ATTRIBUTES_VIEW,
         DEFAULT_NESTED_ATTRIBUTES_VIEW,
+    );
+}
+
+/** A STAC catalog of the Remote Data view. */
+export interface RemoteCatalog {
+    name: string;
+    url: string;
+}
+
+/**
+ * remote.catalogs from the **user** settings only, else the default list. The
+ * setting is machine-scoped: the extension requests these URLs, so a cloned
+ * repository must not choose them.
+ */
+export function getRemoteCatalogs(): RemoteCatalog[] {
+    const inspected = getWorkspaceConfig().inspect<unknown>(REMOTE_CATALOGS);
+    const value = inspected?.globalValue ?? inspected?.defaultValue;
+    if (!Array.isArray(value)) {
+        return [];
+    }
+    return value.filter(
+        (entry): entry is RemoteCatalog =>
+            typeof entry?.name === 'string' &&
+            typeof entry?.url === 'string' &&
+            /^https?:\/\//i.test(entry.url),
+    );
+}
+
+/** Append a catalog to remote.catalogs in the user settings. */
+export async function addRemoteCatalog(catalog: RemoteCatalog): Promise<void> {
+    await getWorkspaceConfig().update(
+        REMOTE_CATALOGS,
+        [...getRemoteCatalogs(), catalog],
+        vscode.ConfigurationTarget.Global,
     );
 }
 

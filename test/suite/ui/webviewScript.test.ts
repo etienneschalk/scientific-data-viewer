@@ -727,6 +727,18 @@ suite('Webview script (jsdom)', () => {
         assert.strictEqual(other.open, false, 'other groups start collapsed');
     });
 
+    test('scrolling to a group opens its card (outline, Remote Data view)', () => {
+        harness.loadData(sampleDataInfo());
+        const other =
+            harness.document.querySelectorAll('details.group-card')[1];
+        assert.strictEqual(other.open, false);
+        harness.emit('scrollToHeaderCommandEvent', {
+            headerId: other.parentElement.id,
+            headerLabel: 'group',
+        });
+        assert.strictEqual(other.open, true);
+    });
+
     test('a plot opens its collapsed variable card and Plot section', () => {
         harness.loadData(sampleDataInfo());
         const controls = harness.plotControls('/temperature');

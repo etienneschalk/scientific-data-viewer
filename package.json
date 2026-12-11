@@ -97,7 +97,47 @@
                 "command": "scientificDataViewer.openRemoteDataset",
                 "title": "Open Remote Dataset (Zarr URL)...",
                 "category": "Scientific Data Viewer",
-                "description": "Opens a public remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it"
+                "description": "Opens a public remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it",
+                "icon": "$(link)"
+            },
+            {
+                "command": "scientificDataViewer.remote.addCatalog",
+                "title": "Add STAC Catalog...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(add)",
+                "description": "Adds a public STAC catalog (API or static catalog.json) to the Remote Data view"
+            },
+            {
+                "command": "scientificDataViewer.remote.refresh",
+                "title": "Refresh Remote Data",
+                "category": "Scientific Data Viewer",
+                "icon": "$(refresh)",
+                "description": "Reloads the catalogs of the Remote Data view"
+            },
+            {
+                "command": "scientificDataViewer.remote.search",
+                "title": "Search Items...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(search)",
+                "description": "Searches the items of a STAC API collection by date and area"
+            },
+            {
+                "command": "scientificDataViewer.remote.copyUrl",
+                "title": "Copy URL",
+                "category": "Scientific Data Viewer",
+                "description": "Copies the URL of a catalog, collection, item or asset"
+            },
+            {
+                "command": "scientificDataViewer.remote.openAsset",
+                "title": "Open Remote Zarr Asset",
+                "category": "Scientific Data Viewer",
+                "description": "Opens a Zarr asset of the Remote Data view (internal)"
+            },
+            {
+                "command": "scientificDataViewer.remote.loadMore",
+                "title": "Load More",
+                "category": "Scientific Data Viewer",
+                "description": "Loads the next page of a catalog listing (internal)"
             },
             {
                 "command": "scientificDataViewer.refreshPythonEnvironment",
@@ -282,6 +322,30 @@
                 {
                     "command": "scientificDataViewer.openWalkthrough",
                     "when": "true"
+                },
+                {
+                    "command": "scientificDataViewer.remote.search",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copyUrl",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.openAsset",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.loadMore",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.addCatalog",
+                    "when": "true"
+                },
+                {
+                    "command": "scientificDataViewer.remote.refresh",
+                    "when": "true"
                 }
             ],
             "view/title": [
@@ -289,6 +353,38 @@
                     "command": "scientificDataViewer.expandAll",
                     "when": "config.scientificDataViewer.outlineEnabled && view == scientificDataViewer.outline",
                     "group": "navigation@2"
+                },
+                {
+                    "command": "scientificDataViewer.openRemoteDataset",
+                    "when": "view == scientificDataViewer.remoteData",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "scientificDataViewer.remote.addCatalog",
+                    "when": "view == scientificDataViewer.remoteData",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "scientificDataViewer.remote.refresh",
+                    "when": "view == scientificDataViewer.remoteData",
+                    "group": "navigation@3"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "scientificDataViewer.remote.search",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCollectionApi",
+                    "group": "inline"
+                },
+                {
+                    "command": "scientificDataViewer.remote.search",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCollectionApi",
+                    "group": "1_search"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copyUrl",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(WithUrl|ZarrAsset|CollectionApi)$/",
+                    "group": "9_copy"
                 }
             ]
         },
@@ -440,6 +536,13 @@
                     "accessibilityHelpContent": "Scientific Data Viewer - Data Structure for the currently opened file",
                     "visibility": "visible",
                     "when": "config.scientificDataViewer.outlineEnabled && (activeWebviewPanelId == 'scientificDataViewer.defaultWebviewPanel' || activeCustomEditorId == 'netcdfEditor' || activeCustomEditorId == 'cdfEditor' || activeCustomEditorId == 'hdf5Editor' || activeCustomEditorId == 'zarrEditor' || activeCustomEditorId == 'gribEditor' || activeCustomEditorId == 'geotiffEditor' || activeCustomEditorId == 'jp2Editor' || activeCustomEditorId == 'kerchunkEditor')"
+                },
+                {
+                    "id": "scientificDataViewer.remoteData",
+                    "name": "Remote Data (Zarr)",
+                    "type": "tree",
+                    "visibility": "collapsed",
+                    "accessibilityHelpContent": "Scientific Data Viewer - public STAC catalogs and remote Zarr stores opened recently"
                 }
             ]
         },
@@ -1034,9 +1137,49 @@
                     "order": 1020,
                     "description": "Download budget of one plot of a remote dataset, in MB.",
                     "markdownDescription": "Download budget of **one plot** of a remote dataset (**Open Remote Dataset (Zarr URL)...**), in **MB** (10^6 bytes). Before reading, the viewer adds up the chunks the plot needs (uncompressed: the real download is often smaller) and refuses the plot when they pass this budget, with the size and the chunk shape. Slice the dimensions with large chunks, or raise this value. Default: 64."
+                },
+                "scientificDataViewer.remote.catalogs": {
+                    "type": "array",
+                    "scope": "machine",
+                    "order": 1021,
+                    "default": [
+                        {
+                            "name": "ESA EOPF Sentinel Zarr Samples",
+                            "url": "https://stac.core.eopf.eodc.eu"
+                        },
+                        {
+                            "name": "Copernicus Marine",
+                            "url": "https://stac.marine.copernicus.eu/metadata/catalog.stac.json"
+                        }
+                    ],
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "url"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "url": {
+                                "type": "string",
+                                "pattern": "^https?://"
+                            }
+                        }
+                    },
+                    "description": "Public STAC catalogs listed in the Remote Data view (user settings only).",
+                    "markdownDescription": "Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Only public data: stores that need a login or a signature are refused. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar."
                 }
             }
-        }
+        },
+        "viewsWelcome": [
+            {
+                "view": "scientificDataViewer.remoteData",
+                "contents": "No STAC catalog in the setting scientificDataViewer.remote.catalogs.\n[Add STAC Catalog...](command:scientificDataViewer.remote.addCatalog)\n[Open Remote Dataset (Zarr URL)...](command:scientificDataViewer.openRemoteDataset)"
+            }
+        ]
     },
     "scripts": {
         "vscode:prepublish": "node -e \"require('fs').rmSync('out', { recursive: true, force: true })\" && npm run compile",

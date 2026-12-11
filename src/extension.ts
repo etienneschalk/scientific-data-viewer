@@ -28,7 +28,6 @@ import {
     CMD_OPEN_VIEWER_MULTIPLE,
     CMD_OPEN_VIEWER_FOLDER,
     CMD_OPEN_AS_KERCHUNK,
-    CMD_OPEN_REMOTE_DATASET,
     CMD_REFRESH_PYTHON_ENVIRONMENT,
     CMD_SHOW_LOGS,
     CMD_SHOW_SETTINGS,
@@ -60,7 +59,7 @@ import {
     runHealthcheck,
 } from './common/HealthcheckManager';
 import { openSampleFile } from './onboarding/sampleFile';
-import { promptRemoteDatasetUri } from './common/remote';
+import { registerRemoteDataView } from './remote/RemoteDataView';
 import {
     openWalkthrough,
     selectPythonInterpreter,
@@ -199,13 +198,8 @@ export function activate(context: vscode.ExtensionContext) {
                 },
             ),
         ),
-        vscode.commands.registerCommand(CMD_OPEN_REMOTE_DATASET, async () => {
-            Logger.info('🎮 🌐 Command: Open remote dataset...');
-            const uri = await promptRemoteDatasetUri();
-            if (uri) {
-                await openPanel(uri);
-            }
-        }),
+        // Remote Data view + Open Remote Dataset (Zarr URL)...
+        ...registerRemoteDataView(context, openPanel),
         vscode.commands.registerCommand(
             CMD_OPEN_AS_KERCHUNK,
             commandHandlerOpenWithDialog(

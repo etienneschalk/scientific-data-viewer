@@ -1,6 +1,6 @@
 # v0.15 — Getting started
 
-v0.15.0 opens **public Zarr stores by URL**: the command **Open Remote Dataset (Zarr URL)...** takes an `https://`, `s3://` or `gs://` URL and shows the store like a local file, without downloading it. Plots of a remote store have a **download budget**: a plot whose chunks pass `scientificDataViewer.remote.maxDownloadMB` (64 MB) is refused before anything is read. This is phase P1 of the [design](../design/REMOTE_ZARR.md); catalog browsing (STAC) is P2. This page is the entry point: what to read, what to review closely, what to test.
+v0.15.0 opens **public Zarr stores by URL**: the command **Open Remote Dataset (Zarr URL)...** takes an `https://`, `s3://` or `gs://` URL and shows the store like a local file, without downloading it. Plots of a remote store have a **download budget**: a plot whose chunks pass `scientificDataViewer.remote.maxDownloadMB` (64 MB) is refused before anything is read. The **Remote Data (Zarr)** view of the Explorer finds the stores: it browses public STAC catalogs (ESA EOPF, Copernicus Marine by default) down to their Zarr assets, searches a collection by date, area and cloud cover, and keeps the stores opened recently. These are phases P1 and P2 of the [design](../design/REMOTE_ZARR.md). This page is the entry point: what to read, what to review closely, what to test.
 
 It is built on `main` (v0.14.0, released 2026-12-11). Remote stores go through 0.14's opening code (`_open_with_engine`), so the decoding settings, **Reopen raw** and **Troubleshooting > How this file was opened** work for them too.
 
@@ -11,8 +11,8 @@ It is built on `main` (v0.14.0, released 2026-12-11). Remote stores go through 0
 | Time you have | Do this                                                                                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **15 min**    | Read the TL;DR and **Upgrade notes** of the [release notes](../RELEASE_NOTES_0.15.0.md), and [§ What could break users](#what-could-break-users). Run the [automated checks](#automated-checks). |
-| **1 h**       | Add the [manual test plan](./MANUAL_TEST_PLAN_0.15.0.md) (about 45 min, real public data) and a review of [the high-risk code](#review).                                                         |
-| **More**      | The [design](../design/REMOTE_ZARR.md): public catalogs, measurements on 13 stores, findings, phases, and § 10.2 (what P1 built and the choices made).                                           |
+| **1 h 30**    | Add the [manual test plan](./MANUAL_TEST_PLAN_0.15.0.md) (about 1 h 15, real public data) and a review of [the high-risk code](#review).                                                         |
+| **More**      | The [design](../design/REMOTE_ZARR.md): public catalogs, measurements on 13 stores, findings, phases, and § 10.2 (what P1 and P2 built, and the choices made).                                   |
 
 ---
 
@@ -40,6 +40,9 @@ No separate upgrade test plan: the one upgrade effect (the extension's own envir
 | 3   | **A remote plot downloads a lot**                                                                        | Remote users                                 | The estimate refuses a plot before reading; a second check stops a read past the budget; 64 MB by default                                         | M4-M9                 |
 | 4   | **A private chunk reads as empty**: a 403 is read as "absent" for every key                              | Stores with public metadata but private data | Needed for Copernicus Marine (chunks over land answer 403); a store with no readable metadata is reported private. Not seen on any public store   | —                     |
 | 5   | **Plots or exports of a remote store land in an unexpected folder**                                      | Remote users                                 | The first workspace folder, else the home folder, under `sdv-plots/<store name>/` (tested)                                                        | M11                   |
+| 6   | **VS Code requests URLs nobody chose**: the catalogs and their links                                     | Everyone who unfolds the view                | `remote.catalogs` is machine-scoped and read from the user settings only; a public catalog's links and redirects to private addresses are refused | M19 step 4            |
+| 7   | **A new view in every Explorer**                                                                         | Everyone                                     | Folded by default; it requests nothing until a catalog is unfolded; **Hide** in its title's context menu                                          | M14                   |
+| 8   | **A catalog asset opens the wrong store or group** (EOPF lists nodes inside a product)                   | EOPF users                                   | A node opens the product root at its group; groups told from arrays by `zarr:node_type` or the `dataset` role (tested on a real EOPF item)        | M17                   |
 
 ---
 
@@ -52,8 +55,10 @@ The code worth reading slowly, most important first:
 3. **`parse_location`** in `cli.py` and the `RemoteUrl` branches in `formats/detect.py`, `opening.py`, `info/extract.py`: local files must take exactly the path they took before.
 4. **`_open_remote`** in `opening.py`: the remote branch of `open_datatree_with_fallback`. It passes the store `remote.py` builds to `_open_with_engine` (optional `prepared` location), then turns failures into messages and refuses an empty tree.
 5. **`src/common/remote.ts`** and its uses in `UIController.ts` (`requireCurrentFile`, `checkFileSize`) and `DataProcessor.ts` (location given to the backend, budget argument, 60 s minimum timeout).
+6. **What VS Code may request**, in `src/remote/`: `RemoteDataProvider.get` and `assetUri` (private hosts, unsupported schemes), `isPrivateHost` and `redirectRefusal` in `stac.ts`, `getRemoteCatalogs` in `src/common/config.ts` (user settings only).
+7. **`zarrAssets`** in `src/remote/stac.ts`: which store and group an asset opens. Then `DataViewerPanel` (`revealGroup`, an open store matched without its fragment).
 
-Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json` contributions, the screenshot tool's `--file <URL>`.
+Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json` contributions, the tree items of `RemoteDataView.ts`, the screenshot tool's `--file <URL>`, `scripts/demo-video/remote-tour.mjs`.
 
 ---
 
@@ -62,8 +67,8 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 354 passing
-.venv/bin/python -m pytest python/tests -q                  # 249 passed (14 of them in test_remote.py, offline)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 395 passing (17 in test/suite/remote/)
+.venv/bin/python -m pytest python/tests -q                  # 425 passed (14 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files
 ```

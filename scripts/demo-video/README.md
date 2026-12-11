@@ -54,6 +54,7 @@ The output is a 1920 × 1080, 30 fps H.264 MP4, about 1 min 30 s long and 9 MB
 | Option             | Effect                                                                            |
 | ------------------ | --------------------------------------------------------------------------------- |
 | `--skip-setup`     | No Python chapter: the viewer uses the repository `.venv` (fast storyboard edits) |
+| `--scenario FILE`  | Another storyboard (default `scenario.mjs`), e.g. `remote-tour.mjs` below         |
 | `--warm-uv-cache`  | Your uv cache and Pythons: no download, but the setup looks instant in the video  |
 | `--vsix FILE`      | Extension to install                                                              |
 | `--package`        | Package the working tree again (`vsce package`, rebuilds `out/`)                  |
@@ -117,6 +118,22 @@ d.cut();
 
 Iterate with `record.mjs --skip-setup` (about 1 minute), then
 `montage.py --sheet`. Make the full recording, with the Python chapter, last.
+
+## remote-tour.mjs: screenshots of the remote features
+
+Another storyboard, for the release slides and docs rather than a video: the
+Remote Data view on the real catalogs (EOPF search, a product opened at a
+group, Copernicus Marine), plots and the download budget on real stores (ERA5,
+Copernicus Marine), Recent and a private store. Needs the network; about 4
+minutes. It writes 13 screenshots to `artefacts/remote-tour/shots/`:
+
+```bash
+env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
+    --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
+```
+
+The Director reads the first viewer tab it finds: the tour closes a viewer
+before opening the next one.
 
 ## Publishing the video
 

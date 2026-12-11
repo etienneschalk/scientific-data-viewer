@@ -1,0 +1,191 @@
+// Storyboard: a tour of remote Zarr stores (0.15), filmed like the demo video
+// but kept as screenshots for the release slides and the docs:
+//
+//   node scripts/demo-video/record.mjs --skip-setup --scenario scripts/demo-video/remote-tour.mjs \
+//        --out artefacts/remote-tour
+//
+// Screenshots: artefacts/remote-tour/shots/NN-name.png. Needs network (public
+// STAC catalogs and Zarr stores: ESA EOPF, Copernicus Marine, Google Cloud ERA5).
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { main, viewer } from './lib/director.mjs';
+
+const SHOTS = path.resolve(import.meta.dirname, '..', '..', 'artefacts', 'remote-tour', 'shots');
+const ERA5 = 'gs://gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2';
+const PRIVATE = 's3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr';
+
+const row = (text, extra = {}) => main('.monaco-list-row', { text, ...extra });
+const quickPick = (text) => main('.quick-input-widget .monaco-list-row', { text });
+const variable = (name, css = '') => viewer(`.variable-plot-controls[data-variable="${name}"] ${css}`);
+const editor = (css = '') => viewer(`.plot-editor ${css}`);
+const sliceBox = (dim, part) =>
+    editor(`.dimension-slice-row[data-dimension="${dim}"] .slice-part[data-part="${part}"]`);
+
+let count = 0;
+async function shot(d, name) {
+    await d.pause(800);
+    count += 1;
+    const file = path.join(SHOTS, `${String(count).padStart(2, '0')}-${name}.png`);
+    await d.screenshot(file);
+    console.log(`[remote-tour] ${path.basename(file)}`);
+}
+
+/** Open the <details> of a variable (and its group's) and scroll to its buttons. */
+async function openVariable(d, name) {
+    await d.evalViewer((doc, win, v) => {
+        const details = doc.querySelector(`details.variable-details[data-variable="${v}"]`);
+        for (let el = details; el; el = el.parentElement) {
+            if (el.tagName === 'DETAILS') el.open = true;
+        }
+    }, name);
+    await d.scrollIntoView(variable(name, '[data-action="create-plot"]'), { block: 'center', durationMs: 500 });
+}
+
+/** Create Plot of `name`; resolves to 'image' or 'error'. */
+async function plot(d, name) {
+    await d.click(variable(name, '[data-action="create-plot"]'));
+    return d.waitUntil(
+        () =>
+            d.evalViewer((doc, win, v) => {
+                const c = doc.querySelector(`.variable-plot-controls[data-variable="${v}"]`);
+                if (c?.querySelector('.plot-image-container img')?.src) return 'image';
+                const error = c?.querySelector('.plot-error:not(.hidden)');
+                return error?.textContent.trim() ? 'error' : null;
+            }, name),
+        { timeoutMs: 120000, what: `plot of ${name}` },
+    );
+}
+
+/** Click a tree row and wait for `child`; the → key if the click only selected it. */
+async function expand(d, text, child) {
+    await d.click(row(text));
+    try {
+        await d.waitFor(row(child), { timeoutMs: 8000 });
+    } catch {
+        await d.press('ArrowRight', { show: false });
+        await d.waitFor(row(child), { timeoutMs: 60000 });
+    }
+}
+
+/** Command palette > Open Remote Dataset (Zarr URL)... with `url`. */
+async function openUrl(d, url) {
+    await d.press('Control+Shift+P');
+    await d.type('open remote dataset', { delayMs: 30 });
+    await d.click(quickPick('Open Remote Dataset (Zarr URL)'));
+    await d.waitFor(main('.quick-input-widget input'), { timeoutMs: 10000 });
+    await d.press('Control+A', { show: false });
+    await d.type(url, { delayMs: 10 });
+    await d.press('Enter');
+}
+
+export async function scenario(d) {
+    fs.rmSync(SHOTS, { recursive: true, force: true });
+    fs.mkdirSync(SHOTS, { recursive: true });
+
+    // 1. The Remote Data view: public STAC catalogs (the folder view folded
+    // to give it the height of the side bar)
+    await d.click(main('.pane-header', { text: 'Remote Data (Zarr)' }));
+    await d.waitFor(row('ESA EOPF Sentinel Zarr Samples'), { timeoutMs: 30000 });
+    await d.click(main('.pane-header', { text: 'climate-data' }));
+    await d.pause(1500);
+    await expand(d, 'ESA EOPF Sentinel Zarr Samples', 'Sentinel-2 Level-2A');
+    await shot(d, 'catalog-collections');
+
+    // 2. Search a collection: last 365 days, around Nice, least cloudy first
+    await expand(d, 'Sentinel-2 Level-2A', 'Load more');
+    await d.click(main('.monaco-list-row.selected .codicon-search'));
+    await d.click(quickPick('Last 365 days'));
+    await d.waitFor(main('.quick-input-widget input'), { timeoutMs: 10000 });
+    await d.type('6.9,43.5,7.2,43.75', { delayMs: 20 });
+    await d.press('Enter');
+    await d.click(quickPick('Least cloudy first'));
+    await d.waitFor(row('Search · last 365 days'), { timeoutMs: 60000 });
+    await shot(d, 'search-results');
+
+    // 3. An item and its Zarr assets: the product, groups and arrays inside it
+    await expand(d, 'T32TLP', 'SR_10m');
+    await shot(d, 'item-assets');
+
+    // 4. A group asset opens the whole product, scrolled to the group
+    await d.click(row('SR_10m'));
+    await d.waitFor(viewer('details.variable-details'), { timeoutMs: 120000 });
+    await d.pause(2500);
+    await shot(d, 'product-at-group');
+
+    // 5. A band at 60 m: plotted; the same band at 10 m: refused before any download
+    await openVariable(d, '/measurements/reflectance/r60m/b04');
+    if ((await plot(d, '/measurements/reflectance/r60m/b04')) === 'image') {
+        await d.scrollIntoView(variable('/measurements/reflectance/r60m/b04', '.plot-image-container img'), {
+            block: 'center',
+            durationMs: 500,
+        });
+    }
+    await shot(d, 'plot-r60m');
+    await openVariable(d, '/measurements/reflectance/r10m/b04');
+    await plot(d, '/measurements/reflectance/r10m/b04');
+    await d.scrollIntoView(variable('/measurements/reflectance/r10m/b04', '.plot-error'), {
+        block: 'center',
+        durationMs: 500,
+    });
+    await shot(d, 'budget-refusal');
+
+    // 6. How this file was opened: the call, for a remote store
+    await d.evalViewer((doc) => {
+        const summary = [...doc.querySelectorAll('summary')].find((s) =>
+            s.textContent.includes('How this file was opened'),
+        );
+        for (let el = summary?.parentElement; el; el = el.parentElement) {
+            if (el.tagName === 'DETAILS') el.open = true;
+        }
+        summary?.scrollIntoView({ block: 'start' });
+    });
+    await shot(d, 'open-report');
+
+    // 7. Any public store by URL: ERA5 on Google Cloud (gs://)
+    await d.press('Control+W', { show: false });
+    await openUrl(d, ERA5);
+    await d.waitFor(viewer('details.variable-details[data-variable="/2m_temperature"]'), { timeoutMs: 120000 });
+    await d.pause(1500);
+    await shot(d, 'era5-info');
+    await openVariable(d, '/2m_temperature');
+    await d.click(variable('/2m_temperature', '.plot-settings-button'));
+    await d.waitFor(editor(), { timeoutMs: 10000 });
+    await d.click(sliceBox('time', 'start'));
+    await d.type('0', { delayMs: 60 });
+    await d.press('Escape', { show: false });
+    await plot(d, '/2m_temperature');
+    await d.scrollIntoView(variable('/2m_temperature', '.plot-image-container img'), {
+        block: 'center',
+        durationMs: 500,
+    });
+    await shot(d, 'era5-plot');
+
+    // 8. Copernicus Marine, a static catalog: product > dataset > its Zarr
+    // stores (a view shows its title actions on hover: Collapse All first).
+    // One viewer tab at a time: the Director reads the first one it finds.
+    await d.press('Control+W', { show: false });
+    await d.hover(main('.pane-header', { text: 'Remote Data (Zarr)' }));
+    await d.click(main('.pane-header .codicon-collapse-all'));
+    await d.pause(1000);
+    await expand(d, 'Copernicus Marine', 'GLOBAL_ANALYSISFORECAST_PHY_001_024');
+    await expand(d, 'GLOBAL_ANALYSISFORECAST_PHY_001_024', 'Statics (bathymetry)');
+    await expand(d, 'Statics (bathymetry)', 'downsampled4');
+    await shot(d, 'cmems-static-catalog');
+    await d.click(row('downsampled4'));
+    await d.waitFor(viewer('details.variable-details[data-variable="/deptho"]'), { timeoutMs: 120000 });
+    await openVariable(d, '/deptho');
+    await plot(d, '/deptho');
+    await d.scrollIntoView(variable('/deptho', '.plot-image-container img'), { block: 'center', durationMs: 500 });
+    await shot(d, 'cmems-bathymetry');
+
+    // 9. Recent: every store opened, from the view or by URL
+    await expand(d, 'Recent', 'zarr-v2');
+    await shot(d, 'recent');
+
+    // 10. A private store: a message, not a crash
+    await d.press('Control+W', { show: false });
+    await openUrl(d, PRIVATE);
+    await d.waitFor(viewer('#error:not(.hidden)'), { timeoutMs: 60000 });
+    await shot(d, 'private-store');
+}

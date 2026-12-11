@@ -64,7 +64,7 @@ Available on:
 - **CF decoding you can inspect**: File Information shows the decoding mode (**CF decoded**, **degraded** when broken time units forced `decode_times=False`, or **raw**); **Reopen raw** reloads the file without any decoding (masking, scaling, times, coordinates) for investigation. **Troubleshooting > How this file was opened** gives the exact xarray call, each keyword commented with its source
 - **CF flag variables plotted by meaning**: a variable with `flag_values` and `flag_meanings` (land cover classes, quality levels, status codes) is drawn with one color per meaning (the file's `flag_colors` when present) and a colorbar naming each class with its share; 1D flags as steps with the meanings on the y-axis, bars instead of a histogram. Bit flags (`flag_masks`) get one panel per flag, or a block plot along time. The **Flags** controls pick meanings by name (**flag_select**), fold bit flags into one map (**flag_combine**: any / all / none, e.g. `cloud OR cloud_shadow`) and hide the points a quality flag marks (**hide_flags**, through `ancillary_variables`). The **Flags** section of each variable lists the meanings, values, masks and bits; the **flags** plot control turns it off
 - **Log color scale and seaborn colormaps**: the **norm** plot control draws a variable on a logarithmic scale without changing the data (colors follow `log10(value)`, colorbar in data units; log data axis for lines; values ≤ 0 left out and counted in a note). **cmap** also takes seaborn colormaps and palettes with a `seaborn:` prefix (`seaborn:rocket`, `seaborn:mako_r`, `seaborn:light:seagreen`); seaborn is installed in the extension's own environment, optional elsewhere
-- **Remote Zarr by URL** (new in 0.15): _Open Remote Dataset (Zarr URL)..._ opens a public Zarr store over `https://`, `s3://` or `gs://` without downloading it (ESA EOPF Sentinel products, Copernicus Marine, ERA5, CMIP6...). A plot whose data chunks pass a download budget (`scientificDataViewer.remote.maxDownloadMB`, 64 MB) is refused before anything is read. Public data only.
+- **Remote Zarr, from STAC catalogs or by URL** (new in 0.15): the **Remote Data (Zarr)** view of the Explorer browses public STAC catalogs (ESA EOPF Sentinel products, Copernicus Marine) down to their Zarr stores, with a search by date, area and cloud cover; _Open Remote Dataset (Zarr URL)..._ opens any public Zarr store over `https://`, `s3://` or `gs://` (ERA5, CMIP6...). Nothing is downloaded but the metadata and the chunks a plot needs. A plot whose data chunks pass a download budget (`scientificDataViewer.remote.maxDownloadMB`, 64 MB) is refused before anything is read. Public data only.
 
 ## 📸 Screenshot Gallery
 
@@ -235,7 +235,11 @@ Note: the only current way to get access to the split editor for Zarr folders is
 
 ### 🌐 Opening Remote Datasets (Zarr)
 
-Public Zarr stores can be opened by URL, without downloading them:
+Public Zarr stores can be found in STAC catalogs or opened by URL, without downloading them.
+
+**From a catalog**: Explorer side bar ➜ **Remote Data (Zarr)**. Unfold a catalog (ESA EOPF Sentinel Zarr Samples, Copernicus Marine), a collection, an item, and click a Zarr asset to open it. A group or band of an EOPF product opens the whole product at that group. The magnifier of a collection searches its items by period, area and cloud cover. **Recent** lists the stores opened. Add a catalog with **Add STAC Catalog...** (+ in the view title) or the setting `scientificDataViewer.remote.catalogs` (user settings).
+
+**By URL**:
 
 1. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> ➜ _Scientific Data Viewer: Open Remote Dataset (Zarr URL)..._
 2. Paste the URL of the store (the box starts with the clipboard when it holds a URL):
@@ -350,6 +354,8 @@ Access these commands via the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+
 | `Scientific Data Viewer: Set Up Extension-Managed Python Environment (uv)` | Creates the extension's own Python environment with uv if needed, then turns on useExtensionOwnEnvironment                               |
 | `Scientific Data Viewer: Use My Own Python Interpreter`                    | Opens Python: Select Interpreter (Python extension), or the overridePythonInterpreter setting when the Python extension is not installed |
 | `Scientific Data Viewer: Open Getting Started Walkthrough`                 | Opens the Getting Started walkthrough: set up Python, open the sample file, explore and plot                                             |
+| `Scientific Data Viewer: Add STAC Catalog...`                              | Adds a public STAC catalog (API or static catalog.json) to the Remote Data view                                                          |
+| `Scientific Data Viewer: Refresh Remote Data`                              | Reloads the catalogs of the Remote Data view                                                                                             |
 
 ### 🖱️ Context Menu Commands
 
@@ -401,6 +407,9 @@ The extension can be configured through VSCode settings:
 - **`scientificDataViewer.remote.maxDownloadMB`**
   - (type: `number`, default: `64`)
   - Download budget of **one plot** of a remote dataset (**Open Remote Dataset (Zarr URL)...**), in **MB** (10^6 bytes). Before reading, the viewer adds up the chunks the plot needs (uncompressed: the real download is often smaller) and refuses the plot when they pass this budget, with the size and the chunk shape. Slice the dimensions with large chunks, or raise this value. Default: 64.
+- **`scientificDataViewer.remote.catalogs`**
+  - (type: `array`, default: `[{'name': 'ESA EOPF Sentinel Zarr Samples', 'url': 'https://stac.core.eopf.eodc.eu'}, {'name': 'Copernicus Marine', 'url': 'https://stac.marine.copernicus.eu/metadata/catalog.stac.json'}]`)
+  - Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Only public data: stores that need a login or a signature are refused. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar.
 
 **🐍 Virtual Environment Settings**
 

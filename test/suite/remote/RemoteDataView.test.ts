@@ -1,0 +1,373 @@
+import * as assert from 'assert';
+import * as vscode from 'vscode';
+import {
+    RemoteDataProvider,
+    RemoteNode,
+} from '../../../src/remote/RemoteDataView';
+import { FetchJson, StacObject, zarrAssets } from '../../../src/remote/stac';
+import { EOPF_ITEM } from './fixtures';
+
+const EOPF = 'https://stac.core.eopf.eodc.eu';
+const CMEMS = 'https://stac.marine.copernicus.eu/metadata/catalog.stac.json';
+
+/** The two default catalogs, as recorded answers (trimmed). */
+const DOCUMENTS: Record<string, StacObject> = {
+    [EOPF]: {
+        type: 'Catalog',
+        conformsTo: ['https://api.stacspec.org/v1.0.0/item-search'],
+        links: [
+            { rel: 'data', href: `${EOPF}/collections` },
+            { rel: 'search', href: `${EOPF}/search`, method: 'POST' },
+        ],
+    },
+    [`${EOPF}/collections`]: {
+        collections: [
+            {
+                id: 'sentinel-2-l2a',
+                title: 'Sentinel-2 Level-2A',
+                links: [
+                    { rel: 'self', href: `${EOPF}/collections/sentinel-2-l2a` },
+                    {
+                        rel: 'items',
+                        href: `${EOPF}/collections/sentinel-2-l2a/items`,
+                    },
+                ],
+            },
+        ],
+    },
+    [`${EOPF}/collections/sentinel-2-l2a/items?limit=20`]: {
+        type: 'FeatureCollection',
+        features: [EOPF_ITEM],
+        links: [
+            {
+                rel: 'next',
+                method: 'GET',
+                href: `${EOPF}/collections/sentinel-2-l2a/items?limit=20&token=next:2`,
+            },
+        ],
+    },
+    [`${EOPF}/collections/sentinel-2-l2a/items?limit=20&token=next:2`]: {
+        type: 'FeatureCollection',
+        features: [{ ...EOPF_ITEM, id: 'S2B_second_page' }],
+        links: [],
+    },
+    [CMEMS]: {
+        type: 'Catalog',
+        links: [
+            { rel: 'self', href: CMEMS },
+            {
+                rel: 'child',
+                href: 'GLOBAL_ANALYSISFORECAST_PHY_001_024/product.stac.json',
+                title: 'GLOBAL_ANALYSISFORECAST_PHY_001_024',
+            },
+            {
+                rel: 'child',
+                href: 'http://10.0.0.5/internal.json',
+                title: 'internal',
+            },
+        ],
+    },
+    'https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/product.stac.json':
+        {
+            type: 'Collection',
+            id: 'GLOBAL_ANALYSISFORECAST_PHY_001_024',
+            links: [
+                {
+                    rel: 'item',
+                    href: 'daily/dataset.stac.json',
+                    title: 'Daily mean',
+                },
+            ],
+        },
+    'https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/daily/dataset.stac.json':
+        {
+            type: 'Feature',
+            id: 'daily',
+            assets: {
+                timeChunked: {
+                    href: 'https://s3.waw3-1.cloudferro.com/arco/daily/timeChunked.zarr',
+                    type: 'application/vnd+zarr',
+                    roles: ['data'],
+                },
+                native: {
+                    href: 'https://s3.waw3-1.cloudferro.com/native/daily',
+                    type: 'application/x-netcdf',
+                },
+            },
+        },
+};
+
+function fakeFetch(calls: string[] = []): FetchJson {
+    return async (url, body) => {
+        calls.push(body ? `POST ${url}` : url);
+        if (body) {
+            return {
+                type: 'FeatureCollection',
+                features: [EOPF_ITEM],
+                links: [],
+            };
+        }
+        const doc = DOCUMENTS[url];
+        if (!doc) {
+            throw new Error(`HTTP 404 for ${url}`);
+        }
+        return doc;
+    };
+}
+
+function memento(): vscode.Memento {
+    const store = new Map<string, unknown>();
+    return {
+        keys: () => [...store.keys()],
+        get: <T>(key: string, fallback?: T) =>
+            (store.has(key) ? store.get(key) : fallback) as T,
+        update: async (key: string, value: unknown) => {
+            store.set(key, value);
+        },
+    };
+}
+
+async function childByLabel(
+    provider: RemoteDataProvider,
+    parent: RemoteNode | undefined,
+    label: string,
+): Promise<RemoteNode> {
+    const children = await provider.getChildren(parent);
+    const found = children.find(
+        (child) => provider.getTreeItem(child).label === label,
+    );
+    assert.ok(
+        found,
+        `${label} not in ${children.map((c) => provider.getTreeItem(c).label).join(', ')}`,
+    );
+    return found;
+}
+
+suite('Remote Data view Test Suite', () => {
+    test('a STAC API: catalog, collections, items, then the next page', async () => {
+        const calls: string[] = [];
+        const provider = new RemoteDataProvider(memento(), fakeFetch(calls));
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        const collection = await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        );
+        const items = await provider.getChildren(collection);
+        assert.deepStrictEqual(
+            items.map((node) => provider.getTreeItem(node).label),
+            [EOPF_ITEM.id, 'Load more…'],
+        );
+        assert.strictEqual(
+            provider.getTreeItem(items[0]).description,
+            '2026-10-29 10:20 UTC · 0.02 % cloud',
+        );
+
+        const more = items[1];
+        assert.strictEqual(more.kind, 'more');
+        await provider.loadMore(more as Extract<RemoteNode, { kind: 'more' }>);
+        assert.deepStrictEqual(
+            (await provider.getChildren(collection)).map(
+                (node) => provider.getTreeItem(node).label,
+            ),
+            [EOPF_ITEM.id, 'S2B_second_page'],
+        );
+        assert.ok(
+            calls.includes(`${EOPF}/collections/sentinel-2-l2a/items?limit=20`),
+        );
+    });
+
+    test('item assets: the store first, nodes inside it open the store at their group', async () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        const collection = await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        );
+        const item = (await provider.getChildren(collection))[0];
+        const assets = await provider.getChildren(item);
+        assert.deepStrictEqual(
+            assets.map((a) => [
+                provider.getTreeItem(a).label,
+                provider.getTreeItem(a).description,
+            ]),
+            [
+                ['product', 'Zarr store'],
+                ['SR_10m', 'group /measurements/reflectance/r10m'],
+                ['B04_10m', 'array in /measurements/reflectance/r10m'],
+                ['zipped_product', 'application/zip'],
+            ],
+        );
+        const uris = assets
+            .slice(0, 3)
+            .map((a) =>
+                provider
+                    .assetUri(a as Extract<RemoteNode, { kind: 'asset' }>)
+                    .toString(true),
+            );
+        assert.deepStrictEqual(uris, [
+            'https://data.eodc.eu/p/S2A.zarr',
+            'https://data.eodc.eu/p/S2A.zarr#/measurements/reflectance/r10m',
+            'https://data.eodc.eu/p/S2A.zarr#/measurements/reflectance/r10m',
+        ]);
+        // Only Zarr assets open; the zip is shown, not clickable
+        assert.ok(provider.getTreeItem(assets[0]).command);
+        assert.strictEqual(provider.getTreeItem(assets[3]).command, undefined);
+    });
+
+    test('a static catalog: child links down to the Zarr assets of an item', async () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'Copernicus Marine',
+        );
+        const product = await childByLabel(
+            provider,
+            catalog,
+            'GLOBAL_ANALYSISFORECAST_PHY_001_024',
+        );
+        const dataset = await childByLabel(provider, product, 'Daily mean');
+        const assets = await provider.getChildren(dataset);
+        assert.deepStrictEqual(
+            assets.map((a) => provider.getTreeItem(a).label),
+            ['timeChunked', 'native'],
+        );
+        assert.strictEqual(
+            provider
+                .assetUri(assets[0] as Extract<RemoteNode, { kind: 'asset' }>)
+                .toString(true),
+            'https://s3.waw3-1.cloudferro.com/arco/daily/timeChunked.zarr',
+        );
+    });
+
+    test('a public catalog does not lead to a private address', async () => {
+        const calls: string[] = [];
+        const provider = new RemoteDataProvider(memento(), fakeFetch(calls));
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'Copernicus Marine',
+        );
+        const internal = await childByLabel(provider, catalog, 'internal');
+        const children = await provider.getChildren(internal);
+        assert.strictEqual(children.length, 1);
+        assert.match(
+            String(provider.getTreeItem(children[0]).label),
+            /private address, linked from the public catalog Copernicus Marine: not followed/,
+        );
+        assert.ok(!calls.some((url) => url.includes('10.0.0.5')));
+    });
+
+    test('a Zarr store the viewer cannot read is refused with the reason', () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const [entry] = zarrAssets(
+            {
+                assets: {
+                    'zarr-abfs': {
+                        href: 'abfs://daymet-zarr/annual/hi.zarr',
+                        type: 'application/vnd+zarr',
+                    },
+                },
+            },
+            'https://planetarycomputer.microsoft.com/api/stac/v1/collections/daymet-annual-hi',
+        );
+        assert.throws(
+            () =>
+                provider.assetUri({
+                    kind: 'asset',
+                    catalog: { name: 'PC', url: EOPF, privateOk: false },
+                    key: entry.key,
+                    asset: entry.asset,
+                    url: entry.href,
+                    zarr: entry,
+                }),
+            /^Error: zarr-abfs: "abfs:\/\/" is not supported/,
+        );
+    });
+
+    test('a failing request shows its error in the tree', async () => {
+        const provider = new RemoteDataProvider(memento(), async (url) => {
+            throw new Error(`HTTP 503 for ${url}`);
+        });
+        const catalog = (await provider.getChildren())[0];
+        const children = await provider.getChildren(catalog);
+        assert.match(
+            String(provider.getTreeItem(children[0]).label),
+            /^Could not load: HTTP 503 for https:\/\//,
+        );
+    });
+
+    test('a search puts its results first under the collection', async () => {
+        const calls: string[] = [];
+        const provider = new RemoteDataProvider(memento(), fakeFetch(calls));
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        const collection = await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        );
+        const results = await provider.search(
+            collection as Extract<RemoteNode, { kind: 'collection' }>,
+            { collections: ['sentinel-2-l2a'], limit: 20 },
+            'Search · last 30 days',
+        );
+        const children = await provider.getChildren(collection);
+        assert.strictEqual(children[0], results);
+        assert.strictEqual(
+            provider.getTreeItem(results).label,
+            'Search · last 30 days (1 items)',
+        );
+        assert.ok(calls.includes(`POST ${EOPF}/search`));
+    });
+
+    test('stores opened recently are listed first, the open search is kept', async () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        assert.strictEqual((await provider.getChildren())[0], catalog);
+        const collection = await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        );
+        const results = await provider.search(
+            collection as Extract<RemoteNode, { kind: 'collection' }>,
+            { collections: ['sentinel-2-l2a'] },
+            'Search',
+        );
+        await provider.addRecent('s3://mur-sst/zarr-v1');
+        await provider.addRecent('https://data.eodc.eu/p/S2A.zarr');
+        await provider.addRecent('s3://mur-sst/zarr-v1');
+        const root = await provider.getChildren();
+        assert.strictEqual(provider.getTreeItem(root[0]).label, 'Recent');
+        assert.deepStrictEqual(
+            (await provider.getChildren(root[0])).map(
+                (node) => provider.getTreeItem(node).tooltip,
+            ),
+            ['s3://mur-sst/zarr-v1', 'https://data.eodc.eu/p/S2A.zarr'],
+        );
+        // Same nodes: VS Code keeps them expanded, with the search results
+        assert.strictEqual(root[1], catalog);
+        assert.strictEqual(
+            (await provider.getChildren(collection))[0],
+            results,
+        );
+    });
+});

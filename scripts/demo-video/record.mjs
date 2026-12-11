@@ -11,6 +11,7 @@
 //                   packaged from the working tree when missing)
 //   --package       package the working tree again (vsce; rebuilds out/)
 //   --skip-setup    no Python chapter: use the repository's .venv (faster iterations)
+//   --scenario FILE another storyboard (default scenario.mjs), e.g. remote-tour.mjs
 //   --warm-uv-cache uv uses your cache and Python installs: the environment is
 //                   ready in seconds, so the video no longer shows a first
 //                   install (default: empty ones in <out>/run/, like a new user)
@@ -27,7 +28,6 @@ import { parseArgs } from 'node:util';
 
 import { Director } from './lib/director.mjs';
 import { cleanEnv, ensureVSCode, installExtension, killVSCode, launchVSCode } from './lib/vscode.mjs';
-import { scenario } from './scenario.mjs';
 
 const HERE = import.meta.dirname;
 const REPO = path.resolve(HERE, '..', '..');
@@ -37,6 +37,7 @@ const { values } = parseArgs({
         vsix: { type: 'string' },
         package: { type: 'boolean', default: false },
         'skip-setup': { type: 'boolean', default: false },
+        scenario: { type: 'string', default: path.join(import.meta.dirname, 'scenario.mjs') },
         'warm-uv-cache': { type: 'boolean', default: false },
         'vscode-version': { type: 'string', default: '1.147.0' },
         limit: { type: 'string', default: '900' },
@@ -157,6 +158,7 @@ async function main() {
         await director.startRecording();
         const t0 = Date.now();
         log('recording');
+        const { scenario } = await import(path.resolve(values.scenario));
         await scenario(director, { skipSetup: values['skip-setup'] });
         await director.stopRecording();
         fs.writeFileSync(

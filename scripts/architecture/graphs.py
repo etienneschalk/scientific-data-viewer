@@ -45,6 +45,7 @@ HOST_LAYERS = [
         "common/HealthcheckManager",
         "onboarding/sampleFile",
         "onboarding/walkthrough",
+        "remote/RemoteDataView",
     ],
     ["DataViewerPanel"],
     ["panel/UIController", "outline/OutlineProvider", "outline/HeaderExtractor"],
@@ -65,6 +66,7 @@ HOST_LAYERS = [
         "python/officialPythonExtensionApiUtils",
         "common/PerformanceTimer",
         "common/remote",
+        "remote/stac",
     ],
     [
         "common/runProcess",
@@ -90,6 +92,8 @@ FOLDER_CLASS = {
     "shared": "f-shared",
     # Getting Started walkthrough commands: drawn like the entry point
     "onboarding": "f-entry",
+    # Remote Data view (STAC catalogs): a tree view, like the outline
+    "remote": "f-outline",
 }
 WEBVIEW_KEY = {"main", "bus", "plotParams", "plotSettings"}
 
