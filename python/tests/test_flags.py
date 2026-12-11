@@ -383,6 +383,15 @@ def test_user_cmap_wins_over_flag_colors(sample: Path) -> None:
     assert "cmap=no_such_cmap ignored" in unknown.notes[0]
 
 
+def test_gradient_cmap_spans_its_colors(sample: Path) -> None:
+    var = _raw(sample, "land_cover")
+    colors = [c.color for c in prepare_flag_plot(var, _spec(var), "viridis").categories]
+    viridis = matplotlib.colormaps["viridis"]
+    assert np.allclose(colors[0], viridis(0.0))
+    assert np.allclose(colors[-1], viridis(1.0))
+    assert len({tuple(c) for c in colors}) == 8
+
+
 def _draw(var: xr.DataArray, options: PlotOptions = PlotOptions()):
     flag_plot = prepare_flag_plot(var, _spec(var), options.cmap)
     selection = DatetimeSelection(var=var)

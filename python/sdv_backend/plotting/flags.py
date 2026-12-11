@@ -622,7 +622,9 @@ def _palette(
         except ColormapError as exc:
             notes.append(f"cmap={exc.cmap} ignored: {exc.reason}")
         else:
-            if isinstance(colormap, ListedColormap) and n <= colormap.N:
+            # A qualitative map (tab10, Set2: < 256 colors) gives its first
+            # colors; a gradient (viridis, rocket: 256) is sampled end to end.
+            if isinstance(colormap, ListedColormap) and n <= colormap.N < 256:
                 colors = list(colormap.colors)[:n]  # type: ignore[arg-type]
             else:
                 colors = [colormap(x) for x in np.linspace(0, 1, n)]

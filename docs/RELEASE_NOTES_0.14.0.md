@@ -219,7 +219,7 @@ Masks and values are shown exactly, `uint64` included. The swatch is the `flag_c
 | Line (1D)                                            | Steps; meanings on the y-axis; one line: points colored by meaning; `hue` gives one line per index          |
 | Bars (single value, `bins` set, too many dimensions) | One horizontal bar per meaning: its share of the values with data                                           |
 
-- **Colors**, first match: the `cmap` you set; the file's `flag_colors` (one valid color per meaning; not CF, written by ESA CCI Land Cover); `tab10` (up to 10 meanings), `tab20` (20), `tab20` + `tab20b` + `tab20c` (60), `turbo`.
+- **Colors**, first match: the `cmap` you set (a qualitative map gives its first colors, a gradient such as `viridis` is sampled from end to end); the file's `flag_colors` (one valid color per meaning; not CF, written by ESA CCI Land Cover); `tab10` (up to 10 meanings), `tab20` (20), `tab20` + `tab20b` + `tab20c` (60), `turbo`.
 - **Codes not in `flag_values`** are one more class, `other`, in black, with a note listing them: they show a gap in the metadata.
 - **More than 20 meanings** (ESA CCI Land Cover declares 37): only the ones present in the plotted data are listed, with a note.
 - The plot layout line shows an automatic item `flags  flag_values, 8 meanings, colors: flag_colors`.
