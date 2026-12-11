@@ -116,6 +116,9 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
 
 ### Security
 
+- **npm audit advisories on development packages** (development): `npm audit fix` updates `cross-spawn` (critical), `minimatch`, `ws` (high) and `glob` (moderate) within their ranges, in `package-lock.json` only. None of them ships in the `.vsix`, but the CI fails on any advisory.
+  - **Files**: `package-lock.json`
+
 - **`engineBackendKwargs` is read from user settings only**: it is machine-scoped (`"scope": "machine"`), so VS Code ignores it in a workspace `.vscode/settings.json`, and the extension reads only its global value as well. A cloned repository cannot pass keywords to xarray (writing modes, `storage_options`, drivers, credentials); the backend allowlist is a second barrier.
   - **Files**: `package.json`, `src/common/config.ts`, `python/sdv_backend/decoding.py`
   - **Tests**: `test/suite/config.test.ts`, `python/tests/test_decoding.py`
