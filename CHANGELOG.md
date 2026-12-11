@@ -6,6 +6,19 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
 
 <!-- and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). -->
 
+## [0.14.1] - UNRELEASED
+
+### Removed
+
+- **The v0.13 screenshots** (`media/screenshots/v0.13-*.png`, 4 files): the README shows the v0.14 ones since 0.14.0. They were kept until 0.14.0 replaced the 0.13.1 Marketplace page, whose README still pointed at them.
+  - **Files**: `media/screenshots/`
+
+### Fixed
+
+- **`publish.sh` packaged in 46 s instead of 4.5 s** (development): it ran the global `vsce` when one was installed. The global vsce 4.1.0 brings its own `minimatch` 10.2.6, which spends 43 of the 48 s of a CPU profile turning `.vscodeignore` patterns into regular expressions, once per file of the project folder (160,000 files with `artefacts/`, 540,000 before cleaning it: several minutes). The project's vsce, same version, uses `minimatch` 11 (`overrides` in `package.json`) and takes 4.5 s; paranoia's `package` step already used it (`npm run package`). `publish.sh` now runs `./node_modules/.bin/vsce` first, then a global vsce, then `npx`; the same command checks the Marketplace login and publishes.
+  - **Files**: `publish.sh`, `docs/PUBLISHING.md`
+  - **Tests**: `vsce package` timed with each install; `./node_modules/.bin/vsce verify-pat eschalk0` succeeds; `bash -n publish.sh`
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

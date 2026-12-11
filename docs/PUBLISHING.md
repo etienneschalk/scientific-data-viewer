@@ -104,11 +104,11 @@ Create a Personal Access Token (PAT) for authentication:
 ### 3. Install vsce and ovsx
 
 ```bash
-npm install -g @vscode/vsce@4   # same major version as the devDependency; `vsce` (unscoped) is the old, deprecated package
+npm ci                          # the project's vsce (devDependency @vscode/vsce), used by publish.sh
 npm install -g ovsx
 ```
 
-`publish.sh` uses the global `vsce` (or `npx @vscode/vsce`) and refuses a version below 4.
+`publish.sh` uses the project's `vsce` (`./node_modules/.bin/vsce`), else a global one, else `npx @vscode/vsce`, and refuses a version below 4. Prefer the project's: a global `vsce` 4.1.0 brings its own `minimatch` 10, and packaging then takes about 10 times longer (46 s instead of 4.5 s for 0.14.0). For `vsce login` / `verify-pat` by hand, run `npx vsce …` from the repository; the login is saved for any install.
 
 ## Pre-Publication Checklist
 
