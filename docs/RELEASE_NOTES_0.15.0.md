@@ -1,4 +1,4 @@
-# Scientific Data Viewer v0.16.0 Release Notes
+# Scientific Data Viewer v0.15.0 Release Notes
 
 **TL;DR** — Open a public Zarr store by its URL, and look inside it without downloading it.
 
@@ -12,7 +12,7 @@
 
 ESA is moving the Sentinel products to Zarr (EOPF), and much climate and weather data is already published as public Zarr stores: ERA5 and CMIP6 on Google Cloud, Copernicus Marine's ARCO layer, NOAA forecasts on AWS. These stores are meant to be read in place: a user who wants to know what a product holds should not download gigabytes first. No VS Code tool opened them; web viewers exist, but they do not decode the data with xarray, and they are not in the editor.
 
-[`docs/design/REMOTE_ZARR.md`](design/REMOTE_ZARR.md) surveys the public catalogs and measures 13 public stores. 0.16 builds its first phase: open one store by URL.
+[`docs/design/REMOTE_ZARR.md`](design/REMOTE_ZARR.md) surveys the public catalogs and measures 13 public stores. 0.15 builds its first phase: open one store by URL.
 
 ### How it reads them
 
@@ -40,7 +40,7 @@ The budget also stops a known limitation of the automatic layout on remote store
 
 ## Manual verification
 
-The full procedure, on real public datasets: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.0.md`](v0.16/MANUAL_TEST_PLAN_0.16.0.md). In short:
+The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`](v0.15/MANUAL_TEST_PLAN_0.15.0.md). In short:
 
 1. **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...** with an EOPF Sentinel-2 product URL: the product opens in about 5 seconds; **Format: Zarr (remote)**; 19 groups with variables.
 2. **Create Plot** on `/measurements/reflectance/r60m/b04`: a map of the coast near Nice in a few seconds.
@@ -56,7 +56,7 @@ The full procedure, on real public datasets: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
 - **Plots are refused, not reduced**: the message says what to slice; the viewer does not yet propose a coarser overview level or a cheaper plot.
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
-- **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.16; 0.16 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
+- **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.15; 0.15 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
 
 ## Summary of changes
 

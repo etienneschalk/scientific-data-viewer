@@ -136,7 +136,7 @@ export class ExtensionVirtualEnvironmentManager {
      * - 1 (v0.13.0): xarray>=2026.4.0, zarr>=3, h5netcdf>=1.8
      * - 2 (v0.13.0): eccodeslib<2.48 (downgrades environments that got 2.48+)
      * - 3 (v0.14.0): seaborn (seaborn: colormaps of the cmap control)
-     * - 4 (v0.16.0): fsspec, aiohttp (remote Zarr stores, Open Remote Dataset)
+     * - 4 (v0.15.0): fsspec, aiohttp (remote Zarr stores, Open Remote Dataset)
      */
     public readonly ENVIRONMENT_REVISION = 4;
     private readonly STATE_FILE_NAME = 'sdv-environment.json';

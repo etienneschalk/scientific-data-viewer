@@ -1,8 +1,8 @@
-# v0.16 — Getting started
+# v0.15 — Getting started
 
-v0.16.0 opens **public Zarr stores by URL**: the command **Open Remote Dataset (Zarr URL)...** takes an `https://`, `s3://` or `gs://` URL and shows the store like a local file, without downloading it. Plots of a remote store have a **download budget**: a plot whose chunks pass `scientificDataViewer.remote.maxDownloadMB` (64 MB) is refused before anything is read. This is phase P1 of the [design](../design/REMOTE_ZARR.md); catalog browsing (STAC) is P2. This page is the entry point: what to read, what to review closely, what to test.
+v0.15.0 opens **public Zarr stores by URL**: the command **Open Remote Dataset (Zarr URL)...** takes an `https://`, `s3://` or `gs://` URL and shows the store like a local file, without downloading it. Plots of a remote store have a **download budget**: a plot whose chunks pass `scientificDataViewer.remote.maxDownloadMB` (64 MB) is refused before anything is read. This is phase P1 of the [design](../design/REMOTE_ZARR.md); catalog browsing (STAC) is P2. This page is the entry point: what to read, what to review closely, what to test.
 
-It is built on `eschalk/v0.14-cf-decoding` (v0.14.0, which also holds the CF flags work first written for 0.15): merge 0.14 first. Remote stores go through 0.14's opening code (`_open_with_engine`), so the decoding settings, **Reopen raw** and **Troubleshooting > How this file was opened** work for them too.
+It is built on `main` (v0.14.0, released 2026-12-11). Remote stores go through 0.14's opening code (`_open_with_engine`), so the decoding settings, **Reopen raw** and **Troubleshooting > How this file was opened** work for them too.
 
 ---
 
@@ -10,22 +10,22 @@ It is built on `eschalk/v0.14-cf-decoding` (v0.14.0, which also holds the CF fla
 
 | Time you have | Do this                                                                                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **15 min**    | Read the TL;DR and **Upgrade notes** of the [release notes](../RELEASE_NOTES_0.16.0.md), and [§ What could break users](#what-could-break-users). Run the [automated checks](#automated-checks). |
-| **1 h**       | Add the [manual test plan](./MANUAL_TEST_PLAN_0.16.0.md) (about 45 min, real public data) and a review of [the high-risk code](#review).                                                         |
+| **15 min**    | Read the TL;DR and **Upgrade notes** of the [release notes](../RELEASE_NOTES_0.15.0.md), and [§ What could break users](#what-could-break-users). Run the [automated checks](#automated-checks). |
+| **1 h**       | Add the [manual test plan](./MANUAL_TEST_PLAN_0.15.0.md) (about 45 min, real public data) and a review of [the high-risk code](#review).                                                         |
 | **More**      | The [design](../design/REMOTE_ZARR.md): public catalogs, measurements on 13 stores, findings, phases, and § 10.2 (what P1 built and the choices made).                                           |
 
 ---
 
-## Map of the v0.16 documents
+## Map of the v0.15 documents
 
 | Document                                                   | What it is for                                                         | Read it when                               |
 | ---------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
 | **GETTING_STARTED.md** (this page)                         | Hub: reading order, risks, review and test plan                        | First                                      |
 | [REMOTE_ZARR.md](../design/REMOTE_ZARR.md)                 | Design: catalogs, measurements, findings, phases P1-P4, open questions | To understand the choices and what is next |
-| [RELEASE_NOTES_0.16.0.md](../RELEASE_NOTES_0.16.0.md)      | For users and reviewers: what changed, why, upgrade notes              | Before testing; published with the release |
-| [CHANGELOG.md](../../CHANGELOG.md) (0.16.0 section)        | Every change with its files and tests                                  | To find where something was changed        |
-| [PR_SUMMARY_0.16.0.md](./PR_SUMMARY_0.16.0.md)             | Merge request description: tables, test commands, commit list          | When opening / reviewing the PR            |
-| [MANUAL_TEST_PLAN_0.16.0.md](./MANUAL_TEST_PLAN_0.16.0.md) | Click-by-click test plan on public datasets, with a results sheet      | Before merging                             |
+| [RELEASE_NOTES_0.15.0.md](../RELEASE_NOTES_0.15.0.md)      | For users and reviewers: what changed, why, upgrade notes              | Before testing; published with the release |
+| [CHANGELOG.md](../../CHANGELOG.md) (0.15.0 section)        | Every change with its files and tests                                  | To find where something was changed        |
+| [PR_SUMMARY_0.15.0.md](./PR_SUMMARY_0.15.0.md)             | Merge request description: tables, test commands, commit list          | When opening / reviewing the PR            |
+| [MANUAL_TEST_PLAN_0.15.0.md](./MANUAL_TEST_PLAN_0.15.0.md) | Click-by-click test plan on public datasets, with a results sheet      | Before merging                             |
 
 No separate upgrade test plan: the one upgrade effect (the extension's own environment rebuilt once) is step M12 of the manual test plan. Run `scripts/upgrade-sandbox.sh` before releasing (CLAUDE.md: a release that changes the uv environment).
 

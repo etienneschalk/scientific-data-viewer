@@ -1,8 +1,8 @@
-# v0.16.0 — Remote Zarr stores, opened by URL
+# v0.15.0 — Remote Zarr stores, opened by URL
 
-Branch `eschalk/remote-zarr-design`, based on `eschalk/v0.14-cf-decoding` (v0.14.0): merge 0.14 first.
+Branch `eschalk/remote-zarr-design`, based on `main` (v0.14.0, released 2026-12-11).
 
-Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phases P1-P4; § 10.2 for what P1 built). Hub: [GETTING_STARTED.md](./GETTING_STARTED.md). Test plan: [MANUAL_TEST_PLAN_0.16.0.md](./MANUAL_TEST_PLAN_0.16.0.md).
+Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phases P1-P4; § 10.2 for what P1 built). Hub: [GETTING_STARTED.md](./GETTING_STARTED.md). Test plan: [MANUAL_TEST_PLAN_0.15.0.md](./MANUAL_TEST_PLAN_0.15.0.md).
 
 ## Summary
 
@@ -39,12 +39,13 @@ env -u ELECTRON_RUN_AS_NODE npm test
 .venv/bin/python scripts/architecture/generate.py --check
 python scripts/generate_readme.py --no-timestamp     # README up to date
 npx vsce ls | wc -l                                   # 82 files
-# Real stores, by hand: docs/v0.16/MANUAL_TEST_PLAN_0.16.0.md
+# Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
 ```
 
 ## Commits
 
 1. docs(remote): design for remote Zarr and STAC browsing, with its prototype
-2. feat(remote): open public Zarr stores by URL, with a download budget (v0.16.0)
+2. feat(remote): open public Zarr stores by URL, with a download budget (v0.15.0)
 3. chore(remote): rebase on v0.14: environment revision 4, quick prototype run, test plan for the plot settings editor
 4. feat(zarr): state the Zarr floor: Python 3.11, zarr-python 3, xarray 2025.3
+5. chore(release): name the release 0.15.0, rebase on main (0.14.0 released)

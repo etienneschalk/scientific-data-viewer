@@ -1,17 +1,17 @@
-# v0.16.0 — Manual test plan
+# v0.15.0 — Manual test plan
 
-About 45 minutes. v0.16 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 45 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
 Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed.
 
 ## Before you start
 
-1. Install the build under test: `npm run package`, then **Extensions > … > Install from VSIX** with `artefacts/vsix-releases/scientific-data-viewer-0.16.0.vsix` (or press F5 from the repository).
-2. The Python used by the extension needs `fsspec` and `aiohttp`. The extension's own environment (`scientificDataViewer.python.useExtensionOwnEnvironment` on) gets them in its rebuild at the first start of 0.16 (M12). With your own interpreter: `pip install fsspec aiohttp`, or keep it without them for M12 step 2.
+1. Install the build under test: `npm run package`, then **Extensions > … > Install from VSIX** with `artefacts/vsix-releases/scientific-data-viewer-0.15.0.vsix` (or press F5 from the repository).
+2. The Python used by the extension needs `fsspec` and `aiohttp`. The extension's own environment (`scientificDataViewer.python.useExtensionOwnEnvironment` on) gets them in its rebuild at the first start of 0.15 (M12). With your own interpreter: `pip install fsspec aiohttp`, or keep it without them for M12 step 2.
 3. Internet access. Behind a proxy, start VS Code from a shell where `HTTPS_PROXY` is set (the Python side reads it).
 4. Settings at their defaults: `scientificDataViewer.remote.maxDownloadMB` (64), `scientificDataViewer.plotTimeoutMs` (20000).
 5. Open a folder in VS Code (**File > Open Folder**, any folder): M11 saves plots there.
-6. This build is based on v0.14 (decoding, CF flags, the plot settings editor); its own test plan is [`MANUAL_TEST_PLAN_0.14.0.md`](../v0.14/MANUAL_TEST_PLAN_0.14.0.md).
+6. This build comes after 0.14.0 (decoding, CF flags, the plot settings editor), whose test plan is [`MANUAL_TEST_PLAN_0.14.0.md`](../v0.14/MANUAL_TEST_PLAN_0.14.0.md).
 
 The demo datasets. Copy a URL from this table each time a step names a dataset:
 
@@ -88,12 +88,12 @@ Where to look:
 
 ## M7 — Copernicus Marine (a server that answers 403)
 
-1. Open **CMEMS**. It opens: before 0.16's fix, its 403 answer to a file that does not exist (`zarr.json`) failed the whole opening.
+1. Open **CMEMS**. It opens: before 0.15's fix, its 403 answer to a file that does not exist (`zarr.json`) failed the whole opening.
 2. **Settings** of `zos` (sea surface height): `time` start `0`. **Create Plot**: a global ocean map, the continents blank.
 
 ## M8 — MUR SST on AWS (`s3://`)
 
-1. Open **MUR SST** (`s3://mur-sst/zarr-v1`). It opens within about 10 seconds. (Reading its 6,443-day time axis at opening took 30 seconds; 0.16 does not read it.)
+1. Open **MUR SST** (`s3://mur-sst/zarr-v1`). It opens within about 10 seconds. (Reading its 6,443-day time axis at opening took 30 seconds; 0.15 does not read it.)
 2. **Settings** of `analysed_sst`: `time` start `0`. **Create Plot**: refused, `about 7.1 GB … 5 x 1799 x 3600 values (time, lat, lon)`. This grid has no small version to plot.
 
 ## M9 — Raise the budget

@@ -18,7 +18,7 @@ Open NetCDF, Zarr, HDF5, GRIB, GeoTIFF, CDF, JPEG-2000 and Kerchunk files direct
 
 <div align="center">
 
-**Current Version: v0.14.0** • [Changelog](./CHANGELOG.md#0140---2026-12-11) • [v0.14.0 release notes](./docs/RELEASE_NOTES_0.14.0.md)
+**Current Version: v0.15.0** • [Changelog](./CHANGELOG.md#0150---unreleased) • [v0.15.0 release notes](./docs/RELEASE_NOTES_0.15.0.md)
 
 Available on:
 [VSCode Marketplace](https://marketplace.visualstudio.com/items?itemName=eschalk0.scientific-data-viewer) • [Open VSX Registry](https://open-vsx.org/extension/eschalk0/scientific-data-viewer)
@@ -64,6 +64,7 @@ Available on:
 - **CF decoding you can inspect**: File Information shows the decoding mode (**CF decoded**, **degraded** when broken time units forced `decode_times=False`, or **raw**); **Reopen raw** reloads the file without any decoding (masking, scaling, times, coordinates) for investigation. **Troubleshooting > How this file was opened** gives the exact xarray call, each keyword commented with its source
 - **CF flag variables plotted by meaning**: a variable with `flag_values` and `flag_meanings` (land cover classes, quality levels, status codes) is drawn with one color per meaning (the file's `flag_colors` when present) and a colorbar naming each class with its share; 1D flags as steps with the meanings on the y-axis, bars instead of a histogram. Bit flags (`flag_masks`) get one panel per flag, or a block plot along time. The **Flags** controls pick meanings by name (**flag_select**), fold bit flags into one map (**flag_combine**: any / all / none, e.g. `cloud OR cloud_shadow`) and hide the points a quality flag marks (**hide_flags**, through `ancillary_variables`). The **Flags** section of each variable lists the meanings, values, masks and bits; the **flags** plot control turns it off
 - **Log color scale and seaborn colormaps**: the **norm** plot control draws a variable on a logarithmic scale without changing the data (colors follow `log10(value)`, colorbar in data units; log data axis for lines; values ≤ 0 left out and counted in a note). **cmap** also takes seaborn colormaps and palettes with a `seaborn:` prefix (`seaborn:rocket`, `seaborn:mako_r`, `seaborn:light:seagreen`); seaborn is installed in the extension's own environment, optional elsewhere
+- **Remote Zarr by URL** (new in 0.15): _Open Remote Dataset (Zarr URL)..._ opens a public Zarr store over `https://`, `s3://` or `gs://` without downloading it (ESA EOPF Sentinel products, Copernicus Marine, ERA5, CMIP6...). A plot whose data chunks pass a download budget (`scientificDataViewer.remote.maxDownloadMB`, 64 MB) is refused before anything is read. Public data only.
 
 ## 📸 Screenshot Gallery
 
@@ -118,7 +119,7 @@ Available on:
 3. **Install optional Python dependencies**: (prompted by extension)
 
    ```bash
-   pip install netCDF4 h5py rioxarray cfgrib zarr>=3 h5netcdf>=1.8 cdflib seaborn
+   pip install netCDF4 h5py rioxarray cfgrib zarr>=3 h5netcdf>=1.8 cdflib seaborn fsspec aiohttp
    ```
 
 4. **Open a supported file 🎉**
@@ -145,6 +146,8 @@ The extension will prompt you to install the following packages if they are not 
    - h5netcdf>=1.8
    - cdflib (for NASA CDF files)
    - seaborn (for seaborn: colormaps)
+   - fsspec
+   - aiohttp
 
 Note: Former Python versions may work, but it is not guaranteed nor supported. **xarray 2026.4+ requires zarr-python ≥ 3** — upgrade with `pip install "zarr>=3"` if you still have zarr 2.x. **Zarr** (local or remote) needs Python 3.11 or later, zarr-python 3 and xarray 2025.3 or later.
 
@@ -229,6 +232,21 @@ The extension supports multiple ways to configure your Python environment:
    - Command "View: Split Editor" is NOT supported
 
 Note: the only current way to get access to the split editor for Zarr folders is drag and drop.
+
+### 🌐 Opening Remote Datasets (Zarr)
+
+Public Zarr stores can be opened by URL, without downloading them:
+
+1. <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> ➜ _Scientific Data Viewer: Open Remote Dataset (Zarr URL)..._
+2. Paste the URL of the store (the box starts with the clipboard when it holds a URL):
+   - `https://…/store.zarr`, e.g. an ESA EOPF Sentinel product from [the EOPF STAC catalog](https://stac.core.eopf.eodc.eu) (asset **product**)
+   - `s3://bucket/path` (anonymous AWS S3, e.g. `s3://mur-sst/zarr-v1`)
+   - `gs://bucket/path` (public Google Cloud Storage, e.g. `gs://gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2`)
+3. The store opens like a local file: groups, variables, attributes, encoding, plots.
+
+Remote stores are read in chunks. Before a plot, the viewer adds up the chunks it needs; above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused, with the size and the chunk shape. Slice the dimensions with large chunks (**Dimension Slices**), e.g. `time = 0` for one map, or raise the budget.
+
+Requirements: the Python packages `fsspec` and `aiohttp` (in the extension-managed environment; the viewer offers to install them otherwise), and a store with **consolidated metadata** (catalog stores have it). Only public data: stores that need a login, a token or a signature (e.g. Microsoft Planetary Computer) are refused with a message.
 
 ### 🔬 Exploring Data
 
@@ -320,6 +338,7 @@ Access these commands via the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+
 | `Scientific Data Viewer: Open Scientific Data Viewer`                      | Opens the Scientific Data Viewer for a file                                                                                              |
 | `Scientific Data Viewer: Open Scientific Data Viewer (Folder)`             | Opens the Scientific Data Viewer for a folder (eg for Zarr)                                                                              |
 | `Scientific Data Viewer: Open as Kerchunk / virtual Zarr`                  | Experimental: open a Kerchunk JSON or Parquet reference file as virtual Zarr (does not steal ordinary JSON editors)                      |
+| `Scientific Data Viewer: Open Remote Dataset (Zarr URL)...`                | Opens a public remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it                              |
 | `Scientific Data Viewer: Refresh Python Environment`                       | Refreshes the Python environment used by the extension                                                                                   |
 | `Scientific Data Viewer: Show Extension Logs`                              | Opens the extension's log output for debugging                                                                                           |
 | `Scientific Data Viewer: Show Settings`                                    | Opens the extension settings                                                                                                             |
@@ -379,6 +398,9 @@ The extension can be configured through VSCode settings:
 - **`scientificDataViewer.plotTimeoutMs`**
   - (type: `number`, default: `20000`)
   - Maximum time in **milliseconds** to wait for a plot before it is cancelled and the backend process is terminated. Use a higher value (e.g. 120000 for 2 minutes) for large datasets when you want a quicklook without slicing first. Minimum 1000 (1s), maximum 600000 (10 min). Default: 20000 (20s).
+- **`scientificDataViewer.remote.maxDownloadMB`**
+  - (type: `number`, default: `64`)
+  - Download budget of **one plot** of a remote dataset (**Open Remote Dataset (Zarr URL)...**), in **MB** (10^6 bytes). Before reading, the viewer adds up the chunks the plot needs (uncompressed: the real download is often smaller) and refuses the plot when they pass this budget, with the size and the chunk shape. Slice the dimensions with large chunks, or raise this value. Default: 64.
 
 **🐍 Virtual Environment Settings**
 
