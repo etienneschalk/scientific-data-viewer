@@ -222,3 +222,4 @@ uv run --no-project --with pillow --with imageio-ffmpeg python scripts/demo-vide
 27. feat(viewer): an exported page hides Reopen raw / Reopen decoded in a browser
 28. test(manual): 0.14.0 fixes re-tested, all 39 steps OK
 29. chore(deps): npm audit fix (cross-spawn, minimatch, ws, glob; development packages)
+30. chore(paranoia): npm audit runs third and in --quick (a new advisory fails the CI)

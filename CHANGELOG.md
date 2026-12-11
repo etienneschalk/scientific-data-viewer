@@ -111,6 +111,9 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
   - **Files**: `python/sdv_backend/plotting/flags.py`
   - **Tests**: `python/tests/test_flags.py` (`test_gradient_cmap_spans_its_colors`)
 
+- **`paranoia.sh` found npm audit advisories only after 20 minutes** (development): the `npm-audit` step ran near the end of the default profile, so a new advisory, which fails the CI, showed up after a run that had otherwise passed, and the run had to be done again after `npm audit fix`. It is now the third step and part of `--quick`, and its warning says what to do (`npm audit fix`, commit, run again). It does not fix anything itself: a run checks the commit as it is.
+  - **Files**: `paranoia.sh`, `docs/DEVELOPMENT.md`
+
 - **VS Code ran out of file watchers in this repository** (development): VS Code watches every folder of the open project (one Linux inotify watch per folder), and the generated folders `artefacts/` (about 27,000 folders), `.vscode-test/` (22,000: 13 downloaded VS Code versions) and `.venv/` (3,200) used 55,000 of the 65,536 watches allowed. The VS Code started by `npm test` then failed at once with `ENOSPC: System limit for number of file watchers reached`. The workspace settings exclude these folders from watching (`files.watcherExclude`); a window reload applies it.
   - **Files**: `.vscode/settings.json`
 

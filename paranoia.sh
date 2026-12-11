@@ -21,14 +21,16 @@
 #   users         uv environment change; migration from every older release
 #                 to this one, played as a user (environment rebuilt or kept as
 #                 ENVIRONMENT_REVISION says, settings kept, file shown); failed
-#                 and interrupted rebuilds; screenshots, npm audit, CI status
+#                 and interrupted rebuilds; screenshots, CI status
+#   dependencies  npm audit, third step: a new advisory fails the CI, so it is
+#                 found before the long steps run
 #   extras        not checks, but useful before a release: the demo video
 #                 (--full-with-extras only)
 #
 # Usage: ./paranoia.sh [options]
-#   --quick            static checks, build, package, unit tests (~5 min)
+#   --quick            npm audit, static checks, build, package, unit tests (~5 min)
 #   --standard         (default) + golden snapshots, backend vs last release, webview
-#                      harness, npm audit, CI status (~20 min)
+#                      harness, CI status (~20 min)
 #   --full             + e2e suites, migration from every release, upgrade
 #                      failure modes, screenshots (~45 min). Only a full run
 #                      can conclude READY.
@@ -84,6 +86,7 @@ NC='\033[0m'
 STEPS=(
     "env|quick|Setup|Tools and versions|600"
     "git|quick|Setup|Repository state|300"
+    "npm-audit|quick|Dependencies|npm audit (early: the CI fails on it)|300"
     "release|quick|Release|Version and release documents|300"
     "readme|quick|Release|README.md matches its generator|300"
     "architecture|quick|Release|Architecture diagrams match the code|300"
@@ -104,7 +107,6 @@ STEPS=(
     "qa-plot|standard|Regression|Every variable plotted vs last release|1500"
     "qa-scen|standard|Regression|Plot-option scenarios vs last release|300"
     "qa-webview|standard|Regression|Real webview in headless Chromium|1200"
-    "npm-audit|standard|Dependencies|npm audit|300"
     "ci|standard|Release|CI status of this commit|300"
     "qa-e2e|full|Regression|End-to-end suites in VS Code (packaged extension)|1500"
     "walkthrough|full|Users|Getting Started walkthrough: every path to a first plot, fresh VS Code|1800"
@@ -606,7 +608,7 @@ step_npm_audit() {
     else
         local summary
         summary="$(grep -E 'vulnerabilit' "$LOGS/npm-audit.log" | tail -1)"
-        warn "${summary:-npm audit failed (offline?)}: dev dependencies only (no node_modules in the .vsix), but the CI fails on it"
+        warn "${summary:-npm audit failed (offline?)}: dev dependencies only (no node_modules in the .vsix), but the CI fails on it: run npm audit fix, commit, then run paranoia again"
     fi
 }
 

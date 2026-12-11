@@ -416,8 +416,8 @@ The two plot comparisons write a Markdown report next to their images (old and n
 `./paranoia.sh` runs all of the above in one go (release documents, pre-commit, clean build, package, tests, golden snapshots, QA harnesses against the last release, upgrade sandbox, screenshots) and writes a **publication readiness report**, `artefacts/paranoia/<date-time>/REPORT.md` (`artefacts/paranoia/latest` points at the last run). It publishes, tags and commits nothing: `./publish.sh` comes after.
 
 ```bash
-./paranoia.sh --quick        # static checks, build, package, pytest, npm test (~5 min)
-./paranoia.sh                # + golden snapshots, backend / webview vs the last release, npm audit, CI status (~20 min)
+./paranoia.sh --quick        # npm audit first (the CI fails on it), static checks, build, package, pytest, npm test (~5 min)
+./paranoia.sh                # + golden snapshots, backend / webview vs the last release, CI status (~20 min)
 ./paranoia.sh --full         # + e2e suites on the packaged extension, migration from every release, failed rebuilds, screenshots (~45 min)
 ./paranoia.sh --full-with-extras   # + extras, which are not checks: the demo video (~50 min)
 ./paranoia.sh --list         # step ids; --only a,b / --skip a,b; --baseline v0.12.1; -v shows the output
