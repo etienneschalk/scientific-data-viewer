@@ -215,3 +215,4 @@ uv run --no-project --with pillow --with imageio-ffmpeg python scripts/demo-vide
 20. fix(pre-commit): run Prettier and ESLint as one process each (all files ran out of memory)
 21. chore(workspace): VS Code no longer watches the generated folders (file watchers ran out)
 22. feat(viewer): Expand All leaves the Xarray Encoding sections closed, setting expandAllIncludesXarrayEncoding
+23. test(manual): results of the 0.14.0 manual test plan (37 OK, 2 KO)
