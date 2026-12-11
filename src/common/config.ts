@@ -167,25 +167,6 @@ export function getOverridePythonInterpreter(): string {
         : DEFAULT_OVERRIDE_PYTHON_INTERPRETER;
 }
 
-/**
- * A non-empty override set in the workspace or a workspace folder, which
- * getOverridePythonInterpreter ignores; null when there is none.
- */
-export function getIgnoredWorkspaceOverridePythonInterpreter(): string | null {
-    const inspected = getWorkspaceConfig().inspect<unknown>(
-        OVERRIDE_PYTHON_INTERPRETER,
-    );
-    for (const value of [
-        inspected?.workspaceFolderValue,
-        inspected?.workspaceValue,
-    ]) {
-        if (typeof value === 'string' && value.trim() !== '') {
-            return value.trim();
-        }
-    }
-    return null;
-}
-
 export function getUseExtensionOwnEnvironment(): boolean {
     return getWorkspaceConfig().get<boolean>(
         USE_EXTENSION_OWN_ENVIRONMENT,

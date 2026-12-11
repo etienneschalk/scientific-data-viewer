@@ -16,7 +16,6 @@ import {
     getFacetgridFigsize,
     getMaxSize,
     getOverridePythonInterpreter,
-    getIgnoredWorkspaceOverridePythonInterpreter,
     getDecodingSettings,
     getEngineBackendKwargs,
     getExpandAllIncludesXarrayEncoding,
@@ -240,16 +239,8 @@ suite('Config Test Suite', () => {
             // A repository's .vscode/settings.json must not pick the program run
             inspected = { workspaceValue: '/repo/evil' };
             assert.strictEqual(getOverridePythonInterpreter(), '');
-            assert.strictEqual(
-                getIgnoredWorkspaceOverridePythonInterpreter(),
-                '/repo/evil',
-            );
             inspected = { workspaceFolderValue: ' /repo/evil ' };
             assert.strictEqual(getOverridePythonInterpreter(), '');
-            assert.strictEqual(
-                getIgnoredWorkspaceOverridePythonInterpreter(),
-                '/repo/evil',
-            );
 
             inspected = {
                 globalValue: ' /usr/bin/python3 ',
@@ -262,11 +253,6 @@ suite('Config Test Suite', () => {
 
             inspected = { globalValue: 42 };
             assert.strictEqual(getOverridePythonInterpreter(), '');
-            inspected = {};
-            assert.strictEqual(
-                getIgnoredWorkspaceOverridePythonInterpreter(),
-                null,
-            );
         } finally {
             (vscode.workspace as any).getConfiguration = original;
         }

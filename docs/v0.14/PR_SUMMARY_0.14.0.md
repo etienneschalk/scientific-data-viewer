@@ -217,3 +217,4 @@ uv run --no-project --with pillow --with imageio-ffmpeg python scripts/demo-vide
 22. feat(viewer): Expand All leaves the Xarray Encoding sections closed, setting expandAllIncludesXarrayEncoding
 23. test(manual): results of the 0.14.0 manual test plan (37 OK, 2 KO)
 24. fix(flags): a gradient cmap gives each flag class its own color (was one color for all)
+25. fix(python): remove the workspace override warning that could never show (machine-scoped setting)

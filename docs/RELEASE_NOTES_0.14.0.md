@@ -371,7 +371,7 @@ Create the sample files first: `python python/create_sample_data.py` (new in v0.
 8. In **user** settings, set `engineBackendKwargs` to `{"netcdf4": {"auto_complex": true, "mode": "w"}}` and refresh `sample_data.nc`. `auto_complex` is in `backend_kwargs` with `# setting`, and a note says `netcdf4.mode` was ignored. The file is unchanged on disk.
 9. Remove it from user settings and put the same value in a **workspace** `.vscode/settings.json` only. VS Code flags it as a setting that cannot be applied in the workspace, and after a refresh the call has no `backend_kwargs`.
 10. Set `decoding.decodeTimes` to `off` and open `broken_datetime_packed_variable.nc`. The Decoding line has no "degraded", and the call shows `decode_times=False,  # setting`.
-11. In a **workspace** `.vscode/settings.json`, set `scientificDataViewer.python.overridePythonInterpreter` to a path that does not exist, then run **Refresh Python Environment**. The status bar keeps the previous interpreter, files still open, and the logs (**Show Extension Logs**) contain `Ignoring scientificDataViewer.python.overridePythonInterpreter … from the workspace settings`.
+11. In a **workspace** `.vscode/settings.json`, set `scientificDataViewer.python.overridePythonInterpreter` to a path that does not exist, then run **Refresh Python Environment**. The status bar keeps the previous interpreter, and files still open.
 
 **CF flags**, with `artefacts/sample-data/sample_cf_flags.nc`:
 

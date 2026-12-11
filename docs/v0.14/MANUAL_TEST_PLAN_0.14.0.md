@@ -91,8 +91,7 @@ Where to look:
 1. Open a folder and create `.vscode/settings.json` with `"scientificDataViewer.python.overridePythonInterpreter": "/does/not/exist/python"`.
 2. VS Code marks the setting as not applicable in the workspace.
 3. Run **Scientific Data Viewer: Refresh Python Environment**: the status bar shows the same interpreter as before, and a data file still opens.
-4. **Show Extension Logs**: a warning `Ignoring scientificDataViewer.python.overridePythonInterpreter = /does/not/exist/python from the workspace settings`.
-5. Put the same key in **user** settings with a real interpreter path (e.g. the output of `which python3`), refresh: the status bar shows it. Remove both values afterwards.
+4. Put the same key in **user** settings with a real interpreter path (e.g. the output of `which python3`), refresh: the status bar shows it. Remove both values afterwards.
 
 # CF flags
 
@@ -339,44 +338,44 @@ Most steps use the sample file. Open it with the Command Palette (**Ctrl+Shift+P
 
 ## Results sheet
 
-| Step | Result (OK / KO + note)                                                                                                                                                     | Tester / date              |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| M1   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M2   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M3   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M4   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M5   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M6   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M7   | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M8   | OK. Nice to have later: hide Reopen raw / decoded in the exported page                                                                                                      | Etienne Schalk, 2026-12-02 |
-| M9   | KO step 3: no "Ignoring …" warning in the logs (rest OK)                                                                                                                    | Etienne Schalk, 2026-12-02 |
-| M10  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M11  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M12  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M13  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M14  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M15  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M16  | OK, but the note "bins ignored" is confusing: bins still switches the plot to bars                                                                                          | Etienne Schalk, 2026-12-02 |
-| M17  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M18  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M19  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M20  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M21  | OK. Note: the comma list of names with spaces (`cloud shadow`) differs from CF, where flag_meanings are space-separated words with underscores (`cloud_shadow`)             | Etienne Schalk, 2026-12-02 |
-| M22  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M23  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M24  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-02 |
-| M25  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M26  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M27  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M28  | KO step 4: land_cover with cmap seaborn:rocket draws all 8 classes in black (layout item is right). Steps 1-3 OK. Fixed (gradient cmaps sampled end to end): re-test step 4 | Etienne Schalk, 2026-12-11 |
-| M29  | OK, but step 3: quality_level with cmap viridis draws every class in one violet. Same bug as M28 step 4: a flag variable with a user cmap uses only one color of it         | Etienne Schalk, 2026-12-11 |
-| M30  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M31  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M32  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M33  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M34  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M35  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M36  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M37  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M38  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
-| M39  | OK                                                                                                                                                                          | Etienne Schalk, 2026-12-11 |
+| Step | Result (OK / KO + note)                                                                                                                                                          | Tester / date              |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| M1   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M2   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M3   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M4   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M5   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M6   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M7   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M8   | OK. Nice to have later: hide Reopen raw / decoded in the exported page                                                                                                           | Etienne Schalk, 2026-12-02 |
+| M9   | KO step 3: no "Ignoring …" warning in the logs (rest OK). Fixed: the warning could never show (VS Code hides workspace values of a machine setting), it and the step are removed | Etienne Schalk, 2026-12-02 |
+| M10  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M11  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M12  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M13  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M14  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M15  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M16  | OK, but the note "bins ignored" is confusing: bins still switches the plot to bars                                                                                               | Etienne Schalk, 2026-12-02 |
+| M17  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M18  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M19  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M20  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M21  | OK. Note: the comma list of names with spaces (`cloud shadow`) differs from CF, where flag_meanings are space-separated words with underscores (`cloud_shadow`)                  | Etienne Schalk, 2026-12-02 |
+| M22  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M23  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M24  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
+| M25  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M26  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M27  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M28  | KO step 4: land_cover with cmap seaborn:rocket draws all 8 classes in black (layout item is right). Steps 1-3 OK. Fixed (gradient cmaps sampled end to end): re-test step 4      | Etienne Schalk, 2026-12-11 |
+| M29  | OK, but step 3: quality_level with cmap viridis draws every class in one violet. Same bug as M28 step 4: a flag variable with a user cmap uses only one color of it              | Etienne Schalk, 2026-12-11 |
+| M30  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M31  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M32  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M33  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M34  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M35  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M36  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M37  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M38  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |
+| M39  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-11 |

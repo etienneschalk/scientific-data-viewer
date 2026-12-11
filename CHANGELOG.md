@@ -89,6 +89,10 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
 
 ### Removed
 
+- **The log warning about an interpreter override set in a workspace**: since 0.13.1, the extension was meant to log `Ignoring scientificDataViewer.python.overridePythonInterpreter = … from the workspace settings` when a workspace `.vscode/settings.json` set it. It never showed: the setting is machine-scoped, and VS Code does not give the extension workspace values of machine settings (found in manual test plan M9). The override is still read from user settings only; VS Code greys out the workspace value.
+  - **Files**: `src/common/config.ts`, `src/python/PythonManager.ts`
+  - **Tests**: `test/suite/config.test.ts`
+
 - **Settings `globalDimensionSlices` and `groupDimensionSlices`**: they showed or hid the global and group blocks of plot controls, which no longer exist. A value left in `settings.json` is ignored (VS Code greys it out as unknown).
   - **Files**: `package.json`, `src/common/config.ts`, `docs/documentation.json`, `README.md` (regenerated)
   - **Tests**: `test/suite/config.test.ts`
