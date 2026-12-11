@@ -736,9 +736,11 @@ def adjust_layout(flag_plot: FlagPlot, layout: PlotLayout, raw: dict[str, Any]) 
     """
     if layout.kind == "histogram":
         layout.kind = "bars"
-        if layout.value("bins") is not None:
+        bins = layout.value("bins")
+        if bins is not None:
             layout.notes.append(
-                "bins ignored: a CF flag variable is drawn as one bar per meaning"
+                f"bins={bins}: drawn as one bar per meaning "
+                "(the number of bins does not apply to a CF flag variable)"
             )
             layout.choices.pop("bins", None)
     elif (

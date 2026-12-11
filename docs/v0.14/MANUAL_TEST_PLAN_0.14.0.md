@@ -137,7 +137,7 @@ Open `sample_cf_flags.nc` for every step from M10 on.
 
 1. Open **Settings** of `land_cover` (tab **This variable**), set `bins` = 10, `vmin` = 3.
 2. Plot `land_cover`: horizontal bars, one per class, in the class colors, x-axis `% of the 1170 values with data`.
-3. Kind `bars` in the layout line; notes `bins ignored: …` and `vmin ignored: …`.
+3. Kind `bars` in the layout line; notes `bins=10: drawn as one bar per meaning (the number of bins does not apply to a CF flag variable)` and `vmin ignored: …`.
 4. **Reset** the plot parameters of this tab.
 
 ## M17 — Bit flags: one panel per flag
@@ -355,7 +355,7 @@ Most steps use the sample file. Open it with the Command Palette (**Ctrl+Shift+P
 | M13  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M14  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M15  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
-| M16  | OK, but the note "bins ignored" is confusing: bins still switches the plot to bars                                                                                               | Etienne Schalk, 2026-12-02 |
+| M16  | OK, but the note "bins ignored" is confusing: bins still switches the plot to bars. Fixed: the note now reads `bins=10: drawn as one bar per meaning (…)`                        | Etienne Schalk, 2026-12-02 |
 | M17  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M18  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M19  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |

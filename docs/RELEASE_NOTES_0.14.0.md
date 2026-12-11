@@ -381,7 +381,7 @@ Create the sample files first: `python python/create_sample_data.py` (new in v0.
 15. Plot `quality_level`: three facets (time), one colorbar `0 no data` … `5 best quality`.
 16. Plot `station_status`: steps, `127 not measured` on the y-axis, one black point `other (code not in flag_values)`, a note listing code `9`.
 17. Plot `lccs_class`: 8 classes listed, note `29 of the 37 meanings are absent from the plotted data and not listed`.
-18. Plot `land_cover` with `bins` = 10: bars per meaning, note `bins ignored: …`.
+18. Plot `land_cover` with `bins` = 10: bars per meaning, note `bins=10: drawn as one bar per meaning (the number of bins does not apply to a CF flag variable)`.
 19. Expand `wqsf`: masks shown exactly (`9223372036854775808`, `bit 63`). Plot it: six panels `flag = invalid (bit 0)` … `flag = cloud (bit 63)`, each in its color where set and grey elsewhere, the bottom row (fill value) transparent; colorbar `bit 63 cloud (…%)`.
 20. Plot `pixel_flags`: one row per flag (cloud, cloud shadow, snow ice, invalid), one column per time.
 21. Plot `sensor_status_qc`: block plot, rows `low battery (bit 0)`, `hardware fault (bit 1)`, `bits 2-3: 3 states` (top to bottom); the last row in three colors along time.

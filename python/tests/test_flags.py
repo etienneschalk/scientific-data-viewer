@@ -435,7 +435,8 @@ def test_bars_replace_the_histogram(sample: Path) -> None:
     assert layout.kind == "bars"
     assert "bins" not in layout.choices
     assert layout.notes[:2] == [
-        "bins ignored: a CF flag variable is drawn as one bar per meaning",
+        "bins=10: drawn as one bar per meaning "
+        "(the number of bins does not apply to a CF flag variable)",
         "vmin ignored: CF flag meanings have one color each",
     ]
     assert len(fig.axes[0].patches) == 8
