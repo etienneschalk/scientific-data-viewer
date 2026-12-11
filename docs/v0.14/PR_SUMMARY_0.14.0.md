@@ -219,3 +219,4 @@ uv run --no-project --with pillow --with imageio-ffmpeg python scripts/demo-vide
 24. fix(flags): a gradient cmap gives each flag class its own color (was one color for all)
 25. fix(python): remove the workspace override warning that could never show (machine-scoped setting)
 26. fix(flags): the bins note says bins gives the bars and only its number is not used
+27. feat(viewer): an exported page hides Reopen raw / Reopen decoded in a browser

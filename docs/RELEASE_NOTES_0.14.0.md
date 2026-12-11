@@ -119,7 +119,7 @@ xarray.open_datatree(path, engine="netcdf4", decode_times=False, decode_timedelt
 - **Reopen raw** passes `mask_and_scale=False`, `decode_times=False`, `decode_timedelta=False`, `concat_characters=False` and `decode_coords=False`. That is what `decode_cf=False` does, written out, because some engines (kerchunk) only receive decoders passed one by one. `use_cftime` is dropped. Each decoder an engine does not take is skipped and listed in the report. For example, rioxarray only accepts `decode_coords="all"` and has no `concat_characters`.
 - **Reopen decoded** goes back to the settings.
 
-The mode belongs to the tab. Plots created after the switch use it, and **Refresh** keeps it. It is never saved: a new tab, or reopening the file, starts decoded. In an exported HTML report the link does nothing.
+The mode belongs to the tab. Plots created after the switch use it, and **Refresh** keeps it. It is never saved: a new tab, or reopening the file, starts decoded. An exported HTML page opened in a browser hides the link, which could not reload anything there.
 
 ## Troubleshooting > How this file was opened
 

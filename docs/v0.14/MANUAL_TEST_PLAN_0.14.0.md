@@ -84,7 +84,7 @@ Where to look:
 ## M8 — Export
 
 1. With a file open, export the viewer (**Export Webview Content**).
-2. Open the HTML file in a browser: the **How this file was opened** text is present; clicking **Reopen raw** does nothing.
+2. Open the HTML file in a browser: the **How this file was opened** text is present; there is no **Reopen raw** link.
 
 ## M9 — Interpreter override ignored in a workspace
 
@@ -347,7 +347,7 @@ Most steps use the sample file. Open it with the Command Palette (**Ctrl+Shift+P
 | M5   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M6   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M7   | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
-| M8   | OK. Nice to have later: hide Reopen raw / decoded in the exported page                                                                                                           | Etienne Schalk, 2026-12-02 |
+| M8   | OK. Nice to have: hide Reopen raw / decoded in the exported page. Done: hidden in a browser, re-test step 2                                                                      | Etienne Schalk, 2026-12-02 |
 | M9   | KO step 3: no "Ignoring …" warning in the logs (rest OK). Fixed: the warning could never show (VS Code hides workspace values of a machine setting), it and the step are removed | Etienne Schalk, 2026-12-02 |
 | M10  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |
 | M11  | OK                                                                                                                                                                               | Etienne Schalk, 2026-12-02 |

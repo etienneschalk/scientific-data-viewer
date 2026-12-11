@@ -808,7 +808,7 @@ suite('Webview script (jsdom)', () => {
         ]);
     });
 
-    test('File Information shows the decoding mode; Reopen raw posts setRawMode', () => {
+    test('File Information shows the decoding mode; Reopen raw posts setRawMode, hidden in a browser', async () => {
         const report = {
             engine: 'netcdf4',
             function: 'xarray.open_datatree',
@@ -866,6 +866,23 @@ suite('Webview script (jsdom)', () => {
             harness.requests('setRawMode').map((r) => r.payload),
             [{ raw: true }, { raw: false }],
         );
+
+        // In an exported page opened in a browser, the link would do nothing
+        harness.click(doc.getElementById('exportWebviewButton'));
+        const exported = harness.requests('exportWebview')[0].payload
+            .htmlContent as string;
+        const offline = new JSDOM(exported, { runScripts: 'dangerously' });
+        await new Promise((resolve) =>
+            offline.window.addEventListener('load', resolve),
+        );
+        try {
+            const link = offline.window.document.querySelector(
+                '[data-action="set-raw-mode"]',
+            ) as HTMLElement;
+            assert.strictEqual(link.style.display, 'none');
+        } finally {
+            offline.window.close();
+        }
     });
 
     test('does not throw on data without groups', () => {

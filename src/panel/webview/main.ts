@@ -75,6 +75,11 @@ function showDegradedModeIndicator(): void {
             button.style.display = 'none';
         }
     });
+    document
+        .querySelectorAll<HTMLElement>('[data-action="set-raw-mode"]')
+        .forEach((link) => {
+            link.style.display = 'none';
+        });
 
     // The settings summaries stay as a record; nothing can be edited or run
     hidePlotControlsForBrowser();
