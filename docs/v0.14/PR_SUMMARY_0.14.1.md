@@ -32,3 +32,4 @@ time vsce package --out artefacts/t.vsix                       # global vsce: ~4
 ## Commits
 
 1. chore(release): 0.14.1: remove the v0.13 screenshots, publish.sh uses the project's vsce (46 s -> 4.5 s)
+2. docs(readme): regenerate for 0.14.1
