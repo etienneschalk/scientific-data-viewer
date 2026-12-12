@@ -309,6 +309,27 @@ def test_a_refusal_offers_the_same_variable_at_another_resolution() -> None:
     )
 
 
+def test_overview_levels_come_finest_first() -> None:
+    # GeoZarr multiscales of an EOPF v3 product: the levels are sibling groups,
+    # and their names do not sort by resolution
+    band = _chunked({"y": 600, "x": 600}, (100, 100), "uint16")
+    levels = {
+        f"/reflectance/{name}/b02": _chunked(
+            {"y": size, "x": size}, (size, size), "uint16"
+        )
+        for name, size in [("r120m", 50), ("r20m", 300), ("r360m", 10), ("r60m", 100)]
+    }
+    location = RemoteUrl("https://host/S2.zarr", max_download_bytes=100_000)
+
+    refusal = download_budget_refusal(location, band, {}, levels)
+
+    assert [line for line in refusal.splitlines() if "another group" in line] == [
+        "- /reflectance/r60m/b02 (the same variable in another group): about 20.0 kB",
+        "- /reflectance/r120m/b02 (the same variable in another group): about 5.0 kB",
+        "- /reflectance/r360m/b02 (the same variable in another group): about 200 bytes",
+    ]
+
+
 def test_a_chunk_above_the_budget_leaves_no_cheaper_plot() -> None:
     var = _chunked({"y": 2000, "x": 2000}, (1000, 1000), "float64")
 

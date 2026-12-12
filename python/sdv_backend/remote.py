@@ -243,7 +243,9 @@ def _cheaper_plots(
     along each dimension set to one index whose chunks are longer (a map of it
     reads chunk-many maps: GFS, 105 forecast steps per chunk), the map at its
     centre; a window of whole chunks centred in the selection; the same
-    variable in another group, with the selection of the dimensions it shares.
+    variable in another group, with the selection of the dimensions it shares,
+    largest first: the finest overview level that fits (``r60m`` before
+    ``r120m``, which sorts first by name).
     """
     chunks = dict(zip(var.dims, var.encoding["chunks"], strict=True))
     free = [
@@ -280,12 +282,13 @@ def _cheaper_plots(
         if cost is not None and cost <= limit:
             ordered = {dim: change[dim] for dim in var.dims if dim in change}
             found.append((f"{_selection_text(ordered, isel)} ({what})", cost))
+    levels = []
     for path, other in siblings.items():
         shared = {d: s for d, s in isel.items() if other.sizes.get(d) == var.sizes[d]}
         cost = estimate_bytes(other, shared)
         if cost is not None and cost <= limit:
-            found.append((f"{path} (the same variable in another group)", cost))
-    return found
+            levels.append((f"{path} (the same variable in another group)", cost))
+    return found + sorted(levels, key=lambda level: -level[1])
 
 
 def _window(
