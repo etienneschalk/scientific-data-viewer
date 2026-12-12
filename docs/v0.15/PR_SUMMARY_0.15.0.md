@@ -18,6 +18,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | Download budget         | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                        |
 | Cheaper plots           | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in a sibling group |
 | Planetary Computer      | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                  |
+| Datacube in tooltips    | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                  |
 | Info of a remote store  | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                   |
 | Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                    |
 | Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                      |
@@ -68,3 +69,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 6. feat(remote): Remote Data view, STAC catalogs down to their Zarr stores (P2)
 7. feat(remote): a refused plot lists the cheaper plots that fit the budget (P3)
 8. feat(remote): open Microsoft Planetary Computer stores with its anonymous read tokens (P3)
+9. feat(remote): show the dimensions and variables a catalog declares, before opening (P3)

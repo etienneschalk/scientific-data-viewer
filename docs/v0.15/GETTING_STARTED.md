@@ -69,7 +69,7 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 395 passing (17 in test/suite/remote/)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 396 passing (18 in test/suite/remote/)
 .venv/bin/python -m pytest python/tests -q                  # 434 passed (23 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files

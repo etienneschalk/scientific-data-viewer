@@ -8,6 +8,7 @@ import {
 import { promptRemoteDatasetUri, remoteUrlError } from '../common/remote';
 import {
     bboxError,
+    datacubeLines,
     fetchJson,
     FetchJson,
     findLink,
@@ -69,6 +70,8 @@ export type RemoteNode =
           asset: StacAsset;
           url: string;
           zarr?: ZarrAssetEntry;
+          // Datacube of the item or collection, shown before opening
+          cube?: string[];
       }
     | {
           kind: 'more';
@@ -335,6 +338,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                 asset: entry.asset,
                 url: entry.href,
                 zarr: entry,
+                cube: datacubeLines(doc),
             }));
         if (zarrOnly) {
             return zarr;
@@ -487,8 +491,11 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                     node.api ? 'remoteCollectionApi' : 'remoteWithUrl',
                 );
                 collection.description = node.doc.title ? node.doc.id : '';
-                collection.tooltip = new vscode.MarkdownString(
-                    `**${node.doc.title ?? node.doc.id}**\n\n${(node.doc.description ?? '').slice(0, 500)}`,
+                collection.tooltip = appendText(
+                    new vscode.MarkdownString(
+                        `**${node.doc.title ?? node.doc.id}**\n\n${(node.doc.description ?? '').slice(0, 500)}`,
+                    ),
+                    datacubeLines(node.doc),
                 );
                 return collection;
             }
@@ -565,8 +572,21 @@ function itemTooltip(doc: StacObject, url: string): vscode.MarkdownString {
             lines.push(`${key}: ${[p[key]].flat().join(', ')}`);
         }
     }
-    lines.push(url);
-    return new vscode.MarkdownString(lines.filter(Boolean).join('\n\n'));
+    const tooltip = new vscode.MarkdownString(
+        lines.filter(Boolean).join('\n\n'),
+    );
+    return appendText(tooltip, datacubeLines(doc)).appendMarkdown(`\n\n${url}`);
+}
+
+/** Lines from a catalog, as text: their markdown is not rendered. */
+function appendText(
+    tooltip: vscode.MarkdownString,
+    lines: string[],
+): vscode.MarkdownString {
+    for (const line of lines) {
+        tooltip.appendMarkdown('\n\n').appendText(line);
+    }
+    return tooltip;
 }
 
 function assetItem(
@@ -596,10 +616,13 @@ function assetItem(
             : kind === 'group'
               ? `group ${group}`
               : `array in ${group}`;
-    zarr.tooltip =
+    zarr.tooltip = [
+        node.url,
         kind === 'root'
-            ? `${node.url}\n\nClick to open this store.`
-            : `${node.url}\n\nClick to open the whole store (${node.zarr.storeUrl}) at ${group}.`;
+            ? 'Click to open this store.'
+            : `Click to open the whole store (${node.zarr.storeUrl}) at ${group}.`,
+        ...(node.cube ?? []),
+    ].join('\n\n');
     zarr.command = {
         command: CMD_OPEN_ASSET,
         title: 'Open',

@@ -237,7 +237,7 @@ Note: the only current way to get access to the split editor for Zarr folders is
 
 Public Zarr stores can be found in STAC catalogs or opened by URL, without downloading them.
 
-**From a catalog**: Explorer side bar ➜ **Remote Data (Zarr)**. Unfold a catalog (ESA EOPF Sentinel Zarr Samples, Copernicus Marine), a collection, an item, and click a Zarr asset to open it. A group or band of an EOPF product opens the whole product at that group. The magnifier of a collection searches its items by period, area and cloud cover. **Recent** lists the stores opened. Add a catalog with **Add STAC Catalog...** (+ in the view title) or the setting `scientificDataViewer.remote.catalogs` (user settings).
+**From a catalog**: Explorer side bar ➜ **Remote Data (Zarr)**. Unfold a catalog (ESA EOPF Sentinel Zarr Samples, Copernicus Marine), a collection, an item, and click a Zarr asset to open it (hover it first: the dimensions and variables its catalog declares, when it does). A group or band of an EOPF product opens the whole product at that group. The magnifier of a collection searches its items by period, area and cloud cover. **Recent** lists the stores opened. Add a catalog with **Add STAC Catalog...** (+ in the view title) or the setting `scientificDataViewer.remote.catalogs` (user settings).
 
 **By URL**:
 

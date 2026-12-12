@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import {
     bboxError,
+    datacubeLines,
     isPrivateHost,
     isStacApi,
     isZarrMediaType,
@@ -12,6 +13,58 @@ import {
 import { EOPF_ITEM } from './fixtures';
 
 suite('STAC helpers Test Suite', () => {
+    test('the datacube extension, as tooltip lines', () => {
+        // Copernicus Marine: in the properties of an item
+        assert.deepStrictEqual(
+            datacubeLines({
+                properties: {
+                    'cube:dimensions': {
+                        elevation: {
+                            extent: [-0.494025, -0.494025],
+                            unit: 'm',
+                        },
+                        time: {
+                            type: 'temporal',
+                            extent: ['2022-06-01T00:00:00Z', null],
+                            step: 'P1D',
+                        },
+                        latitude: { extent: [-80, 90], step: 1 / 12 },
+                    },
+                    'cube:variables': {
+                        zos: { unit: 'm', name: { en: 'Sea surface height' } },
+                        thetao: { unit: 'degrees_C' },
+                    },
+                },
+            }),
+            [
+                'Dimensions: elevation -0.494 m, time 2022-06-01 to … (P1D), latitude -80 to 90 (step 0.08333)',
+                'Variables (2): zos (Sea surface height, m), thetao (degrees_C)',
+            ],
+        );
+        // Planetary Computer: at the top of a collection, coordinates left out
+        const variables = Object.fromEntries(
+            Array.from({ length: 12 }, (_, i) => [
+                `v${i}`,
+                { type: 'data', description: `var ${i}` },
+            ]),
+        );
+        const lines = datacubeLines({
+            'cube:dimensions': { nv: { type: 'count', values: [0, 1] } },
+            'cube:variables': { ...variables, lat: { type: 'auxiliary' } },
+        });
+        assert.strictEqual(lines[0], 'Dimensions: nv 2 values');
+        assert.ok(
+            lines[1].startsWith('Variables (12): v0 (var 0), v1 (var 1)'),
+        );
+        assert.ok(lines[1].endsWith('v9 (var 9), and 2 more'));
+        // EOPF has none; other shapes are ignored
+        assert.deepStrictEqual(datacubeLines(EOPF_ITEM), []);
+        assert.deepStrictEqual(
+            datacubeLines({ 'cube:dimensions': 'x', 'cube:variables': [1] }),
+            [],
+        );
+    });
+
     test('both spellings of the Zarr media type', () => {
         assert.ok(isZarrMediaType('application/vnd+zarr'));
         assert.ok(

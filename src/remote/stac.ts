@@ -39,6 +39,9 @@ export interface StacObject {
     properties?: Record<string, unknown>;
     collections?: StacObject[];
     features?: StacObject[];
+    // Datacube extension, at the top of a collection (items: in properties)
+    'cube:dimensions'?: unknown;
+    'cube:variables'?: unknown;
 }
 
 /** Fetches a JSON document; tests pass their own. */
@@ -257,6 +260,83 @@ export function itemDescription(item: StacObject): string {
         );
     }
     return parts.join(' · ');
+}
+
+const MAX_VARIABLES = 10;
+
+/**
+ * The STAC datacube extension of a collection or item, for its tooltip:
+ * ``Dimensions: time 2022-06-01 to 2026-12-21 (P1D), latitude -80 to 90 (step 0.08333)``
+ * and ``Variables (14): ist (Sea ice surface temperature, degrees_C), …``.
+ * Catalogs fill it in different ways, so every field is optional.
+ */
+export function datacubeLines(doc: StacObject): string[] {
+    const dimensions = Object.entries(
+        record(doc['cube:dimensions'] ?? doc.properties?.['cube:dimensions']),
+    );
+    const variables = Object.entries(
+        record(doc['cube:variables'] ?? doc.properties?.['cube:variables']),
+    ).filter(([, v]) => record(v).type !== 'auxiliary');
+    const lines: string[] = [];
+    if (dimensions.length > 0) {
+        lines.push(
+            `Dimensions: ${dimensions.map(([name, d]) => dimensionText(name, record(d))).join(', ')}`,
+        );
+    }
+    if (variables.length > 0) {
+        const shown = variables.slice(0, MAX_VARIABLES).map(([name, v]) => {
+            const about = [variableLabel(record(v)), record(v).unit]
+                .filter((part) => typeof part === 'string' && part)
+                .join(', ');
+            return about ? `${name} (${about})` : name;
+        });
+        const more =
+            variables.length > MAX_VARIABLES
+                ? `, and ${variables.length - MAX_VARIABLES} more`
+                : '';
+        lines.push(
+            `Variables (${variables.length}): ${shown.join(', ')}${more}`,
+        );
+    }
+    return lines;
+}
+
+function dimensionText(name: string, d: Record<string, unknown>): string {
+    const show = (x: unknown): string =>
+        typeof x === 'number'
+            ? String(Number(x.toPrecision(4)))
+            : typeof x === 'string'
+              ? x.slice(0, 10)
+              : '…';
+    const parts = [name];
+    if (Array.isArray(d.extent) && d.extent.length === 2) {
+        const [low, high] = d.extent.map(show);
+        parts.push(low === high ? low : `${low} to ${high}`);
+    } else if (Array.isArray(d.values)) {
+        parts.push(`${d.values.length} values`);
+    }
+    if (typeof d.unit === 'string') {
+        parts.push(d.unit);
+    }
+    if (typeof d.step === 'number') {
+        parts.push(`(step ${show(d.step)})`);
+    } else if (typeof d.step === 'string') {
+        parts.push(`(${d.step})`);
+    }
+    return parts.join(' ');
+}
+
+/** Planetary Computer: description; Copernicus Marine: name.en. */
+function variableLabel(v: Record<string, unknown>): string | undefined {
+    const label =
+        v.description ?? record(v.name).en ?? record(v.attrs).long_name;
+    return typeof label === 'string' ? label.slice(0, 80) : undefined;
+}
+
+function record(value: unknown): Record<string, unknown> {
+    return value !== null && typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)
+        : {};
 }
 
 /** Search presets: how far back from now. */

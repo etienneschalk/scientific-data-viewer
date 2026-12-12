@@ -83,6 +83,21 @@ const DOCUMENTS: Record<string, StacObject> = {
         {
             type: 'Feature',
             id: 'daily',
+            properties: {
+                'cube:dimensions': {
+                    time: {
+                        type: 'temporal',
+                        extent: [
+                            '2022-06-01T00:00:00Z',
+                            '2026-12-21T00:00:00Z',
+                        ],
+                        step: 'P1D',
+                    },
+                },
+                'cube:variables': {
+                    zos: { unit: 'm', name: { en: 'Sea surface height' } },
+                },
+            },
             assets: {
                 timeChunked: {
                     href: 'https://s3.waw3-1.cloudferro.com/arco/daily/timeChunked.zarr',
@@ -247,6 +262,16 @@ suite('Remote Data view Test Suite', () => {
                 .assetUri(assets[0] as Extract<RemoteNode, { kind: 'asset' }>)
                 .toString(true),
             'https://s3.waw3-1.cloudferro.com/arco/daily/timeChunked.zarr',
+        );
+        // The datacube of the item, before opening its store
+        assert.strictEqual(
+            provider.getTreeItem(assets[0]).tooltip,
+            [
+                'https://s3.waw3-1.cloudferro.com/arco/daily/timeChunked.zarr',
+                'Click to open this store.',
+                'Dimensions: time 2022-06-01 to 2026-12-21 (P1D)',
+                'Variables (1): zos (Sea surface height, m)',
+            ].join('\n\n'),
         );
     });
 
