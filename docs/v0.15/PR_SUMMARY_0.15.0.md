@@ -17,6 +17,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | Backend `remote.py`     | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do              |
 | Download budget         | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                        |
 | Cheaper plots           | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in a sibling group |
+| Planetary Computer      | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                  |
 | Info of a remote store  | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                   |
 | Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                    |
 | Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                      |
@@ -39,6 +40,8 @@ And on the demo product of the test plan (EOPF Sentinel-2 L2A, tile T32TLP): inf
 The Remote Data view on the live catalogs (2026-12-11): EOPF lists 16 collections, 20 Sentinel-2 L2A items per page with a `next` link; the search of the test plan (last 365 days, Nice, least cloudy) returns 20+ items of tile T32TLP, the first at 0.01 % cloud. Copernicus Marine lists 364 products; **GLOBAL_ANALYSISFORECAST_PHY_001_024** > **Statics (bathymetry)** > `downsampled4`: `deptho` plots in 2.3 s, while the full-resolution `static` store is refused (83.9 MB).
 
 The cheaper plots a refusal lists, on the same stores (2026-12-11): ERA5 `2m_temperature` without a slice, `time = 0` (one map, 4.2 MB); GFS `temperature_2m`, the series along `lead_time` (12.3 MB, plotted in 8.7 s) and a 363 x 363 window (55.3 MB); EOPF `r10m/b02` (302.0 MB), a 4096 x 6144 window (50.3 MB) and `/measurements/reflectance/r60m/b02` (6.7 MB, plotted in 2.5 s). The 20 m band is not listed: in whole chunks it reads 75.5 MB.
+
+Planetary Computer (2026-12-12): Daymet annual Hawaii (`https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr`) answers 409 to anonymous requests; signed, its info takes 3.2 s and a `tmax` map 2.3 s (token request 0.19 s). The token appears in no output and no log line.
 
 ## Testing
 
@@ -64,3 +67,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 5. chore(release): name the release 0.15.0, rebase on main (0.14.0 released)
 6. feat(remote): Remote Data view, STAC catalogs down to their Zarr stores (P2)
 7. feat(remote): a refused plot lists the cheaper plots that fit the budget (P3)
+8. feat(remote): open Microsoft Planetary Computer stores with its anonymous read tokens (P3)

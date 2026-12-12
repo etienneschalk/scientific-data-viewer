@@ -6,6 +6,7 @@ credentials. Measurements and choices: ``docs/design/REMOTE_ZARR.md``.
 """
 
 import inspect
+import json
 import math
 import urllib.error
 import urllib.parse
@@ -30,6 +31,11 @@ METADATA_KEYS: frozenset[str] = frozenset(
     {"zarr.json", ".zmetadata", ".zgroup", ".zarray", ".zattrs"}
 )
 USER_AGENT = "scientific-data-viewer"
+# Microsoft Planetary Computer: anonymous read tokens for its Azure containers
+AZURE_BLOB_HOST = ".blob.core.windows.net"
+PLANETARY_COMPUTER_TOKEN = (
+    "https://planetarycomputer.microsoft.com/api/sas/v1/token/{account}/{container}"
+)
 # Without them, xarray reads every 1D coordinate at open time to build its
 # indexes: 31 s and 1,297 requests for AWS MUR SST, 0.8 s and 6 without.
 # Nothing in the viewer selects by label, so no index is needed (xarray >= 2025.7.1).
@@ -347,6 +353,7 @@ def remote_open_location(location: RemoteUrl) -> tuple[Any, dict[str, Any], str]
 
     url = public_https_url(store_root_url(location.url))
     logger.info(f"Opening remote Zarr store {url}")
+    params = planetary_computer_params(url)
     http = FsspecStore.from_url(
         url,
         read_only=True,
@@ -354,10 +361,63 @@ def remote_open_location(location: RemoteUrl) -> tuple[Any, dict[str, Any], str]
             # aiohttp reads HTTPS_PROXY / NO_PROXY only when asked to
             "client_kwargs": {"trust_env": True},
             "headers": {"User-Agent": USER_AGENT},
+            # Added to every request of this store's file system, and no other
+            "params": params,
         },
     )
     store = _remote_store(http, url, location.max_download_bytes)
-    return store, dict(_NO_DEFAULT_INDEXES), f"{url!r}  # remote store (fsspec HTTP)"
+    how = "fsspec HTTP, Planetary Computer token" if params else "fsspec HTTP"
+    return store, dict(_NO_DEFAULT_INDEXES), f"{url!r}  # remote store ({how})"
+
+
+def planetary_computer_params(https_url: str) -> dict[str, str]:
+    """Query parameters that sign the requests to a store of Microsoft
+    Planetary Computer, or {} for any other store.
+
+    Its data is in Azure Blob Storage accounts that refuse anonymous reads
+    (HTTP 409); Planetary Computer gives anyone a read token for one account
+    and container, valid about 45 minutes. The token is asked only after the
+    store refused an anonymous request, so a public store never reaches
+    Microsoft, and it is sent only to that store.
+    """
+    container = _azure_container(https_url)
+    if container is None or _status(https_url) not in (401, 403, 409):
+        return {}
+    account, name = container
+    url = PLANETARY_COMPUTER_TOKEN.format(account=account, container=name)
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            token = json.load(answer)["token"]
+    except (OSError, ValueError, KeyError) as exc:
+        # Not a Planetary Computer container (404): opening reports the refusal
+        logger.warning(f"No Planetary Computer token from {url}: {exc!r}")
+        return {}
+    logger.info(f"Requests to {account}{AZURE_BLOB_HOST} signed (Planetary Computer)")
+    return dict(urllib.parse.parse_qsl(token))
+
+
+def _azure_container(https_url: str) -> tuple[str, str] | None:
+    """(account, container) of an Azure Blob Storage URL, else None."""
+    parts = urllib.parse.urlsplit(https_url)
+    host = parts.hostname or ""
+    if not host.endswith(AZURE_BLOB_HOST):
+        return None
+    return host.removesuffix(AZURE_BLOB_HOST), parts.path.strip("/").split("/")[0]
+
+
+def _status(url: str) -> int | None:
+    """HTTP status of an anonymous HEAD request; None when nothing answers."""
+    request = urllib.request.Request(
+        url, method="HEAD", headers={"User-Agent": USER_AGENT}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            return answer.status
+    except urllib.error.HTTPError as exc:
+        return exc.code
+    except OSError:
+        return None
 
 
 def check_remote_tree(tree: xr.DataTree, location: RemoteUrl) -> None:

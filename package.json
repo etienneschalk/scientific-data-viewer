@@ -1170,7 +1170,7 @@
                         }
                     },
                     "description": "Public STAC catalogs listed in the Remote Data view (user settings only).",
-                    "markdownDescription": "Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Only public data: stores that need a login or a signature are refused. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar."
+                    "markdownDescription": "Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Only public data: stores that need a login are refused; Microsoft Planetary Computer stores are signed with its anonymous read tokens. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar."
                 }
             }
         },

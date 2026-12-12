@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import threading
+import urllib.parse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -52,10 +53,16 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
 
     missing_status = 404
     refuse_all = False
+    # Azure Blob Storage of Planetary Computer: 409 for a request without it
+    required_sig = ""
 
     def send_head(self):
         if self.refuse_all:
             self.send_error(403)
+            return None
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        if self.required_sig and query.get("sig") != [self.required_sig]:
+            self.send_error(409)
             return None
         if not Path(self.translate_path(self.path)).is_file():
             self.send_error(self.missing_status)
@@ -68,14 +75,21 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
 
 @pytest.fixture
 def serve(tmp_path: Path):
-    """``serve(missing_status=404, refuse_all=False)`` -> base URL of ``tmp_path``."""
+    """``serve(missing_status=404, refuse_all=False, required_sig="")`` -> base
+    URL of ``tmp_path``."""
     servers: list[ThreadingHTTPServer] = []
 
-    def start(missing_status: int = 404, refuse_all: bool = False) -> str:
+    def start(
+        missing_status: int = 404, refuse_all: bool = False, required_sig: str = ""
+    ) -> str:
         handler = type(
             "Handler",
             (_ObjectStoreHandler,),
-            {"missing_status": missing_status, "refuse_all": refuse_all},
+            {
+                "missing_status": missing_status,
+                "refuse_all": refuse_all,
+                "required_sig": required_sig,
+            },
         )
         server = ThreadingHTTPServer(
             ("127.0.0.1", 0), partial(handler, directory=str(tmp_path))
@@ -377,6 +391,72 @@ def test_the_cli_passes_the_budget_to_plots(tmp_path: Path, serve, capsys) -> No
 
     error = json.loads(capsys.readouterr().out)["error"]["error"]
     assert error.startswith("This plot would read about 3.2 kB")
+
+
+# A signature holds characters that must be encoded in a query: + / =
+SIGNATURE = "a+b/c="
+
+
+def _planetary_computer(tmp_path: Path, serve, monkeypatch, token: str | None) -> str:
+    """URL of a store refusing unsigned requests (HTTP 409, as Azure does), with
+    a token endpoint serving ``token`` (None: it does not know the container)."""
+    store = _write_store(tmp_path)
+    if token is not None:
+        (tmp_path / "token" / "acct").mkdir(parents=True)
+        (tmp_path / "token" / "acct" / "data").write_text(json.dumps({"token": token}))
+    endpoint = serve() + "/token/{account}/{container}"
+    monkeypatch.setattr(remote, "PLANETARY_COMPUTER_TOKEN", endpoint)
+    monkeypatch.setattr(remote, "_azure_container", lambda url: ("acct", "data"))
+    return f"{serve(required_sig=SIGNATURE)}/{store}"
+
+
+def test_a_token_is_asked_only_when_azure_refuses(
+    tmp_path: Path, serve, monkeypatch
+) -> None:
+    url = _planetary_computer(tmp_path, serve, monkeypatch, "st=x&sig=a%2Bb%2Fc%3D")
+    public = f"{serve()}/{url.rsplit('/', 1)[1]}"
+
+    assert remote.planetary_computer_params(url) == {"st": "x", "sig": SIGNATURE}
+    # The same container, readable anonymously: Planetary Computer is not asked
+    assert remote.planetary_computer_params(public) == {}
+
+
+def test_a_planetary_computer_store_opens_with_a_token(
+    tmp_path: Path, serve, monkeypatch
+) -> None:
+    url = _planetary_computer(tmp_path, serve, monkeypatch, "st=x&sig=a%2Bb%2Fc%3D")
+
+    info = get_file_info(RemoteUrl(url))
+    plot = create_plot(
+        RemoteUrl(url, max_download_bytes=2000),
+        "/temperature",
+        PlotOptions(dimension_slices={"time": 0}),
+    )
+
+    assert isinstance(info, FileInfoResult), info
+    assert "# remote store (fsspec HTTP, Planetary Computer token)" in (
+        info.open_report.call
+    )
+    assert "sig" not in info.open_report.call
+    assert isinstance(plot, CreatePlotResult), plot
+
+
+def test_a_container_planetary_computer_does_not_know_stays_refused(
+    tmp_path: Path, serve, monkeypatch
+) -> None:
+    url = _planetary_computer(tmp_path, serve, monkeypatch, token=None)
+
+    result = get_file_info(RemoteUrl(url))
+
+    assert isinstance(result, FileInfoError)
+    assert "refused anonymous access (HTTP 409)" in result.error
+
+
+def test_azure_containers() -> None:
+    assert remote._azure_container(
+        "https://daymeteuwest.blob.core.windows.net/daymet-zarr/daily/hi.zarr"
+    ) == ("daymeteuwest", "daymet-zarr")
+    assert remote._azure_container("https://data.eodc.eu/a/b.zarr") is None
 
 
 def test_locations_and_url_forms(monkeypatch) -> None:

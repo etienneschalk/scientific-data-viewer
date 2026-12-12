@@ -1,6 +1,6 @@
 # v0.15.0 — Manual test plan
 
-About 1 hour 20 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 1 hour 25 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs, and M20 a Microsoft Planetary Computer store, which needs a token. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
 Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed.
 
@@ -115,10 +115,9 @@ Where to look:
 
 Open each URL with the command. The viewer shows an error page with a message and a suggestion:
 
-1. `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Microsoft Planetary Computer): `daymeteuwest.blob.core.windows.net refused anonymous access (HTTP 409) to …`, suggestion `Only public data can be opened: authenticated access is not supported yet. …`.
-2. `s3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr` (NASA VEDA, private): `s3.us-west-2.amazonaws.com refused anonymous access (HTTP 403) to s3://veda-data-store/…` (the server of the bucket's region).
-3. `https://data.eodc.eu/collections/EOPF_ZARR/products/does-not-exist.zarr` (a wrong path): `No Zarr store at …: no zarr.json, .zmetadata or .zgroup there.`, suggestion `Check the URL: it must point to the root of the store …`.
-4. Turn the network off (Wi-Fi off or cable out). Open **ERA5**: `Cannot reach storage.googleapis.com: …`, suggestion `Check the network connection. Behind a proxy, set HTTPS_PROXY …`. Turn the network back on and click **Refresh** (circular arrow in the header): ERA5 opens.
+1. `s3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr` (NASA VEDA, private): `s3.us-west-2.amazonaws.com refused anonymous access (HTTP 403) to s3://veda-data-store/…` (the server of the bucket's region).
+2. `https://data.eodc.eu/collections/EOPF_ZARR/products/does-not-exist.zarr` (a wrong path): `No Zarr store at …: no zarr.json, .zmetadata or .zgroup there.`, suggestion `Check the URL: it must point to the root of the store …`.
+3. Turn the network off (Wi-Fi off or cable out). Open **ERA5**: `Cannot reach storage.googleapis.com: …`, suggestion `Check the network connection. Behind a proxy, set HTTPS_PROXY …`. Turn the network back on and click **Refresh** (circular arrow in the header): ERA5 opens.
 
 ## M11 — Saving and exporting the plot of a remote store
 
@@ -189,10 +188,16 @@ Open each URL with the command. The viewer shows an error page with a message an
 
 1. **Recent** is the first node of the view. Unfold it: the stores opened so far, from the view and by URL, the last one first, 10 at most. Each shows the store's name (`downsampled4.zarr`) and its host in grey; hover: the full URL. The product of M17 is listed once, without a group. Click an entry: its tab comes to the front (or it opens).
 2. Click **+** (**Add STAC Catalog...**). Type `ftp://x`: `Enter an https:// (or http://) URL`. Type `https://planetarycomputer.microsoft.com/api/stac/v1`, **Enter**. The name box proposes `planetarycomputer.microsoft.com`: type `Planetary Computer`, **Enter**. The catalog comes last in the view. **Preferences: Open User Settings (JSON)**: `scientificDataViewer.remote.catalogs` lists the three catalogs.
-3. Unfold **Planetary Computer**: about 140 collections. Unfold **Daymet Annual Hawaii** (`daymet-annual-hi`): **zarr-abfs** and **zarr-https** (`Zarr store`), then `No item`. Click **zarr-abfs**: an error notification `zarr-abfs: "abfs://" is not supported: use https://, http://, s3:// or gs://`, no tab. Click **zarr-https**: a tab with the error of M10 step 1 (HTTP 409: Planetary Computer needs signed URLs, not supported yet).
+3. Unfold **Planetary Computer**: about 140 collections. Unfold **Daymet Annual Hawaii** (`daymet-annual-hi`): **zarr-abfs** and **zarr-https** (`Zarr store`), then `No item`. Click **zarr-abfs**: an error notification `zarr-abfs: "abfs://" is not supported: use https://, http://, s3:// or gs://`, no tab. Click **zarr-https**: the store opens, signed with a Planetary Computer token (M20).
 4. In the folder you opened, create `.vscode/settings.json` with `{"scientificDataViewer.remote.catalogs": [{"name": "From the workspace", "url": "https://example.com/catalog.json"}]}`. Click **Refresh Remote Data**: **From the workspace** does not appear (the setting is read from the user settings only). Delete the file.
 5. Delete the **Planetary Computer** entry from the user settings and save: it leaves the view at once.
 6. Turn the network off. Unfold **Copernicus Marine** after a **Refresh Remote Data**: a row `Could not load: …` under it. Turn the network back on, **Refresh Remote Data**: the products come back.
+
+## M20 — Microsoft Planetary Computer: a store that needs a token
+
+1. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` with the command. It opens in about 3 seconds: Daymet annual climate of Hawaii, variables `prcp`, `swe`, `tmax`, `tmin`, `vp`, dimensions `time` (41), `y` (584), `x` (284). (Before 0.15 signed it: `daymeteuwest.blob.core.windows.net refused anonymous access (HTTP 409)`.)
+2. Troubleshooting > **How this file was opened**: the URL is followed by `# remote store (fsspec HTTP, Planetary Computer token)`. The token itself is shown nowhere.
+3. **Settings** of `tmax`: `time` start `0`. **Create Plot**: a map of the Hawaiian islands (yearly mean of the daily maximum temperature), in about 3 seconds.
 
 Not tested by hand: a public catalog whose links or redirects lead to a private address (`localhost`, `192.168.x`, `169.254.169.254`…) is not followed (`test/suite/remote/`).
 
@@ -219,3 +224,4 @@ Not tested by hand: a public catalog whose links or redirects lead to a private 
 | M17  |                         |               |
 | M18  |                         |               |
 | M19  |                         |               |
+| M20  |                         |               |

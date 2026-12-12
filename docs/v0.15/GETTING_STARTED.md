@@ -33,16 +33,17 @@ No separate upgrade test plan: the one upgrade effect (the extension's own envir
 
 ## What could break users
 
-| #   | Risk                                                                                                     | Who                                          | Safety net                                                                                                                                        | Left to check by hand |
-| --- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 1   | **The extension's own environment is rebuilt** at the first start (new requirements `fsspec`, `aiohttp`) | `useExtensionOwnEnvironment` users           | Existing mechanism: progress notification, the previous environment is kept and restored if the rebuild fails (offline)                           | M12, upgrade sandbox  |
-| 2   | **A local path is taken for a URL** by the new location parsing                                          | Everyone                                     | Only `https`, `http`, `s3`, `gs`, `gcs` followed by `://` count as URLs; a Windows drive letter is not a scheme (tested); every local test passes | M13                   |
-| 3   | **A remote plot downloads a lot**                                                                        | Remote users                                 | The estimate refuses a plot before reading; a second check stops a read past the budget; 64 MB by default                                         | M4-M9                 |
-| 4   | **A private chunk reads as empty**: a 403 is read as "absent" for every key                              | Stores with public metadata but private data | Needed for Copernicus Marine (chunks over land answer 403); a store with no readable metadata is reported private. Not seen on any public store   | —                     |
-| 5   | **Plots or exports of a remote store land in an unexpected folder**                                      | Remote users                                 | The first workspace folder, else the home folder, under `sdv-plots/<store name>/` (tested)                                                        | M11                   |
-| 6   | **VS Code requests URLs nobody chose**: the catalogs and their links                                     | Everyone who unfolds the view                | `remote.catalogs` is machine-scoped and read from the user settings only; a public catalog's links and redirects to private addresses are refused | M19 step 4            |
-| 7   | **A new view in every Explorer**                                                                         | Everyone                                     | Folded by default; it requests nothing until a catalog is unfolded; **Hide** in its title's context menu                                          | M14                   |
-| 8   | **A catalog asset opens the wrong store or group** (EOPF lists nodes inside a product)                   | EOPF users                                   | A node opens the product root at its group; groups told from arrays by `zarr:node_type` or the `dataset` role (tested on a real EOPF item)        | M17                   |
+| #   | Risk                                                                                                     | Who                                          | Safety net                                                                                                                                                 | Left to check by hand |
+| --- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 1   | **The extension's own environment is rebuilt** at the first start (new requirements `fsspec`, `aiohttp`) | `useExtensionOwnEnvironment` users           | Existing mechanism: progress notification, the previous environment is kept and restored if the rebuild fails (offline)                                    | M12, upgrade sandbox  |
+| 2   | **A local path is taken for a URL** by the new location parsing                                          | Everyone                                     | Only `https`, `http`, `s3`, `gs`, `gcs` followed by `://` count as URLs; a Windows drive letter is not a scheme (tested); every local test passes          | M13                   |
+| 3   | **A remote plot downloads a lot**                                                                        | Remote users                                 | The estimate refuses a plot before reading; a second check stops a read past the budget; 64 MB by default                                                  | M4-M9                 |
+| 4   | **A private chunk reads as empty**: a 403 is read as "absent" for every key                              | Stores with public metadata but private data | Needed for Copernicus Marine (chunks over land answer 403); a store with no readable metadata is reported private. Not seen on any public store            | —                     |
+| 5   | **Plots or exports of a remote store land in an unexpected folder**                                      | Remote users                                 | The first workspace folder, else the home folder, under `sdv-plots/<store name>/` (tested)                                                                 | M11                   |
+| 6   | **VS Code requests URLs nobody chose**: the catalogs and their links                                     | Everyone who unfolds the view                | `remote.catalogs` is machine-scoped and read from the user settings only; a public catalog's links and redirects to private addresses are refused          | M19 step 4            |
+| 7   | **A new view in every Explorer**                                                                         | Everyone                                     | Folded by default; it requests nothing until a catalog is unfolded; **Hide** in its title's context menu                                                   | M14                   |
+| 8   | **A catalog asset opens the wrong store or group** (EOPF lists nodes inside a product)                   | EOPF users                                   | A node opens the product root at its group; groups told from arrays by `zarr:node_type` or the `dataset` role (tested on a real EOPF item)                 | M17                   |
+| 9   | **A request to Microsoft for an Azure store** (Planetary Computer token)                                 | Users of `*.blob.core.windows.net` stores    | Asked only after the store refused an anonymous request; the token goes to that store only, shown nowhere; an unknown container keeps the refusal (tested) | M20                   |
 
 ---
 
@@ -57,6 +58,7 @@ The code worth reading slowly, most important first:
 5. **`src/common/remote.ts`** and its uses in `UIController.ts` (`requireCurrentFile`, `checkFileSize`) and `DataProcessor.ts` (location given to the backend, budget argument, 60 s minimum timeout).
 6. **What VS Code may request**, in `src/remote/`: `RemoteDataProvider.get` and `assetUri` (private hosts, unsupported schemes), `isPrivateHost` and `redirectRefusal` in `stac.ts`, `getRemoteCatalogs` in `src/common/config.ts` (user settings only).
 7. **`zarrAssets`** in `src/remote/stac.ts`: which store and group an asset opens. Then `DataViewerPanel` (`revealGroup`, an open store matched without its fragment).
+8. **`planetary_computer_params`** in `python/sdv_backend/remote.py` and its use in `remote_open_location`: when Microsoft is asked, and where the token goes (`params` of that store's file system only).
 
 Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json` contributions, the tree items of `RemoteDataView.ts`, the screenshot tool's `--file <URL>`, `scripts/demo-video/remote-tour.mjs`.
 
@@ -68,7 +70,7 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
 env -u ELECTRON_RUN_AS_NODE npm test                       # 395 passing (17 in test/suite/remote/)
-.venv/bin/python -m pytest python/tests -q                  # 430 passed (19 of them in test_remote.py, offline)
+.venv/bin/python -m pytest python/tests -q                  # 434 passed (23 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files
 ```

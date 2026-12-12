@@ -3,7 +3,7 @@
 **TL;DR** — Find public Zarr data in STAC catalogs, open it by a click or by its URL, and look inside it without downloading it.
 
 - **Remote Data (Zarr) view** in the Explorer: public STAC catalogs (ESA EOPF Sentinel products and Copernicus Marine by default), down to their collections, items and Zarr stores. Search a collection by date, area and cloud cover. Click a Zarr asset to open it.
-- **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS and AWS open data. Public data only.
+- **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS, AWS open data and Microsoft Planetary Computer (signed with its anonymous read tokens). Public data only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution.
 - The extension's own Python environment gains `fsspec` and `aiohttp`, and is rebuilt once at the first start.
 
@@ -28,6 +28,8 @@ Three choices come from the real catalogs:
 ### What the extension may request
 
 The catalog list is a URL list that VS Code requests on its own, so it follows the rule of `engineBackendKwargs`: `scientificDataViewer.remote.catalogs` is machine-scoped and read from the user settings only. A repository you clone cannot add a catalog through its `.vscode/settings.json`. And a public catalog cannot send VS Code to this machine or its local network: links and redirects from a public host to `localhost`, `10.x`, `172.16-31.x`, `192.168.x`, `169.254.x` (cloud metadata) or local IPv6 addresses are not followed. A catalog you add on such an address may link inside it.
+
+One request goes to a third party: Microsoft Planetary Computer keeps its data in Azure storage accounts that refuse anonymous reads, and gives anyone a read token for one account and container. When a store on `*.blob.core.windows.net` refuses an anonymous request, the Python side asks Planetary Computer for that token (the request names the account and the container), and sends it to that store only. A public Azure store asks nothing. The token is valid about 45 minutes and is shown nowhere.
 
 ### How it reads them
 
@@ -70,10 +72,11 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 8. Unfold a product, click **SR_10m**: the whole product opens, scrolled to the group `/measurements/reflectance/r10m`.
 9. **Copernicus Marine** > **GLOBAL_ANALYSISFORECAST_PHY_001_024** > **Statics (bathymetry)** > **downsampled4**: the store opens; `deptho` plots a world bathymetry map.
 10. **Recent** lists the stores opened (by a click or by URL).
+11. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
 
 ## Known limitations
 
-- **Public data only.** Stores that need a login, a token or a signature are refused with a message (Microsoft Planetary Computer, NASA Earthdata, CDSE). Planned in later phases of the design.
+- **Public data only.** Stores that need a login are refused with a message (NASA Earthdata, CDSE). Planned in a later phase of the design. Microsoft Planetary Computer is signed because its tokens are anonymous; its catalog is not listed by default (**Add STAC Catalog...** with `https://planetarycomputer.microsoft.com/api/stac/v1`), and its `abfs://` assets are refused (open the `zarr-https` one).
 - **Search only on STAC APIs**, by date, area and cloud cover. A static catalog (Copernicus Marine) is browsed, not searched; VS Code's tree filter (type while the view has focus) finds a product among the ones shown.
 - **No preview** of an item (thumbnail, footprint on a map): the tooltip shows its date, cloud cover, platform and product type.
 - **Private addresses are told by the URL only**: a public host name that resolves to a private address is not detected.
@@ -92,6 +95,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)    |
 | **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop      |
 | **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group          |
+| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only) |
 | **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |
