@@ -4,7 +4,7 @@
 
 - **Remote Data (Zarr) view** in the Explorer: public STAC catalogs (ESA EOPF Sentinel products and Copernicus Marine by default), down to their collections, items and Zarr stores. Search a collection by date, area and cloud cover. Click a Zarr asset to open it.
 - **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS and AWS open data. Public data only.
-- **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB.
+- **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution.
 - The extension's own Python environment gains `fsspec` and `aiohttp`, and is rebuilt once at the first start.
 
 ## Rationale
@@ -44,6 +44,8 @@ How much one plot downloads depends on how the store is cut into chunks, by orde
 
 The chunk grid is in the metadata, so the size of a plot is known before reading: each chunk the selection touches, uncompressed. That is an upper bound; compression makes the real download smaller. Above the budget, the plot is refused with the size and the chunk shape, so the user knows which dimension to slice. A second check counts the bytes actually received and stops a read that passes the budget anyway.
 
+A refusal also lists the plots of the same data that fit, each with its size, in the syntax of the Dimension slices fields: one map of the last two dimensions, one series along each of the others, the largest window of whole chunks centred in the selection, and the same variable in the sibling groups (the 20 m and 60 m bands of an EOPF product, the levels of a pyramid). They come from the same chunk grid, so they cost nothing to compute. On GFS the series along the forecast steps (12 MB) is offered next to a 363 x 363 window (55 MB); on a Sentinel-2 10 m band (302 MB), a 4096 x 6144 window (50 MB) and the 60 m band (7 MB).
+
 The budget also stops a known limitation of the automatic layout on remote stores: a 3D variable without a slice gets one panel per step of its first dimension (`docs/PLOTTING.md`). On ERA5 that is 552,264 panels; the estimate (2.3 TB) refuses it in about a second.
 
 ## Upgrade notes
@@ -60,8 +62,8 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 
 1. **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...** with an EOPF Sentinel-2 product URL: the product opens in about 5 seconds; **Format: Zarr (remote)**; 19 groups with variables.
 2. **Create Plot** on `/measurements/reflectance/r60m/b04`: a map of the coast near Nice in a few seconds.
-3. **Create Plot** on `/measurements/reflectance/r10m/b04`: refused at once, `This plot would read about 302.0 MB of data, above the download budget of 64.0 MB…`.
-4. ERA5 (`gs://…`): `2m_temperature` with the slice `time` = `0` gives a world map; without a slice, the plot is refused (2.3 TB).
+3. **Create Plot** on `/measurements/reflectance/r10m/b04`: refused at once, `This plot would read about 302.0 MB of data, above the download budget of 64.0 MB…`, then **Cheaper plots within the budget**: a window `y = 4096:8192, x = 2048:8192` (50.3 MB) and `/measurements/reflectance/r60m/b04` (6.7 MB).
+4. ERA5 (`gs://…`): `2m_temperature` with the slice `time` = `0` gives a world map; without a slice, the plot is refused (2.3 TB), and the refusal offers `time = 0 (one map of (latitude, longitude)): about 4.2 MB`.
 5. A private store (`s3://veda-data-store/…`): `… refused anonymous access (HTTP 403) …`, with a suggestion.
 6. Explorer > **Remote Data (Zarr)** > **ESA EOPF Sentinel Zarr Samples** > **Sentinel-2 Level-2A**: 20 products with date and cloud cover, then **Load more…**.
 7. The magnifier on **Sentinel-2 Level-2A**: last 365 days, area `6.9,43.5,7.2,43.75`, least cloudy first: a **Search · …** node first, with products over Nice.
@@ -78,7 +80,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 - **Recent is per machine**: it lives in VS Code's global state, not in Settings Sync.
 - **Remote tabs are not restored** after a window reload, like the other tabs opened by a command: run the command again.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
-- **Plots are refused, not reduced**: the message says what to slice; the viewer does not yet propose a coarser overview level or a cheaper plot.
+- **Cheaper plots are listed, not applied**: type them in the Dimension slices fields, or plot the other group. Stores at another URL (Copernicus Marine publishes `downsampled4` next to `static`) are not proposed, nor overview levels that are not sibling groups.
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
 - **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.15; 0.15 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
 
@@ -89,6 +91,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`) |
 | **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)    |
 | **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop      |
+| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group          |
 | **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |

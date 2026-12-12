@@ -6,6 +6,7 @@ credentials. Measurements and choices: ``docs/design/REMOTE_ZARR.md``.
 """
 
 import inspect
+import math
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -143,34 +144,189 @@ def remote_format_info() -> FileFormatInfo:
     )
 
 
+Selection = Mapping[Hashable, int | slice]
+
+
+def estimate_bytes(var: xr.DataArray, isel: Selection) -> int | None:
+    """Bytes of the chunks ``var.isel(isel)`` touches, or None without a chunk grid.
+
+    Uncompressed, in the stored dtype: an upper bound of the download
+    (compression, and chunks never written because they hold only the fill
+    value, make it smaller). zarr reads whole chunks: one value of a chunk
+    costs all of it.
+    """
+    chunks = var.encoding.get("chunks")
+    if not chunks or len(chunks) != var.ndim:
+        return None
+    size = np.dtype(var.encoding.get("dtype", var.dtype)).itemsize
+    for dim, chunk in zip(var.dims, chunks, strict=True):
+        size *= len(np.unique(_selected(var, isel, dim) // chunk)) * chunk
+    return int(size)
+
+
 def download_budget_refusal(
-    location: RemoteUrl, var: xr.DataArray, isel: Mapping[Hashable, int | slice]
+    location: RemoteUrl,
+    var: xr.DataArray,
+    isel: Selection,
+    siblings: Mapping[str, xr.DataArray] | None = None,
 ) -> str | None:
     """Why a plot of ``var.isel(isel)`` is refused before anything is read, or None.
 
-    The size counted is that of the chunks the selection touches, uncompressed
-    in the stored dtype: an upper bound of the download (compression, and
-    chunks never written because they hold only the fill value, make it
-    smaller). zarr reads whole chunks: one value of a chunk costs all of it.
+    The refusal lists cheaper plots that fit the budget, in the syntax of the
+    Dimension slices fields. ``siblings``: the same variable in other groups,
+    by path (``same_variable_elsewhere``).
     """
     limit = location.max_download_bytes
-    chunks = var.encoding.get("chunks")
-    if limit is None or not chunks or len(chunks) != var.ndim:
+    size = estimate_bytes(var, isel)
+    if limit is None or size is None or size <= limit:
         return None
-    size = np.dtype(var.encoding.get("dtype", var.dtype)).itemsize
-    for dim, length, chunk in zip(var.dims, var.shape, chunks, strict=True):
-        indices = np.atleast_1d(np.arange(length)[isel.get(dim, slice(None))])
-        size *= len(np.unique(indices // chunk)) * chunk
-    if size <= limit:
-        return None
-    chunk_shape = " x ".join(map(str, chunks))
+    chunk_shape = " x ".join(map(str, var.encoding["chunks"]))
     dims = ", ".join(map(str, var.dims))
-    return (
-        f"This plot would read about {_size_text(size)} of data, above the download "
-        f"budget of {_size_text(limit)}. The chunks of {var.name} hold {chunk_shape} "
-        f"values ({dims}), and every chunk the selection touches is read in full. "
-        "Slice the dimensions with large chunks to fewer values (Dimension slices), "
-        "or raise the setting scientificDataViewer.remote.maxDownloadMB."
+    raise_setting = "raise the setting scientificDataViewer.remote.maxDownloadMB."
+    cheaper = [
+        f"- {text}: about {_size_text(cost)}"
+        for text, cost in _cheaper_plots(var, isel, limit, siblings or {})
+    ]
+    # Nothing cheaper only when one chunk is already above the budget
+    chunk_size = estimate_bytes(var, dict.fromkeys(var.dims, 0)) or 0
+    advice = (
+        ["Cheaper plots within the budget:", *cheaper, f"Or {raise_setting}"]
+        if cheaper
+        else [
+            f"One chunk alone holds {_size_text(chunk_size)}: no plot of "
+            f"{var.name} fits the budget. To plot it, {raise_setting}"
+        ]
+    )
+    return "\n".join(
+        [
+            f"This plot would read about {_size_text(size)} of data, above the "
+            f"download budget of {_size_text(limit)}. The chunks of {var.name} hold "
+            f"{chunk_shape} values ({dims}), and every chunk the selection touches "
+            "is read in full.",
+            *advice,
+        ]
+    )
+
+
+def same_variable_elsewhere(
+    tree: xr.DataTree, group: str, name: str
+) -> dict[str, xr.DataArray]:
+    """The variable ``name`` in the sibling groups of ``group``, by path: the
+    other resolutions of an EOPF product (``r10m``, ``r20m``, ``r60m``), the
+    levels of a multiscale pyramid."""
+    node = tree[group]
+    if node.parent is None:
+        return {}
+    return {
+        f"{child.path}/{name}": child[name]
+        for child in node.parent.children.values()
+        if child.name != node.name and name in child.data_vars
+    }
+
+
+def _cheaper_plots(
+    var: xr.DataArray,
+    isel: Selection,
+    limit: int,
+    siblings: Mapping[str, xr.DataArray],
+) -> list[tuple[str, int]]:
+    """Plots that read at most ``limit`` bytes: (what to type, bytes) each.
+
+    Tried in turn: one map of the last two dimensions left (the others at
+    their first selected index); one series along each of the others, and
+    along each dimension set to one index whose chunks are longer (a map of it
+    reads chunk-many maps: GFS, 105 forecast steps per chunk), the map at its
+    centre; a window of whole chunks centred in the selection; the same
+    variable in another group, with the selection of the dimensions it shares.
+    """
+    chunks = dict(zip(var.dims, var.encoding["chunks"], strict=True))
+    free = [
+        dim
+        for dim in var.dims
+        if not isinstance(isel.get(dim), int) and len(_selected(var, isel, dim)) > 1
+    ]
+    leading, mapped = free[:-2], free[-2:]
+    first = {dim: int(_selected(var, isel, dim)[0]) for dim in leading}
+    centre = {}
+    for dim in mapped:
+        indices = _selected(var, isel, dim)
+        centre[dim] = int(indices[len(indices) // 2])
+    candidates: list[tuple[str, Selection]] = []
+    if leading:
+        candidates.append((f"one map of ({mapped[0]}, {mapped[1]})", first))
+    for dim in var.dims:
+        if dim in leading:
+            whole = {}
+        elif isinstance(isel.get(dim), int) and chunks[dim] > 1:
+            whole = {dim: slice(0, var.sizes[dim])}
+        else:
+            continue
+        others = {d: i for d, i in first.items() if d != dim}
+        candidates.append((f"one series along {dim}", {**others, **centre, **whole}))
+    plot = {**isel, **first}
+    window = _window(var, plot, mapped, limit)
+    if window:
+        shape = " x ".join(str(s.stop - s.start) for s in window.values())
+        candidates.append((f"a window of {shape} values", {**plot, **window}))
+    found = []
+    for what, change in candidates:
+        cost = estimate_bytes(var, {**isel, **change})
+        if cost is not None and cost <= limit:
+            ordered = {dim: change[dim] for dim in var.dims if dim in change}
+            found.append((f"{_selection_text(ordered, isel)} ({what})", cost))
+    for path, other in siblings.items():
+        shared = {d: s for d, s in isel.items() if other.sizes.get(d) == var.sizes[d]}
+        cost = estimate_bytes(other, shared)
+        if cost is not None and cost <= limit:
+            found.append((f"{path} (the same variable in another group)", cost))
+    return found
+
+
+def _window(
+    var: xr.DataArray, isel: Selection, dims: list[Hashable], limit: int
+) -> dict[Hashable, slice] | None:
+    """The largest window of whole chunks along ``dims`` that ``limit`` allows,
+    centred in the selection, close to a square; None when the selection
+    already fits or one chunk is too much."""
+    size = estimate_bytes(var, isel)
+    if not dims or size is None or size <= limit:
+        return None
+    tile = estimate_bytes(var, {**isel, **dict.fromkeys(dims, 0)})
+    count = limit // tile if tile else 0
+    if count < 1:
+        return None
+    chunks = dict(zip(var.dims, var.encoding["chunks"], strict=True))
+    touched = {dim: np.unique(_selected(var, isel, dim) // chunks[dim]) for dim in dims}
+    widths = {dims[0]: min(len(touched[dims[0]]), math.isqrt(count))}
+    if len(dims) == 1:
+        widths[dims[0]] = min(len(touched[dims[0]]), count)
+    else:
+        widths[dims[1]] = min(len(touched[dims[1]]), count // widths[dims[0]])
+        # The second dimension too short for its share: the first takes the rest
+        widths[dims[0]] = min(len(touched[dims[0]]), count // widths[dims[1]])
+    window = {}
+    for dim in dims:
+        ids = touched[dim]
+        start = int(ids[(len(ids) - widths[dim]) // 2]) * chunks[dim]
+        stop = min(start + widths[dim] * chunks[dim], var.sizes[dim])
+        window[dim] = slice(start, stop)
+    return window
+
+
+def _selected(var: xr.DataArray, isel: Selection, dim: Hashable) -> np.ndarray:
+    """The indices of ``dim`` that ``isel`` selects."""
+    return np.atleast_1d(np.arange(var.sizes[dim])[isel.get(dim, slice(None))])
+
+
+def _selection_text(change: Selection, isel: Selection) -> str:
+    """``{'time': 0, 'x': slice(10, 20)}`` -> 'time = 0, x = 10:20', the
+    selections that differ from ``isel``."""
+    return ", ".join(
+        f"{dim} = {value.start}:{value.stop}"
+        if isinstance(value, slice)
+        else f"{dim} = {value}"
+        for dim, value in change.items()
+        if isel.get(dim) != value
     )
 
 

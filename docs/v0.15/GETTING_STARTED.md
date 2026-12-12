@@ -51,7 +51,7 @@ No separate upgrade test plan: the one upgrade effect (the extension's own envir
 The code worth reading slowly, most important first:
 
 1. **`_remote_store`** in `python/sdv_backend/remote.py`: the zarr store wrapper. A 403 becomes "absent", data bytes are counted against the budget. Every remote read goes through it.
-2. **`download_budget_refusal`** (same file) and its call in `plotting/api.py`: the chunk arithmetic (indices touched per dimension, stored dtype). A wrong estimate either refuses good plots or lets big ones through. Tests: `test_the_estimate_counts_the_chunks_a_selection_touches`.
+2. **`download_budget_refusal`** (same file) and its call in `plotting/api.py`: the chunk arithmetic (indices touched per dimension, stored dtype). A wrong estimate either refuses good plots or lets big ones through. Tests: `test_the_estimate_counts_the_chunks_a_selection_touches`. Then `_cheaper_plots` and `_window`: the plots a refusal offers (each estimated again before it is listed, so a listed plot fits).
 3. **`parse_location`** in `cli.py` and the `RemoteUrl` branches in `formats/detect.py`, `opening.py`, `info/extract.py`: local files must take exactly the path they took before.
 4. **`_open_remote`** in `opening.py`: the remote branch of `open_datatree_with_fallback`. It passes the store `remote.py` builds to `_open_with_engine` (optional `prepared` location), then turns failures into messages and refuses an empty tree.
 5. **`src/common/remote.ts`** and its uses in `UIController.ts` (`requireCurrentFile`, `checkFileSize`) and `DataProcessor.ts` (location given to the backend, budget argument, 60 s minimum timeout).
@@ -68,7 +68,7 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
 env -u ELECTRON_RUN_AS_NODE npm test                       # 395 passing (17 in test/suite/remote/)
-.venv/bin/python -m pytest python/tests -q                  # 425 passed (14 of them in test_remote.py, offline)
+.venv/bin/python -m pytest python/tests -q                  # 430 passed (19 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files
 ```

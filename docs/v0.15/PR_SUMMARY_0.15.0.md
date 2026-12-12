@@ -6,23 +6,24 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 
 ## Summary
 
-| Change                  | Effect                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remote Data view        | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets      |
-| Open at a group         | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)               |
-| Search                  | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                     |
-| Recent, Copy URL        | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                        |
-| What VS Code requests   | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed              |
-| Command                 | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing |
-| Backend `remote.py`     | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do         |
-| Download budget         | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                   |
-| Info of a remote store  | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                              |
-| Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                               |
-| Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                 |
-| Design and prototype    | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                           |
-| Zarr floor              | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated     |
-| Screenshot tool         | `--file <URL>` for a remote store                                                                                                           |
-| Tour of the feature     | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)               |
+| Change                  | Effect                                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Remote Data view        | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets           |
+| Open at a group         | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                    |
+| Search                  | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                          |
+| Recent, Copy URL        | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                             |
+| What VS Code requests   | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed                   |
+| Command                 | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing      |
+| Backend `remote.py`     | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do              |
+| Download budget         | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                        |
+| Cheaper plots           | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in a sibling group |
+| Info of a remote store  | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                   |
+| Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                    |
+| Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                      |
+| Design and prototype    | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                |
+| Zarr floor              | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated          |
+| Screenshot tool         | `--file <URL>` for a remote store                                                                                                                |
+| Tour of the feature     | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)                    |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -36,6 +37,8 @@ Measured with the backend CLI on real stores (this machine, 2026-11-30): what ea
 And on the demo product of the test plan (EOPF Sentinel-2 L2A, tile T32TLP): info in 3.6 s (19 groups, 83 variables), plot of `r60m/b04` in 2.4 s, `r10m/b04` refused in 1.1 s (302.0 MB).
 
 The Remote Data view on the live catalogs (2026-12-11): EOPF lists 16 collections, 20 Sentinel-2 L2A items per page with a `next` link; the search of the test plan (last 365 days, Nice, least cloudy) returns 20+ items of tile T32TLP, the first at 0.01 % cloud. Copernicus Marine lists 364 products; **GLOBAL_ANALYSISFORECAST_PHY_001_024** > **Statics (bathymetry)** > `downsampled4`: `deptho` plots in 2.3 s, while the full-resolution `static` store is refused (83.9 MB).
+
+The cheaper plots a refusal lists, on the same stores (2026-12-11): ERA5 `2m_temperature` without a slice, `time = 0` (one map, 4.2 MB); GFS `temperature_2m`, the series along `lead_time` (12.3 MB, plotted in 8.7 s) and a 363 x 363 window (55.3 MB); EOPF `r10m/b02` (302.0 MB), a 4096 x 6144 window (50.3 MB) and `/measurements/reflectance/r60m/b02` (6.7 MB, plotted in 2.5 s). The 20 m band is not listed: in whole chunks it reads 75.5 MB.
 
 ## Testing
 
@@ -60,3 +63,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 4. feat(zarr): state the Zarr floor: Python 3.11, zarr-python 3, xarray 2025.3
 5. chore(release): name the release 0.15.0, rebase on main (0.14.0 released)
 6. feat(remote): Remote Data view, STAC catalogs down to their Zarr stores (P2)
+7. feat(remote): a refused plot lists the cheaper plots that fit the budget (P3)

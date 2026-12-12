@@ -2,7 +2,7 @@
 
 |                 |                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Status**      | P1 and P2 implemented in 0.15.0 (§ 10.2, § 10.3); P3–P4 and the questions of § 12 open                               |
+| **Status**      | P1, P2 and part of P3 implemented in 0.15.0 (§ 10.2-10.4); the rest of P3, P4 and the questions of § 12 open         |
 | **Date**        | 2026-11-19                                                                                                           |
 | **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.14.0)                                                                  |
 | **Prototype**   | [`scripts/prototypes/remote_zarr.py`](../../scripts/prototypes/remote_zarr.py) → `artefacts/prototypes/remote_zarr/` |
@@ -117,7 +117,7 @@ What a viewer has to understand, seen in the live catalogs:
 
 _Sources: their docs and announcements, read on 2026-11-19; only the catalogs and stores in §§ 2.1–2.2 were tested by us._
 
-The niche is real: "xarray in your editor", for remote stores, is not done by anyone, and EOPF users are about to need it (growth plan §5.2).
+The niche is real: "xarray in your editor", for remote stores, is not done by anyone, and EOPF users are about to need it.
 
 ## 3. Prototype
 
@@ -574,7 +574,7 @@ Remote data and catalogs are **untrusted input**, like local files today, plus t
 | **P3 — comfort**          | Overviews (multiscales) as a plot option and cheap default; cheaper-alternative suggestions; live estimate next to Create Plot; remote Kerchunk; `.zarr.zip` over HTTP; Planetary Computer signing (obstore); optional bounded chunk cache; `datacube` extension shown before opening                                                                                                                                | 6–8             |
 | **P4 — later, on demand** | Authentication (S3 profiles, Earthdata `.netrc`, CDSE / DestinE tokens) with VS Code `SecretStorage`; OPeNDAP / THREDDS; remote NetCDF / COG by range requests; Icechunk; a persistent Python worker                                                                                                                                                                                                                 | -               |
 
-**P1 alone is a release.** "Paste a Zarr URL and look inside" is already unique in VS Code. Announce it with the EOPF example (growth plan §3: EOPF Discourse, Pangeo).
+**P1 alone is a release.** "Paste a Zarr URL and look inside" is already unique in VS Code. Announce it with the EOPF example (EOPF Discourse, Pangeo).
 
 ### 10.1 Next prototypes
 
@@ -638,6 +638,23 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 - **An EOPF sub-group cannot be opened alone** (§ 2.2 first said it could): its URL shows no variable and no group, as only the product root has consolidated metadata. Opening the root and revealing the group is the only way, not just the better one.
 - **Catalogs spell the Zarr media type two ways**: `application/vnd+zarr` (EOPF, Copernicus Marine, Planetary Computer) and `application/vnd.zarr; version=3` (Zarr v3 collections). The view accepts any type that contains `zarr`.
 - **Copernicus Marine publishes several stores per dataset, cut for different uses**: for the global bathymetry, `deptho` reads 83.9 MB from `static` (refused by the budget) and plots in about 2 s from `downsampled4`. The view lists them side by side; choosing for the user is a P3 question (cheaper alternatives).
+
+### 10.4 P3 as implemented (0.15.0, in progress)
+
+**Built so far**: the cheaper plots of a budget refusal (`_cheaper_plots` in `python/sdv_backend/remote.py`). Details: the 0.15.0 entry of [`CHANGELOG.md`](../../CHANGELOG.md); test procedure: M4-M9 and M18 of [`docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`](../v0.15/MANUAL_TEST_PLAN_0.15.0.md).
+
+| Design (§)                   | P3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cheaper alternatives (§ 6.4) | Listed in the refusal, each with its size, in the syntax of the Dimension slices fields: one map of the last two dimensions (the others at their first selected index); one series along each other dimension, and along a dimension set to one index whose chunks are longer, the map at its centre; the largest window of whole chunks centred in the selection, close to a square; the same variable in the sibling groups. Each is estimated like the plot asked, and listed only if it fits. |
+| Buttons, **Plot anyway**     | Not built: the user types the values, or raises the setting. The message is text in the plot's error box.                                                                                                                                                                                                                                                                                                                                                                                         |
+| Sibling stores (§ 6.4)       | Not looked for: the backend sees one store. Copernicus Marine's `downsampled4` next to `static` stays a choice in the Remote Data view.                                                                                                                                                                                                                                                                                                                                                           |
+| Overviews (multiscales, F7)  | Offered only when the levels are sibling groups holding the same variable name (EOPF `r10m` / `r20m` / `r60m`); the `multiscales` attribute is not read.                                                                                                                                                                                                                                                                                                                                          |
+
+**Found while building it**:
+
+- **Nothing cheaper fits only when one chunk is above the budget**: MUR SST (64.8 MB per chunk of 5 days), CMIP6 `tas` (90.2 MB per chunk of 408 months). The refusal now says so, instead of advising a slice that cannot help.
+- **A series is the cheap plot of a store chunked for series, even when a map was asked**: GFS `temperature_2m` with `init_time = -1, lead_time = 0` reads 442.7 MB; the series along `lead_time` at the same place reads 12.3 MB (the 11.7 MiB of § 3.1). So a dimension set to one index whose chunks are longer gets a series too.
+- **The 20 m band of an EOPF product is not offered**: 60.3 MB of values, but 75.5 MB in whole chunks of 2048 x 2048. The 60 m band is (6.7 MB).
 
 ## 11. Testing
 

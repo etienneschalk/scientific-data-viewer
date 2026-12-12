@@ -1,6 +1,6 @@
 # v0.15.0 — Manual test plan
 
-About 1 hour 15 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 1 hour 20 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
 Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed.
 
@@ -69,13 +69,21 @@ Where to look:
 ## M4 — The download budget refuses a full-resolution band
 
 1. In the card **Group: /measurements/reflectance/r10m**, open `b04` (10 m) and click **Create Plot**.
-2. Within 2 seconds, under its buttons: `Error creating plot: Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full. Slice the dimensions with large chunks to fewer values (Dimension slices), or raise the setting scientificDataViewer.remote.maxDownloadMB.`
-3. It answers at once because nothing is downloaded: the size is computed from the chunk grid before reading.
+2. Within 2 seconds, under its buttons: `Error creating plot: Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full.`, then on their own lines:
+   ```text
+   Cheaper plots within the budget:
+   - y = 4096:8192, x = 2048:8192 (a window of 4096 x 6144 values): about 50.3 MB
+   - /measurements/reflectance/r60m/b04 (the same variable in another group): about 6.7 MB
+   Or raise the setting scientificDataViewer.remote.maxDownloadMB.
+   ```
+3. It answers at once because nothing is downloaded: the size is computed from the chunk grid before reading, and so are the cheaper plots.
+4. Click **Settings** of `b04` and type the window: `y` start `4096` stop `8192`, `x` start `2048` stop `8192`. **Create Plot**: a map of that part of the tile, in about 6 seconds.
+5. Click **Reset** next to **Dimension slices**.
 
 ## M5 — ERA5 on Google Cloud (`gs://`)
 
 1. Open **ERA5**. Card **Group: /**: 31 variables, dimensions `time` (552264), `latitude` (721), `longitude` (1440).
-2. Open `2m_temperature`, click **Create Plot** with no slice: refused at once, `This plot would read about 2.3 TB of data`. (Without the budget, the automatic layout would draw one panel per hour.)
+2. Open `2m_temperature`, click **Create Plot** with no slice: refused at once, `This plot would read about 2.3 TB of data`, with one cheaper plot: `- time = 0 (one map of (latitude, longitude)): about 4.2 MB`. (Without the budget, the automatic layout would draw one panel per hour.)
 3. Click **Settings** of `2m_temperature`, type `0` in the **start** box of `time`, click **Create Plot**: a world map of 2 m temperature, titled `time = 1959-01-01`, in a few seconds.
 4. Change `time` to `-1` and click **Create Plot**: the map of `time = 2021-12-31T23:00:00`.
 5. Click **Reset** next to **Dimension slices**.
@@ -83,8 +91,8 @@ Where to look:
 ## M6 — GFS forecasts: a series, not a map
 
 1. Open **GFS**. **Format: Zarr (remote)**; variables such as `temperature_2m` with the dimensions `init_time`, `lead_time`, `latitude`, `longitude`.
-2. **Settings** of `temperature_2m`: `init_time` start `-1`, `lead_time` start `0`. **Create Plot**: refused, `about 442.7 MB … The chunks of temperature_2m hold 1 x 105 x 121 x 121 values (init_time, lead_time, latitude, longitude)`. The store is cut into blocks of 105 forecast steps: one map reads 105 maps.
-3. Keep `init_time` `-1`, empty `lead_time`, set `latitude` `360` and `longitude` `720` (the equator at 180°). **Create Plot**: a line of the temperature along the forecast lead time (up to 209 steps), within 20 seconds. The line can stop early when the latest forecast is still being written.
+2. **Settings** of `temperature_2m`: `init_time` start `-1`, `lead_time` start `0`. **Create Plot**: refused, `about 442.7 MB … The chunks of temperature_2m hold 1 x 105 x 121 x 121 values (init_time, lead_time, latitude, longitude)`. The store is cut into blocks of 105 forecast steps: one map reads 105 maps. The refusal offers `- lead_time = 0:209, latitude = 360, longitude = 720 (one series along lead_time): about 12.3 MB` and `- latitude = 121:484, longitude = 484:847 (a window of 363 x 363 values): about 55.3 MB`.
+3. Keep `init_time` `-1`, empty `lead_time`, set `latitude` `360` and `longitude` `720` (the equator at 180°, the series offered). **Create Plot**: a line of the temperature along the forecast lead time (up to 209 steps), within 20 seconds. The line can stop early when the latest forecast is still being written.
 4. Click **Reset** next to **Dimension slices**.
 
 ## M7 — Copernicus Marine (a server that answers 403)
@@ -95,11 +103,11 @@ Where to look:
 ## M8 — MUR SST on AWS (`s3://`)
 
 1. Open **MUR SST** (`s3://mur-sst/zarr-v1`). It opens within about 10 seconds. (Reading its 6,443-day time axis at opening took 30 seconds; 0.15 does not read it.)
-2. **Settings** of `analysed_sst`: `time` start `0`. **Create Plot**: refused, `about 7.1 GB … 5 x 1799 x 3600 values (time, lat, lon)`. This grid has no small version to plot.
+2. **Settings** of `analysed_sst`: `time` start `0`. **Create Plot**: refused, `about 7.1 GB … 5 x 1799 x 3600 values (time, lat, lon)`, then `One chunk alone holds 64.8 MB: no plot of analysed_sst fits the budget.` This grid has no small version to plot.
 
 ## M9 — Raise the budget
 
-1. Open **CMIP6**. **Settings** of `tas`: `time` start `0`. **Create Plot**: refused, `about 90.2 MB of data, above the download budget of 64.0 MB`.
+1. Open **CMIP6**. **Settings** of `tas`: `time` start `0`. **Create Plot**: refused, `about 90.2 MB of data, above the download budget of 64.0 MB`, then `One chunk alone holds 90.2 MB: no plot of tas fits the budget.` (its chunks hold 408 months).
 2. Set `scientificDataViewer.remote.maxDownloadMB` to `100`. **Create Plot** again: a world map of near-surface air temperature, `time = 2015-01-15 12:00:00`, in about 5 seconds.
 3. Set `maxDownloadMB` back to `64`.
 
@@ -175,7 +183,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 2. Unfold it: 22 datasets, from **Statics (coordinates)**, **Statics (bathymetry)** to **Sea surface temperature anomaly, monthly**.
 3. Unfold **Statics (bathymetry)**: **static: Dataset in Zarr** and **downsampled4: Downsampled dataset (by 4) in Zarr** (`Zarr store`), then **native: Native dataset** (`application/x-netcdf`) and **wmts: OGC Web Map Tile Service (WMTS)** (`application/xml`).
 4. Click **downsampled4**. **Create Plot** on `deptho`: a world map of the sea floor depth, in about 3 seconds.
-5. Click **static**. **Create Plot** on `deptho`: refused at once, `This plot would read about 83.9 MB of data, above the download budget of 64.0 MB. The chunks of deptho hold 512 x 1024 values (latitude, longitude), …`. Copernicus Marine publishes the downsampled store for such maps.
+5. Click **static**. **Create Plot** on `deptho`: refused at once, `This plot would read about 83.9 MB of data, above the download budget of 64.0 MB. The chunks of deptho hold 512 x 1024 values (latitude, longitude), …`. Copernicus Marine publishes the downsampled store for such maps. The refusal offers `- latitude = 0:1536, longitude = 0:4320 (a window of 1536 x 4320 values): about 62.9 MB`, not `downsampled4`: another store is not looked for.
 
 ## M19 — Recent, Add STAC Catalog, settings
 

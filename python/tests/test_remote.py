@@ -32,6 +32,7 @@ from sdv_backend.remote import (
     is_remote_url,
     public_https_url,
     remote_format_info,
+    same_variable_elsewhere,
     store_root_url,
 )
 from sdv_backend.results import (
@@ -212,6 +213,12 @@ def test_a_plot_over_the_budget_is_refused_before_reading(
         "This plot would read about 3.2 kB of data, above the download budget of 2.0 kB."
     )
     assert "1 x 10 x 20 values (time, lat, lon)" in result.error
+    # One chunk per time step: one map fits, a series along time does not
+    assert result.error.splitlines()[1:] == [
+        "Cheaper plots within the budget:",
+        "- time = 0 (one map of (lat, lon)): about 800 bytes",
+        "Or raise the setting scientificDataViewer.remote.maxDownloadMB.",
+    ]
 
 
 def test_the_estimate_counts_the_chunks_a_selection_touches() -> None:
@@ -230,6 +237,125 @@ def test_the_estimate_counts_the_chunks_a_selection_touches() -> None:
     ).startswith("This plot would read about 1.0 kB")
     assert download_budget_refusal(location, var, {"t": 0, "x": 7}) is None
     assert download_budget_refusal(RemoteUrl("https://host/s.zarr"), var, {}) is None
+
+
+def _chunked(
+    shape: dict[str, int], chunks: tuple[int, ...], dtype: str
+) -> xr.DataArray:
+    var = xr.DataArray(
+        np.zeros(tuple(shape.values()), "int8"), dims=tuple(shape), name="v"
+    )
+    var.encoding.update(chunks=chunks, dtype=np.dtype(dtype))
+    return var
+
+
+def test_a_refusal_offers_a_series_and_a_window() -> None:
+    # Forecasts chunked for series (GFS): 100 lead times in each chunk (160 kB)
+    var = _chunked(
+        {"init": 50, "lead": 100, "lat": 60, "lon": 120}, (1, 100, 20, 20), "float32"
+    )
+    location = RemoteUrl("https://host/store.zarr", max_download_bytes=700_000)
+
+    refusal = download_budget_refusal(location, var, {})
+
+    # One map reads 3 x 6 chunks (2.9 MB), a series along init 50 chunks: not
+    # offered. A window of 2 x 2 chunks, centred, is the largest that fits
+    assert refusal.splitlines()[1:] == [
+        "Cheaper plots within the budget:",
+        "- init = 0, lat = 30, lon = 60 (one series along lead): about 160.0 kB",
+        "- init = 0, lead = 0, lat = 0:40, lon = 40:80 (a window of 40 x 40 values): "
+        "about 640.0 kB",
+        "Or raise the setting scientificDataViewer.remote.maxDownloadMB.",
+    ]
+    # One map asked: its lead time is in a chunk of 100, so the series is offered
+    assert download_budget_refusal(location, var, {"init": -1, "lead": 0}).splitlines()[
+        1:3
+    ] == [
+        "Cheaper plots within the budget:",
+        "- lead = 0:100, lat = 30, lon = 60 (one series along lead): about 160.0 kB",
+    ]
+
+
+def test_a_refusal_offers_the_same_variable_at_another_resolution() -> None:
+    band = _chunked({"y": 600, "x": 600}, (100, 100), "uint16")
+    coarse = _chunked({"y": 100, "x": 100}, (100, 100), "uint16")
+    location = RemoteUrl("https://host/S2.zarr", max_download_bytes=100_000)
+
+    refusal = download_budget_refusal(
+        location, band, {}, {"/reflectance/r60m/b02": coarse}
+    )
+
+    assert refusal.splitlines()[1:3] == [
+        "Cheaper plots within the budget:",
+        "- y = 200:400, x = 200:400 (a window of 200 x 200 values): about 80.0 kB",
+    ]
+    assert (
+        "- /reflectance/r60m/b02 (the same variable in another group): about 20.0 kB"
+        in refusal
+    )
+
+
+def test_a_chunk_above_the_budget_leaves_no_cheaper_plot() -> None:
+    var = _chunked({"y": 2000, "x": 2000}, (1000, 1000), "float64")
+
+    refusal = download_budget_refusal(
+        RemoteUrl("https://host/s.zarr", max_download_bytes=1_000_000), var, {}
+    )
+
+    assert refusal.splitlines()[1:] == [
+        "One chunk alone holds 8.0 MB: no plot of v fits the budget. To plot it, "
+        "raise the setting scientificDataViewer.remote.maxDownloadMB."
+    ]
+
+
+def test_the_same_variable_in_sibling_groups() -> None:
+    band = xr.Dataset({"b02": (("y", "x"), np.zeros((2, 2)))})
+    tree = xr.DataTree.from_dict(
+        {
+            "/": xr.Dataset({"b02": ("band", np.zeros(1))}),
+            "/reflectance/r10m": band,
+            "/reflectance/r20m": band,
+            "/reflectance/r60m": band,
+            "/reflectance/quality": xr.Dataset(
+                {"mask": (("y", "x"), np.zeros((2, 2)))}
+            ),
+        }
+    )
+
+    siblings = same_variable_elsewhere(tree, "/reflectance/r10m", "b02")
+
+    assert list(siblings) == ["/reflectance/r20m/b02", "/reflectance/r60m/b02"]
+    assert same_variable_elsewhere(tree, "/", "b02") == {}
+
+
+@pytest.mark.filterwarnings("ignore:Consolidated metadata")
+def test_a_refused_plot_names_the_coarser_group(tmp_path: Path, serve) -> None:
+    rng = np.random.default_rng(0)
+    xr.DataTree.from_dict(
+        {
+            "/reflectance/r10m": xr.Dataset(
+                {"b02": (("y", "x"), rng.random((40, 40), "float32"))}
+            ),
+            "/reflectance/r60m": xr.Dataset(
+                {"b02": (("y", "x"), rng.random((10, 10), "float32"))}
+            ),
+        }
+    ).to_zarr(
+        tmp_path / "S2.zarr",
+        zarr_format=2,
+        consolidated=True,
+        encoding={"/reflectance/r10m": {"b02": {"chunks": (20, 20)}}},
+    )
+    location = RemoteUrl(f"{serve()}/S2.zarr", max_download_bytes=2000)
+
+    result = create_plot(location, "/reflectance/r10m/b02", PlotOptions())
+
+    assert isinstance(result, CreatePlotError), result
+    assert result.error.splitlines()[1:4] == [
+        "Cheaper plots within the budget:",
+        "- y = 0:20, x = 0:20 (a window of 20 x 20 values): about 1.6 kB",
+        "- /reflectance/r60m/b02 (the same variable in another group): about 400 bytes",
+    ]
 
 
 def test_a_read_past_the_budget_stops(tmp_path: Path, serve) -> None:
