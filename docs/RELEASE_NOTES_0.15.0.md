@@ -4,7 +4,7 @@
 
 - **Remote Data (Zarr) view** in the Explorer: public STAC catalogs (ESA EOPF Sentinel products and Copernicus Marine by default), down to their collections, items and Zarr stores. Search a collection by date, area and cloud cover. Hover a store to see the dimensions and variables its catalog declares; click it to open it.
 - **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS, AWS open data and Microsoft Planetary Computer (signed with its anonymous read tokens). Public data only.
-- **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution.
+- **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution. The size also shows next to **Create Plot** before you click, and follows the dimension slices you type.
 - The extension's own Python environment gains `fsspec` and `aiohttp`, and is rebuilt once at the first start.
 
 ## Rationale
@@ -48,6 +48,8 @@ The chunk grid is in the metadata, so the size of a plot is known before reading
 
 A refusal also lists the plots of the same data that fit, each with its size, in the syntax of the Dimension slices fields: one map of the last two dimensions, one series along each of the others, the largest window of whole chunks centred in the selection, and the same variable in the sibling groups (the 20 m and 60 m bands of an EOPF product, the levels of a pyramid). They come from the same chunk grid, so they cost nothing to compute. On GFS the series along the forecast steps (12 MB) is offered next to a 363 x 363 window (55 MB); on a Sentinel-2 10 m band (302 MB), a 4096 x 6144 window (50 MB) and the 60 m band (7 MB).
 
+The same estimate shows next to **Create Plot** before any click (`Reads at most 6.7 MB`, or `Reads about 302.0 MB, above the 64.0 MB budget` in the warning color), and changes as the dimension slices are typed. The chunk grid and the stored dtype are already in the encoding the viewer received, so the webview computes it with the backend's rule: no request and no Python process per keystroke, where the design first planned an `estimate` mode of the backend.
+
 The budget also stops a known limitation of the automatic layout on remote stores: a 3D variable without a slice gets one panel per step of its first dimension (`docs/PLOTTING.md`). On ERA5 that is 552,264 panels; the estimate (2.3 TB) refuses it in about a second.
 
 ## Upgrade notes
@@ -72,8 +74,9 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 8. Unfold a product, click **SR_10m**: the whole product opens, scrolled to the group `/measurements/reflectance/r10m`.
 9. **Copernicus Marine** > **GLOBAL_ANALYSISFORECAST_PHY_001_024** > **Statics (bathymetry)** > **downsampled4**: the store opens; `deptho` plots a world bathymetry map.
 10. **Recent** lists the stores opened (by a click or by URL).
-11. Hover **static** (step 9's item): `Dimensions: latitude -80 to 90 (step 0.08333), …` and `Variables (3): deptho (Sea floor depth below geoid, m), …`.
-12. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
+11. In the EOPF product of step 1, next to **Create Plot** of `r10m/b04`: `Reads about 302.0 MB, above the 64.0 MB budget`; of `r60m/b04`: `Reads at most 6.7 MB`. In the **Settings** of `r10m/b04`, type `y` `4096` : `8192`, `x` `2048` : `8192`: the note becomes `Reads at most 50.3 MB`.
+12. Hover **static** (step 9's item): `Dimensions: latitude -80 to 90 (step 0.08333), …` and `Variables (3): deptho (Sea floor depth below geoid, m), …`.
+13. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
 
 ## Known limitations
 
@@ -85,6 +88,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 - **Remote tabs are not restored** after a window reload, like the other tabs opened by a command: run the command again.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
 - **Cheaper plots are listed, not applied**: type them in the Dimension slices fields, or plot the other group. Stores at another URL (Copernicus Marine publishes `downsampled4` next to `static`) are not proposed, nor overview levels that are not sibling groups.
+- **The size next to Create Plot needs the encoding**: it is hidden when `scientificDataViewer.showXarrayEncodingAttributes` is off, and for a variable without a chunk grid. Like the refusal, it is the uncompressed size of whole chunks (an upper bound).
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
 - **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.15; 0.15 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
 
@@ -98,6 +102,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group          |
 | **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only) |
 | **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                               |
+| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed  |
 | **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |

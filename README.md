@@ -249,7 +249,7 @@ Public Zarr stores can be found in STAC catalogs or opened by URL, without downl
    - `https://<account>.blob.core.windows.net/…` (Microsoft Planetary Computer, asset **zarr-https**, e.g. `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr`)
 3. The store opens like a local file: groups, variables, attributes, encoding, plots.
 
-Remote stores are read in chunks. Before a plot, the viewer adds up the chunks it needs; above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused, with the size, the chunk shape and the cheaper plots that fit: one map (`time = 0`), one series, a window of whole chunks, the same band at a coarser resolution. Type one in **Dimension Slices**, or raise the budget.
+Remote stores are read in chunks. Before a plot, the viewer adds up the chunks it needs, and shows the size next to **Create Plot** (`Reads at most 6.7 MB`), updated as you type the dimension slices; above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused, with the size, the chunk shape and the cheaper plots that fit: one map (`time = 0`), one series, a window of whole chunks, the same band at a coarser resolution. Type one in **Dimension Slices**, or raise the budget.
 
 Requirements: the Python packages `fsspec` and `aiohttp` (in the extension-managed environment; the viewer offers to install them otherwise), and a store with **consolidated metadata** (catalog stores have it). Only public data: stores that need a login are refused with a message. Microsoft Planetary Computer stores refuse anonymous reads; the viewer then asks Planetary Computer for a read token (anonymous, valid about 45 minutes) and sends it to that store only.
 

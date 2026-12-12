@@ -1264,6 +1264,18 @@ pre:not(.html-representation pre) {
     color: var(--vscode-descriptionForeground);
 }
 
+.plot-estimate {
+    font-size: 12px;
+    color: var(--vscode-descriptionForeground);
+}
+
+.plot-estimate--over {
+    color: var(
+        --vscode-editorWarning-foreground,
+        var(--vscode-descriptionForeground)
+    );
+}
+
 .plot-stale-note {
     font-size: 12px;
     color: var(

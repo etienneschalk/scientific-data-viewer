@@ -61,6 +61,9 @@ interface VariableModel {
     dims: Record<string, number>;
     /** CF flags, or ancillary_variables (hide_flags) */
     flagRelated: boolean;
+    /** Chunk grid and stored item size, from the xarray encoding */
+    chunks?: number[];
+    itemsize?: number;
 }
 
 interface GroupModel {
@@ -109,6 +112,10 @@ export function setPlotModel(data: PlotModelInput): void {
                 flagRelated:
                     !!variable.flags ||
                     'ancillary_variables' in (variable.attributes ?? {}),
+                chunks: chunkGrid(variable.encoding?.chunks),
+                itemsize: itemSize(
+                    String(variable.encoding?.dtype ?? variable.dtype ?? ''),
+                ),
             });
         }
     }
@@ -132,6 +139,30 @@ export function setPlotModel(data: PlotModelInput): void {
                 .map(([path]) => path),
         });
     }
+}
+
+function chunkGrid(value: unknown): number[] | undefined {
+    return Array.isArray(value) &&
+        value.length > 0 &&
+        value.every((n) => Number.isInteger(n) && n > 0)
+        ? (value as number[])
+        : undefined;
+}
+
+/** Bytes of one value of a numpy dtype: `uint16`, `<f4`, `datetime64[ns]`. */
+function itemSize(dtype: string): number | undefined {
+    const named = /^(u?int|float|complex)(\d+)$/.exec(dtype);
+    if (named) {
+        return Number(named[2]) / 8;
+    }
+    if (dtype === 'bool') {
+        return 1;
+    }
+    if (/^(datetime|timedelta)64/.test(dtype)) {
+        return 8;
+    }
+    const typed = /^[<>|=]?([biufc])(\d+)$/.exec(dtype);
+    return typed ? Number(typed[2]) : undefined;
 }
 
 /** Group of a data variable path. */
@@ -477,4 +508,77 @@ export function plotRequestFor(variablePath: string): {
         }
     }
     return { options, invalid };
+}
+
+// ---------------------------------------------------------------- estimate
+
+/**
+ * Bytes of the chunks a plot of the variable reads, with the slices that
+ * apply to it: uncompressed in the stored dtype, an upper bound of the
+ * download, as `estimate_bytes` in remote.py counts them. Undefined without
+ * a chunk grid, or with a slice the backend would refuse.
+ */
+export function plotEstimate(variablePath: string): number | undefined {
+    const variable = model.variables.get(variablePath);
+    const dims = Object.entries(variable?.dims ?? {});
+    const chunks = variable?.chunks;
+    if (!chunks || !variable.itemsize || chunks.length !== dims.length) {
+        return undefined;
+    }
+    const slices = plotRequestFor(variablePath).options
+        .dimensionSlices as Record<string, string | number>;
+    let size = variable.itemsize;
+    for (const [i, [dim, length]] of dims.entries()) {
+        const touched = chunksTouched(length, chunks[i], slices[dim]);
+        if (touched === undefined) {
+            return undefined;
+        }
+        size *= touched * chunks[i];
+    }
+    return size;
+}
+
+/** Chunks of one dimension that a slice spec touches (Python's rules). */
+function chunksTouched(
+    length: number,
+    chunk: number,
+    spec: string | number | undefined,
+): number | undefined {
+    const parts = (spec === undefined ? ':' : String(spec)).split(':');
+    const ints = parts.map((part) =>
+        part.trim() === '' ? undefined : Number(part.trim()),
+    );
+    if (ints.some((n) => n !== undefined && !Number.isInteger(n))) {
+        return undefined;
+    }
+    if (parts.length === 1) {
+        const index = ints[0]! < 0 ? ints[0]! + length : ints[0]!;
+        return index >= 0 && index < length ? 1 : undefined;
+    }
+    const step = ints[2] ?? 1;
+    if (parts.length > 3 || step === 0) {
+        return undefined;
+    }
+    // slice.indices: negative counts from the end, then clamped
+    const bound = (n: number | undefined, fallback: number) => {
+        if (n === undefined) {
+            return fallback;
+        }
+        const value = n < 0 ? n + length : n;
+        return step > 0
+            ? Math.min(Math.max(value, 0), length)
+            : Math.min(Math.max(value, -1), length - 1);
+    };
+    const start = bound(ints[0], step > 0 ? 0 : length - 1);
+    const stop = bound(ints[1], step > 0 ? length : -1);
+    if (step === 1) {
+        return stop > start
+            ? Math.floor((stop - 1) / chunk) - Math.floor(start / chunk) + 1
+            : 0;
+    }
+    const ids = new Set<number>();
+    for (let i = start; step > 0 ? i < stop : i > stop; i += step) {
+        ids.add(Math.floor(i / chunk));
+    }
+    return ids.size;
 }

@@ -455,7 +455,8 @@ async function main() {
         loaded: {
             data: { currentFile: dataFile, dataInfo: info.result, lastLoadTime },
             python: { pythonPath: python },
-            extension: { extensionConfig: config },
+            // As the extension: the download budget of a remote store
+            extension: { extensionConfig: { ...config, remoteMaxDownloadMB: isUrl ? config['remote.maxDownloadMB'] : undefined } },
         },
         error: { message: broken.error, details: broken.suggestion, errorType: broken.error_type },
     };

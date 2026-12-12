@@ -25,6 +25,7 @@ import {
     getWebviewExportTheme,
     getConvertBandsToVariables,
     getOutlineEnabled,
+    getRemoteMaxDownloadMB,
     getShowLoadTimeInLocalTime,
 } from '../common/config';
 import { DataInfoResult, PlotOptions } from '../types';
@@ -589,7 +590,15 @@ export class UIController {
                         this.dataProcessor.pythonManagerInstance.pythonPath ??
                         null,
                 },
-                extension: { extensionConfig: getExtensionConfigForWebview() },
+                extension: {
+                    extensionConfig: {
+                        ...getExtensionConfigForWebview(),
+                        // Remote stores only: the webview shows what a plot reads
+                        remoteMaxDownloadMB: isRemoteUri(fileUri)
+                            ? getRemoteMaxDownloadMB()
+                            : undefined,
+                    },
+                },
             });
             timer.mark('postMessage');
 

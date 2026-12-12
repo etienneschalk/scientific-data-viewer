@@ -6,26 +6,27 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 
 ## Summary
 
-| Change                  | Effect                                                                                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Remote Data view        | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets           |
-| Open at a group         | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                    |
-| Search                  | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                          |
-| Recent, Copy URL        | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                             |
-| What VS Code requests   | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed                   |
-| Command                 | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing      |
-| Backend `remote.py`     | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do              |
-| Download budget         | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                        |
-| Cheaper plots           | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in a sibling group |
-| Planetary Computer      | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                  |
-| Datacube in tooltips    | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                  |
-| Info of a remote store  | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                   |
-| Saved plots and exports | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                    |
-| Python packages         | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                      |
-| Design and prototype    | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                |
-| Zarr floor              | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated          |
-| Screenshot tool         | `--file <URL>` for a remote store                                                                                                                |
-| Tour of the feature     | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)                    |
+| Change                       | Effect                                                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remote Data view             | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets              |
+| Open at a group              | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                       |
+| Search                       | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                             |
+| Recent, Copy URL             | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                                |
+| What VS Code requests        | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed                      |
+| Command                      | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing         |
+| Backend `remote.py`          | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do                 |
+| Download budget              | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                           |
+| Cheaper plots                | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in a sibling group    |
+| Planetary Computer           | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                     |
+| Datacube in tooltips         | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                     |
+| Estimate next to Create Plot | What each plot of a remote store reads, from the chunk grid in the encoding, updated as the slices are typed; above the budget in the warning color |
+| Info of a remote store       | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                      |
+| Saved plots and exports      | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                       |
+| Python packages              | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                         |
+| Design and prototype         | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                   |
+| Zarr floor                   | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated             |
+| Screenshot tool              | `--file <URL>` for a remote store                                                                                                                   |
+| Tour of the feature          | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)                       |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -43,6 +44,8 @@ The Remote Data view on the live catalogs (2026-12-11): EOPF lists 16 collection
 The cheaper plots a refusal lists, on the same stores (2026-12-11): ERA5 `2m_temperature` without a slice, `time = 0` (one map, 4.2 MB); GFS `temperature_2m`, the series along `lead_time` (12.3 MB, plotted in 8.7 s) and a 363 x 363 window (55.3 MB); EOPF `r10m/b02` (302.0 MB), a 4096 x 6144 window (50.3 MB) and `/measurements/reflectance/r60m/b02` (6.7 MB, plotted in 2.5 s). The 20 m band is not listed: in whole chunks it reads 75.5 MB.
 
 Planetary Computer (2026-12-12): Daymet annual Hawaii (`https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr`) answers 409 to anonymous requests; signed, its info takes 3.2 s and a `tmax` map 2.3 s (token request 0.19 s). The token appears in no output and no log line.
+
+The estimate next to Create Plot (2026-12-12, screenshot tool on Copernicus Marine `static`): `deptho` `Reads about 83.9 MB, above the 64.0 MB budget` (20 chunks of 512 x 1024 float64, edge chunks counted whole: the backend's 83.9 MB), `mask` 2.1 GB.
 
 ## Testing
 
@@ -70,3 +73,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 7. feat(remote): a refused plot lists the cheaper plots that fit the budget (P3)
 8. feat(remote): open Microsoft Planetary Computer stores with its anonymous read tokens (P3)
 9. feat(remote): show the dimensions and variables a catalog declares, before opening (P3)
+10. feat(remote): show what a plot reads next to Create Plot, before plotting (P3)

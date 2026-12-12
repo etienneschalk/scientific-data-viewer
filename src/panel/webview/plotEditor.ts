@@ -30,6 +30,7 @@ import {
     inheritedSettings,
     levelSettings,
     clearLevelSettings,
+    plotEstimate,
     ScopeKey,
     scopeChain,
     scopeDescription,
@@ -40,6 +41,7 @@ import {
     settingSource,
     updateLevelSettings,
 } from './plotSettings';
+import { globalState } from './state';
 import { escapeHtml, findByData } from './util';
 
 interface OpenEditor {
@@ -394,6 +396,51 @@ export function renderSettingsSummary(scope: ScopeKey): string {
         return /*html*/ `<button type="button" class="settings-chip${item.source === scope ? ' settings-chip--here' : ''}" data-action="edit-setting" data-scope="${escapeHtml(item.source)}" ${focus} title="${escapeHtml(title)}"><span class="settings-chip-name">${escapeHtml(item.label)}</span><code>${escapeHtml(item.display)}</code><span class="settings-chip-source">${escapeHtml(scopeSourceLabel(item.source))}</span></button>`;
     });
     return /*html*/ `<span class="plot-settings-label">Settings:</span>${chips.join('')}`;
+}
+
+/**
+ * Remote stores: what each plot would read, next to Create Plot, from the
+ * chunk grid (no request), and whether the download budget refuses it.
+ */
+export function refreshPlotEstimates(root: ParentNode = document): void {
+    const budgetMB = globalState.remoteMaxDownloadMB;
+    root.querySelectorAll<HTMLElement>('.variable-plot-controls').forEach(
+        (controls) => {
+            const note = controls.querySelector<HTMLElement>('.plot-estimate');
+            const bytes =
+                budgetMB === undefined
+                    ? undefined
+                    : plotEstimate(controls.dataset.variable ?? '');
+            if (!note) {
+                return;
+            }
+            note.classList.toggle('hidden', bytes === undefined);
+            if (bytes === undefined || budgetMB === undefined) {
+                return;
+            }
+            const over = bytes > budgetMB * 1e6;
+            note.classList.toggle('plot-estimate--over', over);
+            note.textContent = over
+                ? `Reads about ${sizeText(bytes)}, above the ${sizeText(budgetMB * 1e6)} budget`
+                : `Reads at most ${sizeText(bytes)}`;
+            note.title =
+                'The chunks this plot touches, uncompressed: an upper bound of its download. ' +
+                'Above the budget (setting scientificDataViewer.remote.maxDownloadMB), the plot is refused.';
+        },
+    );
+}
+
+/** 1234567 -> '1.2 MB' (powers of 1000, as the backend's messages). */
+function sizeText(size: number): string {
+    for (const unit of ['bytes', 'kB', 'MB', 'GB']) {
+        if (size < 1000) {
+            return unit === 'bytes'
+                ? `${size.toFixed(0)} bytes`
+                : `${size.toFixed(1)} ${unit}`;
+        }
+        size /= 1000;
+    }
+    return `${size.toLocaleString('en-US', { maximumFractionDigits: 1 })} TB`;
 }
 
 const renderedSummaries = new WeakMap<Element, string>();

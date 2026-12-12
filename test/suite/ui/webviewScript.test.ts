@@ -200,6 +200,42 @@ class WebviewHarness {
 
 const EVIL = '<img src=x onerror="window.__pwned=1">';
 
+/** A remote store: one chunked variable, one without a chunk grid. */
+function remoteDataInfo(): any {
+    return {
+        format: 'Zarr (remote)',
+        format_info: {
+            display_name: 'Zarr (remote)',
+            available_engines: ['zarr'],
+        },
+        used_engine: 'zarr',
+        dimensions_flattened: { '/': { time: 4, lat: 10, lon: 20 } },
+        coordinates_flattened: { '/': [] },
+        variables_flattened: {
+            '/': [
+                {
+                    name: 'temperature',
+                    dtype: 'float64',
+                    shape: [4, 10, 20],
+                    dimensions: ['time', 'lat', 'lon'],
+                    size_bytes: 6400,
+                    attributes: {},
+                    encoding: { chunks: [1, 10, 20], dtype: 'float32' },
+                },
+                {
+                    name: 'mask',
+                    dtype: 'bool',
+                    shape: [10, 20],
+                    dimensions: ['lat', 'lon'],
+                    size_bytes: 200,
+                    attributes: {},
+                    encoding: {},
+                },
+            ],
+        },
+    };
+}
+
 function sampleDataInfo(): any {
     return {
         format: 'NetCDF',
@@ -956,6 +992,38 @@ suite('Webview script (jsdom)', () => {
             aspect: 1.5,
             cmap: 'magma',
         });
+    });
+
+    test('a remote store shows what a plot reads; the slices update it', () => {
+        harness.loadData(remoteDataInfo(), { remoteMaxDownloadMB: 0.002 });
+        const note = (variable = '/temperature') =>
+            harness.plotControls(variable).querySelector('.plot-estimate');
+        // Stored float32 in chunks of 1 x 10 x 20 (800 bytes), 4 time steps
+        assert.strictEqual(
+            note().textContent,
+            'Reads about 3.2 kB, above the 2.0 kB budget',
+        );
+        assert.ok(note().classList.contains('plot-estimate--over'));
+        // No chunk grid in the encoding: no estimate
+        assert.ok(note('/mask').classList.contains('hidden'));
+
+        harness.openSettings(harness.plotControls('/temperature'));
+        // An index the backend refuses: no estimate
+        harness.setValue(harness.slice('time'), '9', 'input');
+        assert.ok(note().classList.contains('hidden'));
+        for (const [spec, text] of [
+            ['-1', 'Reads at most 800 bytes'],
+            ['0:4:2', 'Reads at most 1.6 kB'],
+            ['3:0:-1', 'Reads about 2.4 kB, above the 2.0 kB budget'],
+        ]) {
+            harness.setValue(harness.slice('time'), spec, 'input');
+            assert.strictEqual(note().textContent, text, spec);
+            assert.ok(!note().classList.contains('hidden'), spec);
+        }
+
+        // A local file: no budget, nothing shown
+        harness.loadData(remoteDataInfo());
+        assert.ok(note().classList.contains('hidden'));
     });
 
     test('the settings editor is built when opened, one at a time', () => {

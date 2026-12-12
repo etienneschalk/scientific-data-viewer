@@ -1,7 +1,11 @@
 import { ICONS } from '../../../shared/icons';
 import { joinId } from '../../../shared/ids';
 import { displayGlobalError, hideGlobalError } from '../errors';
-import { closePlotEditor, refreshSettingsSummaries } from '../plotEditor';
+import {
+    closePlotEditor,
+    refreshPlotEstimates,
+    refreshSettingsSummaries,
+} from '../plotEditor';
 import { groupScope, groupVariables, setPlotModel } from '../plotSettings';
 import { globalState } from '../state';
 import { clampPlotTimeout, escapeHtml, formatFileSize } from '../util';
@@ -121,6 +125,10 @@ function displayDataInfo(
         nestedAttributesView: config.nestedAttributesView !== false,
     };
     globalState.plotTimeoutMs = clampPlotTimeout(config.plotTimeoutMs);
+    globalState.remoteMaxDownloadMB =
+        typeof config.remoteMaxDownloadMB === 'number'
+            ? config.remoteMaxDownloadMB
+            : undefined;
     configureExpandAll(config.expandAllIncludesXarrayEncoding === true);
     globalState.currentDatasetFilePath = filePath;
 
@@ -152,6 +160,7 @@ function displayDataInfo(
                 .map((groupName) => renderGroup(data, groupName, flags))
                 .join('');
             refreshSettingsSummaries(groupInfoContainer);
+            refreshPlotEstimates(groupInfoContainer);
             // Open the first group by default
             const firstGroup = groupInfoContainer.querySelector('details');
             if (firstGroup) {

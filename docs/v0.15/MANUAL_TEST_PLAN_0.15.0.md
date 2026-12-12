@@ -68,7 +68,7 @@ Where to look:
 
 ## M4 — The download budget refuses a full-resolution band
 
-1. In the card **Group: /measurements/reflectance/r10m**, open `b04` (10 m) and click **Create Plot**.
+1. In the card **Group: /measurements/reflectance/r10m**, open `b04` (10 m). Next to **Create Plot**, before any click: `Reads about 302.0 MB, above the 64.0 MB budget`, in the warning color (yellow in the dark themes). In the card **Group: /measurements/reflectance/r60m**, `b04` shows `Reads at most 6.7 MB` in grey. Click **Create Plot** of the 10 m `b04`.
 2. Within 2 seconds, under its buttons: `Error creating plot: Data processing error: This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. The chunks of b04 hold 2048 x 2048 values (y, x), and every chunk the selection touches is read in full.`, then on their own lines:
    ```text
    Cheaper plots within the budget:
@@ -77,8 +77,8 @@ Where to look:
    Or raise the setting scientificDataViewer.remote.maxDownloadMB.
    ```
 3. It answers at once because nothing is downloaded: the size is computed from the chunk grid before reading, and so are the cheaper plots.
-4. Click **Settings** of `b04` and type the window: `y` start `4096` stop `8192`, `x` start `2048` stop `8192`. **Create Plot**: a map of that part of the tile, in about 6 seconds.
-5. Click **Reset** next to **Dimension slices**.
+4. Click **Settings** of `b04` and type the window: `y` start `4096` stop `8192`, `x` start `2048` stop `8192`. The note next to **Create Plot** follows each box and ends at `Reads at most 50.3 MB`, in grey. **Create Plot**: a map of that part of the tile, in about 6 seconds.
+5. Click **Reset** next to **Dimension slices**: the note is back to `Reads about 302.0 MB, above the 64.0 MB budget`.
 
 ## M5 — ERA5 on Google Cloud (`gs://`)
 
@@ -143,7 +143,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 ## M13 — Local files still behave as before
 
 1. Run **Scientific Data Viewer: Open Sample File**. **File Information** shows a **Size**; **Create Plot** on `tas` works.
-2. Open a local Zarr store: `artefacts/sample-data/sample_zarr_single_group_from_dataset.zarr` (run `python python/create_sample_data.py` first if `artefacts/sample-data/` is empty) with **Open Scientific Data Viewer (Folder)**. **Format: Zarr v3** (not "remote"); plots work; **Save** writes next to the store.
+2. Open a local Zarr store: `artefacts/sample-data/sample_zarr_single_group_from_dataset.zarr` (run `python python/create_sample_data.py` first if `artefacts/sample-data/` is empty) with **Open Scientific Data Viewer (Folder)**. **Format: Zarr v3** (not "remote"); no `Reads …` note next to **Create Plot**; plots work; **Save** writes next to the store.
 
 ## M14 — The Remote Data view: catalogs and collections
 

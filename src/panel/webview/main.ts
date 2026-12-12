@@ -38,6 +38,7 @@ import {
     handlePlotEditorEvent,
     handlePlotEditorKey,
     plotFromEditor,
+    refreshPlotEstimates,
     refreshSettingsSummaries,
     resetEditorBlock,
     selectEditorTab,
@@ -338,6 +339,7 @@ function initialize(): void {
     } else {
         onPlotSettingsChange(() => {
             refreshSettingsSummaries();
+            refreshPlotEstimates();
             refreshStalePlots();
         });
     }

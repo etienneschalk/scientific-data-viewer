@@ -59,6 +59,7 @@ The code worth reading slowly, most important first:
 6. **What VS Code may request**, in `src/remote/`: `RemoteDataProvider.get` and `assetUri` (private hosts, unsupported schemes), `isPrivateHost` and `redirectRefusal` in `stac.ts`, `getRemoteCatalogs` in `src/common/config.ts` (user settings only).
 7. **`zarrAssets`** in `src/remote/stac.ts`: which store and group an asset opens. Then `DataViewerPanel` (`revealGroup`, an open store matched without its fragment).
 8. **`planetary_computer_params`** in `python/sdv_backend/remote.py` and its use in `remote_open_location`: when Microsoft is asked, and where the token goes (`params` of that store's file system only).
+9. **`plotEstimate`** and `chunksTouched` in `src/panel/webview/plotSettings.ts`: the estimate next to Create Plot, the backend's `estimate_bytes` rewritten in TypeScript (Python slice semantics: negative indices, steps, out-of-range indices). If the two disagree, the note says a plot fits and the backend refuses it, or the reverse.
 
 Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json` contributions, the tree items of `RemoteDataView.ts`, the screenshot tool's `--file <URL>`, `scripts/demo-video/remote-tour.mjs`.
 
@@ -69,7 +70,7 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 396 passing (18 in test/suite/remote/)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 397 passing (18 in test/suite/remote/)
 .venv/bin/python -m pytest python/tests -q                  # 434 passed (23 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files

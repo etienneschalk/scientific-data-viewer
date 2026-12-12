@@ -337,6 +337,7 @@ function renderPlotControls(): string {
                         <button class="plot-action-button cancel-button hidden" data-action="cancel-plot" title="Cancel this plot operation">${ICONS.stop} Cancel</button>
                         <button type="button" class="plot-action-button plot-settings-button" data-action="open-settings" aria-expanded="false" title="Slices and plot parameters of this variable, its group or the whole file">${ICONS.settings} Settings</button>
                         <span class="plot-stale-note hidden" title="The settings that apply to this variable changed after this plot was made">Settings changed: plot again to apply them</span>
+                        <span class="plot-estimate hidden"></span>
                     </div>
                     <div class="plot-settings-summary"></div>
                     <div class="plot-editor-host"></div>
