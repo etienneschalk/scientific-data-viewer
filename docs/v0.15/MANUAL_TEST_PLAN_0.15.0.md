@@ -109,7 +109,7 @@ Where to look:
 ## M9 — Raise the budget
 
 1. Open **CMIP6**. **Settings** of `tas`: `time` start `0`. **Create Plot**: refused, `about 90.2 MB of data, above the download budget of 64.0 MB`, then `One chunk alone holds 90.2 MB: no plot of tas fits the budget.` (its chunks hold 408 months).
-2. Set `scientificDataViewer.remote.maxDownloadMB` to `100`. **Create Plot** again: a world map of near-surface air temperature, `time = 2015-01-15 12:00:00`, in about 5 seconds.
+2. Set `scientificDataViewer.remote.maxDownloadMB` to `100`. **Create Plot** again: a world map of near-surface air temperature, `time = 2015-01-15 12:00:00`, in about 5 seconds. The note next to **Create Plot** still compares with 64.0 MB: like the other viewer settings, the budget reaches it at the next load (**Refresh** in the header).
 3. Set `maxDownloadMB` back to `64`.
 
 ## M10 — Errors you can act on

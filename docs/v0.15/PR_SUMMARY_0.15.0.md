@@ -78,3 +78,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 10. feat(remote): show what a plot reads next to Create Plot, before plotting (P3)
 11. fix(remote): list the overview levels of a refusal finest first (P3)
 12. chore(remote): screenshot tour of the P3 features (20 shots), test plan on the v3 copy of its product
+13. docs(remote): the size next to Create Plot takes a new budget at the next load
