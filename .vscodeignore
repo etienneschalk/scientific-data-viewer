@@ -4,9 +4,11 @@
 # vsce applies "!" patterns whatever their order. Check with `npx vsce ls`.
 **
 
-# Manifest and Marketplace page (vsce adds its own manifest files)
+# Manifest and Marketplace page (vsce adds its own manifest files); the
+# changelog fills the Changelog tab of the Marketplace, Open VSX and VS Code
 !package.json
 !README.md
+!CHANGELOG.md
 !LICENSE
 
 # Icons: the extension icon (package.json "icon"), the editor tab icon

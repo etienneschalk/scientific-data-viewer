@@ -8,6 +8,12 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
 
 ## [0.14.1] - UNRELEASED
 
+### Added
+
+- **The changelog ships in the `.vsix`**: the Changelog tab of the Open VSX page was empty (the Marketplace page and the extension view of VS Code had none either), because the `.vscodeignore` allowlist named `README.md` but not `CHANGELOG.md`. The package now holds it (87 files instead of 86, 363 KB instead of 277 KB); `vsce` rewrites its relative links to GitHub, as for the README. Versions already published stay without a changelog: a published version cannot be changed.
+  - **Files**: `.vscodeignore`, `CLAUDE.md`, `docs/v0.14/GETTING_STARTED.md`
+  - **Tests**: `vsce ls` lists `CHANGELOG.md` (87 files); in a packaged `.vsix`, `extension/changelog.md` is present, `extension.vsixmanifest` declares it as `Microsoft.VisualStudio.Services.Content.Changelog`, and no relative link is left
+
 ### Removed
 
 - **The v0.13 screenshots** (`media/screenshots/v0.13-*.png`, 4 files): the README shows the v0.14 ones since 0.14.0. They were kept until 0.14.0 replaced the 0.13.1 Marketplace page, whose README still pointed at them.

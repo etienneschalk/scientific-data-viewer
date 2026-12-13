@@ -1,8 +1,12 @@
 # Scientific Data Viewer v0.14.1 Release Notes
 
-**TL;DR** — No change for users. The repository drops the v0.13 screenshots, and `publish.sh` packages the extension in a few seconds again.
+**TL;DR** — The extension pages (Open VSX, Marketplace, VS Code) get a Changelog tab. The repository drops the v0.13 screenshots, and `publish.sh` packages the extension in a few seconds again.
 
 ## Rationale
+
+### Changelog in the package
+
+Open VSX, the Marketplace and the extension view of VS Code read the changelog from the `.vsix`, not from the repository. The `.vscodeignore` allowlist named `README.md` but not `CHANGELOG.md`, so the Changelog tab of the Open VSX page was empty and the other two had none. `!CHANGELOG.md` adds it: 87 files instead of 86, and the package grows from 277 KB to 363 KB. `vsce` rewrites the relative links of the changelog to GitHub, as for the README.
 
 ### v0.13 screenshots
 
@@ -22,17 +26,20 @@ None: the extension's code, settings and Python environment (`ENVIRONMENT_REVISI
 
 ## Manual verification
 
-1. `ls media/screenshots/`: no `v0.13-*.png` file. `grep -rn "v0.13-" README.md docs/documentation.json` finds nothing.
-2. `./publish.sh --dry-run`: the tools check prints `vsce: 4.1.0 (./node_modules/.bin/vsce)`, and **Creating .vsix package...** takes a few seconds.
-3. After publishing, the README on the Marketplace and Open VSX pages shows every image.
+1. `npx vsce ls | grep CHANGELOG`: `CHANGELOG.md` is listed (87 files).
+2. `ls media/screenshots/`: no `v0.13-*.png` file. `grep -rn "v0.13-" README.md docs/documentation.json` finds nothing.
+3. `./publish.sh --dry-run`: the tools check prints `vsce: 4.1.0 (./node_modules/.bin/vsce)`, and **Creating .vsix package...** takes a few seconds.
+4. After publishing, the README on the Marketplace and Open VSX pages shows every image, and the Changelog tab shows the 0.14.1 section with working links (<https://open-vsx.org/extension/eschalk0/scientific-data-viewer/changes>).
 
 ## Known limitations
 
+- 0.14.0 and older versions keep an empty Changelog tab on Open VSX: a published version cannot be changed.
 - On a fresh clone, `publish.sh` checks the tools before `npm ci`, so it can still fall back to a global `vsce`. Run `npm ci` once first.
 
 ## Summary of changes
 
 | Area            | Change                                                         |
 | --------------- | -------------------------------------------------------------- |
+| **Added**       | `CHANGELOG.md` in the `.vsix` (Changelog tab)                  |
 | **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                      |
 | **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s) |
