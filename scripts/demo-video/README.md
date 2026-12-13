@@ -123,9 +123,12 @@ Iterate with `record.mjs --skip-setup` (about 1 minute), then
 
 Another storyboard, for the release slides and docs rather than a video: the
 Remote Data view on the real catalogs (EOPF search, a product opened at a
-group, Copernicus Marine), plots and the download budget on real stores (ERA5,
-Copernicus Marine), Recent and a private store. Needs the network; about 4
-minutes. It writes 13 screenshots to `artefacts/remote-tour/shots/`:
+group, Copernicus Marine and the dimensions its catalog declares), plots and
+the download budget on real stores (the cheaper plots of a refusal, the size
+next to Create Plot following the slices, ERA5, the overview levels of an EOPF
+v3 product, Copernicus Marine), a Microsoft Planetary Computer store, Recent
+and a private store. Needs the network; about 3 minutes. It writes 20
+screenshots to `artefacts/remote-tour/shots/`:
 
 ```bash
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \

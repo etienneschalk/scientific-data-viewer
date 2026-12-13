@@ -5,7 +5,8 @@
 //        --out artefacts/remote-tour
 //
 // Screenshots: artefacts/remote-tour/shots/NN-name.png. Needs network (public
-// STAC catalogs and Zarr stores: ESA EOPF, Copernicus Marine, Google Cloud ERA5).
+// STAC catalogs and Zarr stores: ESA EOPF, Copernicus Marine, Google Cloud ERA5,
+// Microsoft Planetary Computer).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -14,6 +15,13 @@ import { main, viewer } from './lib/director.mjs';
 const SHOTS = path.resolve(import.meta.dirname, '..', '..', 'artefacts', 'remote-tour', 'shots');
 const ERA5 = 'gs://gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2';
 const PRIVATE = 's3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr';
+// Planetary Computer: refuses anonymous reads, opened with its anonymous token
+const DAYMET = 'https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr';
+// EOPF v3 (GeoZarr multiscales: overview levels r10m to r720m), the product of
+// the manual test plan; kept until about the end of October 2027
+const EOPF_V3 =
+    'https://data.eodc.eu/collections/EOPF_ZARR/products/cpm_v300/S02MSIL2A/2026/10/29/' +
+    'S2A_MSIL2A_20261029T102051_N0513_R065_T32TLP_20261029T164815.zarr';
 
 const row = (text, extra = {}) => main('.monaco-list-row', { text, ...extra });
 const quickPick = (text) => main('.quick-input-widget .monaco-list-row', { text });
@@ -42,19 +50,60 @@ async function openVariable(d, name) {
     await d.scrollIntoView(variable(name, '[data-action="create-plot"]'), { block: 'center', durationMs: 500 });
 }
 
-/** Create Plot of `name`; resolves to 'image' or 'error'. */
-async function plot(d, name) {
+/** Create Plot of `name`; resolves to 'image' or 'error' (`wantImage`: the
+ * image only, when an earlier refusal is still shown). */
+async function plot(d, name, wantImage = false) {
     await d.click(variable(name, '[data-action="create-plot"]'));
     return d.waitUntil(
-        () =>
-            d.evalViewer((doc, win, v) => {
+        async () => {
+            const state = await d.evalViewer((doc, win, v) => {
                 const c = doc.querySelector(`.variable-plot-controls[data-variable="${v}"]`);
                 if (c?.querySelector('.plot-image-container img')?.src) return 'image';
                 const error = c?.querySelector('.plot-error:not(.hidden)');
                 return error?.textContent.trim() ? 'error' : null;
-            }, name),
+            }, name);
+            return wantImage && state === 'error' ? null : state;
+        },
         { timeoutMs: 120000, what: `plot of ${name}` },
     );
+}
+
+/** Settings of `name`, then type each `{ dim: [start, stop] }` in its slice boxes. */
+async function typeSlices(d, name, slices) {
+    await d.click(variable(name, '.plot-settings-button'));
+    await d.waitFor(editor(), { timeoutMs: 10000 });
+    for (const [dim, parts] of Object.entries(slices)) {
+        for (const [part, value] of [['start', parts[0]], ['stop', parts[1]]]) {
+            if (value !== undefined) {
+                await d.click(sliceBox(dim, part));
+                await d.type(value, { delayMs: 60 });
+            }
+        }
+    }
+}
+
+/** Troubleshooting > How this file was opened, unfolded and scrolled to;
+ * `lineEnd`: its call scrolled to the end of the lines (the location's comment). */
+async function showOpenReport(d, lineEnd = false) {
+    await d.evalViewer((doc, win, end) => {
+        const summary = [...doc.querySelectorAll('summary')].find((s) =>
+            s.textContent.includes('How this file was opened'),
+        );
+        for (let el = summary?.parentElement; el; el = el.parentElement) {
+            if (el.tagName === 'DETAILS') el.open = true;
+        }
+        summary?.scrollIntoView({ block: 'start' });
+        const call = summary?.parentElement.querySelector('pre');
+        if (end && call) {
+            call.scrollLeft = call.scrollWidth;
+        }
+    }, lineEnd);
+}
+
+/** Plot `name` and scroll to its image. */
+async function plotAndShow(d, name, wantImage = false) {
+    await plot(d, name, wantImage);
+    await d.scrollIntoView(variable(name, '.plot-image-container img'), { block: 'center', durationMs: 500 });
 }
 
 /** Click a tree row and wait for `child`; the → key if the click only selected it. */
@@ -122,24 +171,23 @@ export async function scenario(d) {
         });
     }
     await shot(d, 'plot-r60m');
-    await openVariable(d, '/measurements/reflectance/r10m/b04');
-    await plot(d, '/measurements/reflectance/r10m/b04');
-    await d.scrollIntoView(variable('/measurements/reflectance/r10m/b04', '.plot-error'), {
-        block: 'center',
-        durationMs: 500,
-    });
+    const b04 = '/measurements/reflectance/r10m/b04';
+    await openVariable(d, b04);
+    await plot(d, b04);
+    await d.scrollIntoView(variable(b04, '.plot-error'), { block: 'center', durationMs: 500 });
     await shot(d, 'budget-refusal');
 
+    // 5b. The window it offers: the size next to Create Plot follows the
+    // slices typed, then the plot
+    await typeSlices(d, b04, { y: ['4096', '8192'], x: ['2048', '8192'] });
+    await d.scrollIntoView(variable(b04, '[data-action="create-plot"]'), { block: 'center', durationMs: 500 });
+    await shot(d, 'window-estimate');
+    await d.press('Escape', { show: false });
+    await plotAndShow(d, b04, true);
+    await shot(d, 'window-plot');
+
     // 6. How this file was opened: the call, for a remote store
-    await d.evalViewer((doc) => {
-        const summary = [...doc.querySelectorAll('summary')].find((s) =>
-            s.textContent.includes('How this file was opened'),
-        );
-        for (let el = summary?.parentElement; el; el = el.parentElement) {
-            if (el.tagName === 'DETAILS') el.open = true;
-        }
-        summary?.scrollIntoView({ block: 'start' });
-    });
+    await showOpenReport(d);
     await shot(d, 'open-report');
 
     // 7. Any public store by URL: ERA5 on Google Cloud (gs://)
@@ -149,17 +197,34 @@ export async function scenario(d) {
     await d.pause(1500);
     await shot(d, 'era5-info');
     await openVariable(d, '/2m_temperature');
-    await d.click(variable('/2m_temperature', '.plot-settings-button'));
-    await d.waitFor(editor(), { timeoutMs: 10000 });
-    await d.click(sliceBox('time', 'start'));
-    await d.type('0', { delayMs: 60 });
+    await typeSlices(d, '/2m_temperature', { time: ['0'] });
     await d.press('Escape', { show: false });
-    await plot(d, '/2m_temperature');
-    await d.scrollIntoView(variable('/2m_temperature', '.plot-image-container img'), {
-        block: 'center',
-        durationMs: 500,
-    });
+    await plotAndShow(d, '/2m_temperature');
     await shot(d, 'era5-plot');
+
+    // 7b. Microsoft Planetary Computer: signed with its anonymous token
+    await d.press('Control+W', { show: false });
+    await openUrl(d, DAYMET);
+    await d.waitFor(viewer('details.variable-details[data-variable="/tmax"]'), { timeoutMs: 120000 });
+    await openVariable(d, '/tmax');
+    await typeSlices(d, '/tmax', { time: ['0'] });
+    await d.press('Escape', { show: false });
+    await plotAndShow(d, '/tmax');
+    await shot(d, 'planetary-computer');
+    await showOpenReport(d, true);
+    await shot(d, 'planetary-computer-report');
+
+    // 7c. EOPF v3: the overview levels a refusal offers, finest first
+    await d.press('Control+W', { show: false });
+    await openUrl(d, EOPF_V3);
+    await d.waitFor(viewer(`details.variable-details[data-variable="${b04}"]`), { timeoutMs: 120000 });
+    await openVariable(d, b04);
+    await plot(d, b04);
+    await d.scrollIntoView(variable(b04, '.plot-error'), { block: 'center', durationMs: 500 });
+    await shot(d, 'overview-levels');
+    await openVariable(d, '/measurements/reflectance/r720m/b04');
+    await plotAndShow(d, '/measurements/reflectance/r720m/b04');
+    await shot(d, 'overview-r720m');
 
     // 8. Copernicus Marine, a static catalog: product > dataset > its Zarr
     // stores (a view shows its title actions on hover: Collapse All first).
@@ -172,11 +237,17 @@ export async function scenario(d) {
     await expand(d, 'GLOBAL_ANALYSISFORECAST_PHY_001_024', 'Statics (bathymetry)');
     await expand(d, 'Statics (bathymetry)', 'downsampled4');
     await shot(d, 'cmems-static-catalog');
+    await d.hover(row('static: Dataset in Zarr'));
+    try {
+        await d.waitFor(main('.monaco-hover', { text: 'Dimensions' }), { timeoutMs: 10000 });
+    } catch {
+        console.log('[remote-tour] no tooltip on static: shot taken anyway');
+    }
+    await shot(d, 'datacube-tooltip');
     await d.click(row('downsampled4'));
     await d.waitFor(viewer('details.variable-details[data-variable="/deptho"]'), { timeoutMs: 120000 });
     await openVariable(d, '/deptho');
-    await plot(d, '/deptho');
-    await d.scrollIntoView(variable('/deptho', '.plot-image-container img'), { block: 'center', durationMs: 500 });
+    await plotAndShow(d, '/deptho');
     await shot(d, 'cmems-bathymetry');
 
     // 9. Recent: every store opened, from the view or by URL

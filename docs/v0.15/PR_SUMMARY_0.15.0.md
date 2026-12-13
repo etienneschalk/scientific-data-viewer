@@ -47,7 +47,7 @@ Planetary Computer (2026-12-12): Daymet annual Hawaii (`https://daymeteuwest.blo
 
 The estimate next to Create Plot (2026-12-12, screenshot tool on Copernicus Marine `static`): `deptho` `Reads about 83.9 MB, above the 64.0 MB budget` (20 chunks of 512 x 1024 float64, edge chunks counted whole: the backend's 83.9 MB), `mask` 2.1 GB.
 
-EOPF v3 (GeoZarr `multiscales`, 2026-12-13, `S2C_MSIL2A_20261212T123041_N0513_R009_T27TUE`): `r10m/b04` (253.8 MB) refused in 1.6 s; the refusal offers a 5120 x 6144 window (62.9 MB) and the levels `r60m` (8.4 MB), `r120m` (1.7 MB), `r360m` (186.1 kB), `r720m` (46.2 kB), in that order (they came alphabetically before: `r120m` first). `r720m/b04` plots in 2.0 s, `r60m/b04` in 2.4 s.
+EOPF v3 (GeoZarr `multiscales`, 2026-12-13, the test plan's product in `cpm_v300`): `r10m/b04` (253.8 MB) refused in 1.7 s; the refusal offers a 5120 x 6144 window (62.9 MB) and the levels `r60m` (8.4 MB), `r120m` (1.7 MB), `r360m` (186.1 kB), `r720m` (46.2 kB), in that order (they came alphabetically before: `r120m` first). `r720m/b04` plots in 2.1 s. Same figures on tile T27TUE (2026-12-12).
 
 ## Testing
 
@@ -77,3 +77,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 9. feat(remote): show the dimensions and variables a catalog declares, before opening (P3)
 10. feat(remote): show what a plot reads next to Create Plot, before plotting (P3)
 11. fix(remote): list the overview levels of a refusal finest first (P3)
+12. chore(remote): screenshot tour of the P3 features (20 shots), test plan on the v3 copy of its product
