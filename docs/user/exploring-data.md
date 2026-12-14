@@ -49,6 +49,8 @@ The header stays at the top of the page when you scroll, and so does the title o
 
 Sizes use powers of 1024 (`B`, `kB`, `MB`, `GB`, `TB`). The format names and engines of each file type are listed in [Formats](formats.md).
 
+For a remote Zarr store, **File Path** is the URL, **Format** is `Zarr (remote)`, and there is no **Size**. See [Remote data](remote-data.md#what-is-different-from-a-local-file).
+
 **Decoding** shows how xarray decoded the CF attributes of the file:
 
 | Value                                                   | Meaning                                                                                                                                                      |
@@ -93,13 +95,13 @@ An empty section says so: `No dimensions found in this group.`, `No coordinates 
 
 Each coordinate and data variable is a card. Its first row shows the name, the dimensions, the data type, the shape and the size in memory, for example `tas  (time, lat, lon)  float64  (12, 18, 36)  60.75 kB`. A variable with a dimension of length 0 shows `Empty` as its size. Click the row to open or close the card; each section inside also opens and closes on its own.
 
-| Part of the card    | Open at first | Content                                                                                                                                                                                     |
-| ------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Values              | shown first   | The values of a small variable, as numpy prints them. Shown when the data takes at most [`smallVariableBytes`](settings.md#scientificdataviewersmallvariablebytes) bytes (1000 by default). |
-| **Attributes**      | open          | `name : value` rows. Numeric arrays read like numpy: `[10, 20, 30]`, `nan` and `inf` without quotes.                                                                                        |
-| **Flags**           | open          | Only for a variable with CF flag attributes, see [The Flags section](#the-flags-section).                                                                                                   |
-| **Xarray Encoding** | closed        | The xarray encoding: `_FillValue`, `dtype`, `scale_factor`, chunks, compression, Zarr codecs...                                                                                             |
-| **Plot**            | open          | Data variables only: **Create Plot**, **Settings** and the plot. See [Plotting](plotting.md).                                                                                               |
+| Part of the card    | Open at first | Content                                                                                                                                                                                                     |
+| ------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Values              | shown first   | The values of a small variable, as numpy prints them. Shown when the data takes at most [`smallVariableBytes`](settings.md#scientificdataviewersmallvariablebytes) bytes (1000 by default).                 |
+| **Attributes**      | open          | `name : value` rows. Numeric arrays read like numpy: `[10, 20, 30]`, `nan` and `inf` without quotes.                                                                                                        |
+| **Flags**           | open          | Only for a variable with CF flag attributes, see [The Flags section](#the-flags-section).                                                                                                                   |
+| **Xarray Encoding** | closed        | The xarray encoding: `_FillValue`, `dtype`, `scale_factor`, chunks, compression, Zarr codecs...                                                                                                             |
+| **Plot**            | open          | Data variables only: **Create Plot**, **Settings** and the plot. For a remote store, a note after **Create Plot** gives what the plot would download (`Reads at most 6.7 MB`). See [Plotting](plotting.md). |
 
 A coordinate inherited from a parent group has the attribute `inherited_from`, which names that group (for example `inherited_from : /`).
 

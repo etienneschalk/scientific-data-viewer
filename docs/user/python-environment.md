@@ -77,11 +77,13 @@ uv keeps its own cache and the Python versions it installs in its own folders, o
 
 ### Packages it contains
 
-The environment gets these requirements (`ALL_REQUIREMENTS` in version 0.14.1):
+The environment gets these requirements (`ALL_REQUIREMENTS` in version 0.15.0):
 
 ```text
-xarray>=2026.4.0 matplotlib netCDF4 h5netcdf>=1.8 zarr>=3 h5py scipy cfgrib rioxarray cdflib seaborn
+xarray>=2026.4.0 matplotlib netCDF4 h5netcdf>=1.8 zarr>=3 h5py scipy cfgrib rioxarray cdflib seaborn fsspec aiohttp obstore
 ```
+
+`fsspec` and `aiohttp` read remote Zarr stores over HTTP; `obstore` signs the requests of stores opened with S3 keys (see [Remote data](remote-data.md)). They joined the environment in 0.15.0.
 
 plus the constraint `eccodeslib<2.48`: the eccodes library from 2.48 crashes the Python process at exit when `pyproj` (used by rioxarray) is loaded, which made every file fail to open.
 
@@ -89,13 +91,15 @@ plus the constraint `eccodeslib<2.48`: the eccodes library from 2.48 crashes the
 
 ### Automatic rebuild after an update
 
-Some releases need different packages. Each release declares an environment revision (3 in version 0.14.1). At start, when `useExtensionOwnEnvironment` is on, the extension compares it with the revision and requirements recorded in `sdv-environment.json`. When they differ, it deletes the environment and creates it again from scratch, once, with the notification `Scientific Data Viewer: rebuilding its Python environment for this new version (this can take a few minutes)…`.
+Some releases need different packages. Each release declares an environment revision (4 in version 0.15.0, which added `fsspec`, `aiohttp` and `obstore`; 3 in 0.14.x). At start, when `useExtensionOwnEnvironment` is on, the extension compares it with the revision and requirements recorded in `sdv-environment.json`. When they differ, it deletes the environment and creates it again from scratch, once, with the notification `Scientific Data Viewer: rebuilding its Python environment for this new version (this can take a few minutes)…`.
 
 The previous environment is kept as `python-environment.previous` during the rebuild:
 
 - if the rebuild works, the previous one is deleted and you see `Scientific Data Viewer: Python environment rebuilt for this new version.`;
 - if it fails (for example offline), the previous one is put back and used, a warning says so, and the rebuild is tried again at the next start;
 - if VS Code is closed during the rebuild, the next start puts the previous one back first.
+
+The first start of 0.15.0 rebuilds an environment of 0.14.x once. The logs then contain `Recreating extension virtual environment: environment revision 3 is older than required revision 4`. An environment of 0.13.x (revision 2) is also rebuilt only once, for the packages of both releases.
 
 Interpreters you chose yourself (override, Python extension, system) are never rebuilt or upgraded by the extension.
 
@@ -120,7 +124,7 @@ The commands write the setting in your user settings. A value in a workspace `.v
 
 ## Option B: your own interpreter
 
-Use an interpreter of yours when you want the viewer to see the same packages as your notebooks, or when you cannot install uv. It needs Python 3.10 or newer and xarray 2024.10 or newer.
+Use an interpreter of yours when you want the viewer to see the same packages as your notebooks, or when you cannot install uv. It needs Python 3.10 or newer and xarray 2024.10 or newer; Zarr stores, local or remote, need Python 3.11 or newer and xarray 2025.3 or newer.
 
 **Scientific Data Viewer: Use My Own Python Interpreter** (`scientificDataViewer.selectPythonInterpreter`, the **Use My Own Interpreter** button of the walkthrough) does the following:
 
@@ -152,7 +156,7 @@ With no override, no own environment and no interpreter from the Python extensio
 
 ### Install packages into the interpreter
 
-When a file needs a package that is missing, the viewer's error page names it and offers **Install** links (**Install xarray**, **Install matplotlib**, **Install netCDF4, h5netcdf and scipy**, **Install zarr**, **Install cfgrib**, **Install rioxarray**, **Install cdflib**, **Install kerchunk**). A plot that fails because matplotlib is missing shows an **Install matplotlib** button. They install into the interpreter in use:
+When a file needs a package that is missing, the viewer's error page names it and offers **Install** links (**Install xarray**, **Install matplotlib**, **Install netCDF4, h5netcdf and scipy**, **Install zarr**, **Install cfgrib**, **Install rioxarray**, **Install cdflib**, **Install kerchunk**, **Install fsspec and aiohttp**, **Install obstore**). A plot that fails because matplotlib is missing shows an **Install matplotlib** button. They install into the interpreter in use:
 
 - the extension's own environment: `uv pip install --python <its python> <package>`, with the `eccodeslib<2.48` constraint;
 - another interpreter: `python -m pip install <package>`; when that interpreter has no pip and uv is installed, `uv pip install --python <interpreter> <package>`.
@@ -162,25 +166,26 @@ So an **Install** click changes your interpreter. Nothing is installed into your
 You can also install from a terminal, in the environment of the interpreter shown by the status bar:
 
 ```bash
-pip install "xarray>=2024.10" matplotlib netCDF4 "h5netcdf>=1.8" h5py scipy "zarr>=3" cfgrib rioxarray cdflib seaborn
+pip install "xarray>=2024.10" matplotlib netCDF4 "h5netcdf>=1.8" h5py scipy "zarr>=3" cfgrib rioxarray cdflib seaborn fsspec aiohttp obstore
 ```
 
-Keep only the packages of your formats (next section). xarray 2026.4 and newer need zarr-python 3: `pip install "zarr>=3"`. If GRIB or GeoTIFF files fail with `free(): invalid pointer` at the end of the run, add `pip install "eccodeslib<2.48"`.
+Keep only the packages of your formats (next section). xarray 2026.4 and newer need zarr-python 3: `pip install "zarr>=3"`. Zarr stores need xarray 2025.3 or newer. If GRIB or GeoTIFF files fail with `free(): invalid pointer` at the end of the run, add `pip install "eccodeslib<2.48"`.
 
 ## Packages per format
 
-| Format                    | Packages (any engine of the list is enough)       |
-| ------------------------- | ------------------------------------------------- |
-| Required for every format | `xarray` (2024.10 or newer)                       |
-| Plots                     | `matplotlib`                                      |
-| NetCDF (`.nc`, `.netcdf`) | `netCDF4`, `h5netcdf`, or `scipy` (NetCDF-3 only) |
-| NetCDF (`.nc4`), HDF5     | `netCDF4` or `h5netcdf`                           |
-| NASA CDF                  | `cdflib`                                          |
-| Zarr (folder or ZIP)      | `zarr>=3`                                         |
-| GRIB                      | `cfgrib`                                          |
-| GeoTIFF, COG, JPEG-2000   | `rioxarray`                                       |
-| Kerchunk references       | `kerchunk`                                        |
-| `seaborn:` colormaps      | `seaborn`                                         |
+| Format                    | Packages (any engine of the list is enough)                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| Required for every format | `xarray` (2024.10 or newer)                                                                     |
+| Plots                     | `matplotlib`                                                                                    |
+| NetCDF (`.nc`, `.netcdf`) | `netCDF4`, `h5netcdf`, or `scipy` (NetCDF-3 only)                                               |
+| NetCDF (`.nc4`), HDF5     | `netCDF4` or `h5netcdf`                                                                         |
+| NASA CDF                  | `cdflib`                                                                                        |
+| Zarr (folder or ZIP)      | `zarr>=3`, with Python 3.11+ and `xarray>=2025.3`                                               |
+| Remote Zarr (by URL)      | `zarr>=3`, `fsspec`, `aiohttp`; also `obstore` and `zarr>=3.0.7` for stores opened with S3 keys |
+| GRIB                      | `cfgrib`                                                                                        |
+| GeoTIFF, COG, JPEG-2000   | `rioxarray`                                                                                     |
+| Kerchunk references       | `kerchunk`                                                                                      |
+| `seaborn:` colormaps      | `seaborn`                                                                                       |
 
 A zarr 2.x installation is reported as missing: the viewer needs `zarr>=3`. Details per format: [Supported formats](formats.md).
 
@@ -211,6 +216,7 @@ After each selection, the viewers that showed an error are loaded again.
 - An offline start after an extension update that needs a rebuild keeps the previous environment and tries again at the next start.
 - uv and pip are run with the environment variables of the VS Code process and read their own configuration (for uv, its configuration files and `UV_*` variables; for pip, `pip.conf` and `PIP_*` variables). Set proxy variables (`HTTPS_PROXY`...) or a package index there. The extension does not pass VS Code's `http.proxy` setting to them.
 - With your own interpreter, nothing is downloaded unless you click an **Install** link.
+- Remote Zarr stores are read by the Python process, which uses the same proxy variables (`HTTPS_PROXY`...) of the VS Code process. See [Behind a proxy](remote-data.md#behind-a-proxy).
 
 ## Settings and commands
 

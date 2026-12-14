@@ -17,6 +17,8 @@ Two subcommands share the same first steps (format detection, opening) and then 
 - `info <file>`: describe every group, variable and coordinate (`info/extract.py`, `get_file_info`);
 - `plot <file> <variable path>`: select one variable, subset it, draw it, return a base64 PNG (`plotting/api.py`, `create_plot`).
 
+`<file>` can also be the URL of a remote Zarr store: see [Remote stores](#remote-stores).
+
 Logs go to stderr through the logger of `_bootstrap.py` (format `%(asctime)s - %(levelname)s - %(message)s`). The host forwards each ` - LEVEL - message` line to its own Logger (`forwardPythonLogs` in `src/python/PythonManager.ts`). Stdout is reserved for the JSON line: a stray `print` breaks the contract.
 
 ![Backend pipelines](../architecture/svg/backend-pipelines.svg)
@@ -25,36 +27,37 @@ The diagram above (generated, see [docs/architecture](../architecture/README.md#
 
 ## Package layout
 
-| Module             | Role                                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `_bootstrap.py`    | Imported first by `sdv_backend/__init__.py`: logging to stderr, the xarray version gate (`MIN_XARRAY_VERSION`), xarray and numpy display options.                                  |
-| `cli.py`           | argparse parser, `info` / `plot` dispatch, the last-resort JSON error.                                                                                                             |
-| `results.py`       | Frozen dataclasses serialized to JSON: `FileInfoResult`, `FileInfoError`, `CreatePlotResult`, `CreatePlotError`, `OpenReport`, `VariableInfo`, `CoordinateInfo`, `FileFormatInfo`. |
-| `serialization.py` | `to_json_best_effort`: numpy values and NaN / inf never make the JSON fail.                                                                                                        |
-| `types.py`         | `SupportedExtensionType`, `EngineType`, `DictOfDatasets`, `ColWrap`.                                                                                                               |
-| `decoding.py`      | Which decoders and `backend_kwargs` go to xarray, with their source; the `engineBackendKwargs` allowlist.                                                                          |
-| `opening.py`       | `OpenedData`: engine fallback, `decode_times` fallback, raw mode, `OpenReport`.                                                                                                    |
-| `formats/`         | `detect.py` (`detect_file_format`), `zarr.py` (stores without suffix, zipped stores, metadata files), `kerchunk.py`, `geotiff.py` (COG label).                                     |
-| `environment/`     | `packages.py` (is a package importable and new enough), `engines.py` (engine list per extension, `netcdfEngineOrder`).                                                             |
-| `flags.py`         | CF flag attributes (`flag_values`, `flag_masks`, `flag_meanings`): parsing and checks, used by info and plot.                                                                      |
-| `info/`            | `extract.py` (`get_file_info`), `variables.py`, `datatree.py`, `encoding.py`, `display.py`, `options.py` (`InfoOptions`).                                                          |
-| `plotting/`        | `api.py` (`create_plot`), `options.py` (`PlotOptions`), `selection.py`, `layout.py`, `kwargs.py`, `norm.py`, `colormaps.py`, `flags.py`, `draw.py`, `render.py`, `style.py`.       |
+| Module             | Role                                                                                                                                                                                               |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `_bootstrap.py`    | Imported first by `sdv_backend/__init__.py`: logging to stderr, the xarray version gate (`MIN_XARRAY_VERSION`), xarray and numpy display options.                                                  |
+| `cli.py`           | argparse parser, `info` / `plot` dispatch, the last-resort JSON error.                                                                                                                             |
+| `results.py`       | Frozen dataclasses serialized to JSON: `FileInfoResult`, `FileInfoError`, `CreatePlotResult`, `CreatePlotError`, `OpenReport`, `VariableInfo`, `CoordinateInfo`, `FileFormatInfo`.                 |
+| `serialization.py` | `to_json_best_effort`: numpy values and NaN / inf never make the JSON fail.                                                                                                                        |
+| `types.py`         | `SupportedExtensionType`, `EngineType`, `DictOfDatasets`, `ColWrap`.                                                                                                                               |
+| `decoding.py`      | Which decoders and `backend_kwargs` go to xarray, with their source; the `engineBackendKwargs` allowlist.                                                                                          |
+| `opening.py`       | `OpenedData`: engine fallback, `decode_times` fallback, raw mode, `OpenReport`.                                                                                                                    |
+| `formats/`         | `detect.py` (`detect_file_format`), `zarr.py` (stores without suffix, zipped stores, metadata files), `kerchunk.py`, `geotiff.py` (COG label).                                                     |
+| `environment/`     | `packages.py` (is a package importable and new enough), `engines.py` (engine list per extension, `netcdfEngineOrder`).                                                                             |
+| `flags.py`         | CF flag attributes (`flag_values`, `flag_masks`, `flag_meanings`): parsing and checks, used by info and plot.                                                                                      |
+| `remote.py`        | Remote Zarr stores: `RemoteUrl`, the fsspec HTTP or obstore S3 store, credentials, Planetary Computer tokens, error messages, download budget and cheaper plots ([Remote stores](#remote-stores)). |
+| `info/`            | `extract.py` (`get_file_info`), `variables.py`, `datatree.py`, `encoding.py`, `display.py`, `options.py` (`InfoOptions`).                                                                          |
+| `plotting/`        | `api.py` (`create_plot`), `options.py` (`PlotOptions`), `selection.py`, `layout.py`, `kwargs.py`, `norm.py`, `colormaps.py`, `flags.py`, `draw.py`, `render.py`, `style.py`.                       |
 
 The complete file list is in [codebase-map.md](../agents/codebase-map.md).
 
 ## The dependency rule
 
-Imports flow one way: `cli → info / plotting → opening → formats → environment`. A module may skip a level downward (`plotting/api.py` imports `formats.detect` and `environment.packages` directly), never import upward.
+Imports flow one way: `cli → info / plotting → opening → formats → remote → environment`. A module may skip a level downward (`plotting/api.py` imports `formats.detect` and `environment.packages` directly; `cli`, `info/extract.py`, `plotting/api.py` and `opening.py` import `remote`), never import upward. `remote` sits under `formats` because `detect_file_format` returns its format for a `RemoteUrl`; it imports only `environment`, `results` and `_bootstrap`.
 
 Six modules sit outside the chain and can be imported from anywhere: `_bootstrap`, `types`, `results`, `serialization`, `decoding` (imports only `results`) and `flags` (imports only numpy).
 
-Checked against the import statements of 0.14.1: no module imports a layer above its own. There is one sideways edge between the two siblings: `plotting → info`. `plotting/api.py` and `plotting/selection.py` reuse `info.datatree.datatree_inherit_mode` and `info.variables.check_monotonicity`. The generated diagram shows it too:
+Checked against the import statements of 0.15.0: no module imports a layer above its own. There is one sideways edge between the two siblings: `plotting → info`. `plotting/api.py` and `plotting/selection.py` reuse `info.datatree.datatree_inherit_mode` and `info.variables.check_monotonicity`. The generated diagram shows it too:
 
 ![Python backend packages](../architecture/svg/backend-packages.svg)
 
 `cli → formats` is `resolve_store_path`: a Zarr metadata file (`zarr.json`, `.zgroup`...) given as the path opens the store that contains it.
 
-matplotlib is imported lazily, inside the functions of `plotting/` that draw. Info mode never imports it, nor seaborn, cdflib or rasterio unless the file needs them.
+matplotlib is imported lazily, inside the functions of `plotting/` that draw. Info mode never imports it, nor seaborn, cdflib or rasterio unless the file needs them. `remote.py` imports zarr, aiohttp and obstore inside the functions that open a remote store, so a local file never needs them.
 
 ## From the command line to options objects
 
@@ -67,6 +70,8 @@ The parsed namespace becomes frozen dataclasses with one field per flag:
 | `InfoOptions` (`info/options.py`)     | `cli._info_options`     | `get_file_info`                         |
 | `PlotOptions` (`plotting/options.py`) | `cli._plot_options`     | `create_plot` and the modules it calls  |
 | `DecodingOptions` (`decoding.py`)     | `cli._decoding_options` | `opening`, through both options objects |
+
+The positional location goes through `parse_location`: a `Path`, or a `RemoteUrl` for a URL. For a `RemoteUrl`, `cli._run` adds the saved credentials (`credentials_for`) and, in plot mode, the budget of `--max-download-mb` (passed by the host for remote stores only); for a `Path`, `resolve_store_path` as before.
 
 Negative flags become positive fields (`--no-show-inherited-coordinates` → `show_inherited_coordinates=False`). Decoding flags left out are `None`: the engine decides. The host side that builds the command line is `buildGetDataInfoCliArgs` and `buildCreatePlotCliArgs` in `src/python/DataProcessor.ts`. Every flag, its default and the setting or control that feeds it are listed in [protocols.md](../agents/protocols.md).
 
@@ -87,7 +92,7 @@ On the host, `parseScriptResult` (`src/python/PythonManager.ts`) reads it. Exit 
 
 `serialization.to_json_best_effort` encodes the result with `allow_nan=False`: NaN and infinities become the strings `"nan"`, `"inf"`, `"-inf"`, numpy scalars and arrays become JSON numbers and lists, and any other object becomes its `str`. A result field therefore never makes the serialization fail, but a new field holding an object will reach the webview as text.
 
-The field-by-field description of both results is in [protocols.md](../agents/protocols.md).
+`fileSize` is `null` for a remote store (`number | null` in `src/types.ts`). The field-by-field description of both results is in [protocols.md](../agents/protocols.md).
 
 ## Opening a file
 
@@ -96,8 +101,9 @@ The field-by-field description of both results is in [protocols.md](../agents/pr
 The order of attempts in `open_datatree_with_fallback`:
 
 1. No engine available for the format: `ImportError`, turned into the "Missing dependencies" or "Unsupported file format" error.
-2. NASA CDF (`.cdf`): `cdflib.xarray.cdf_to_xarray`, cdflib's own API. Its two keywords map to the decoding settings (`to_datetime=False` for `decodeTimes` off or raw mode, `fillval_to_nan=True` for `maskAndScale` on).
-3. Every other engine in the order of `get_available_engines` (for `.nc`: the `netcdfEngineOrder` setting, default `netcdf4`, `h5netcdf`, `scipy`). The first engine that opens the file wins; the failures before it are kept in `OpenReport.failed_engines`. When every engine fails, the last exception is raised.
+2. A remote store (`RemoteUrl`): `_open_remote`, the zarr engine only ([Remote stores](#remote-stores)).
+3. NASA CDF (`.cdf`): `cdflib.xarray.cdf_to_xarray`, cdflib's own API. Its two keywords map to the decoding settings (`to_datetime=False` for `decodeTimes` off or raw mode, `fillval_to_nan=True` for `maskAndScale` on).
+4. Every other engine in the order of `get_available_engines` (for `.nc`: the `netcdfEngineOrder` setting, default `netcdf4`, `h5netcdf`, `scipy`). The first engine that opens the file wins; the failures before it are kept in `OpenReport.failed_engines`. When every engine fails, the last exception is raised.
 
 Engines with groups use `xr.open_datatree`. `scipy`, `cfgrib`, `rasterio`, `cdflib` and `kerchunk` (`ENGINES_WITHOUT_DATATREE`) use `xr.open_dataset`.
 
@@ -149,10 +155,11 @@ Never add a key that writes files, reaches the network or takes credentials. Lef
 
 `formats/detect.py`, `detect_file_format`, returns a `FileFormatInfo`: the extension used for the engine lookup, a display name, the available engines and the missing packages. It decides in this order:
 
-1. A file named `*.zip`: the archive listing is searched for group metadata (`zarr.json`, `.zgroup`, `.zmetadata`); the shortest prefix is the store root. Found: format `.zarr`, display name `Zarr v3 (ZIP)` or `Zarr v2 (ZIP)`. Not found: format `.zip` with no engine, reported as "This ZIP archive is not a Zarr store".
-2. A name ending in `.kerchunk.json` or `.ref.json`, or the CLI flag `--open-as-kerchunk` (the command "Open as Kerchunk / virtual Zarr"): a `.parquet` / `.parq` file is opened as Parquet references; a JSON file must hold a `refs` object with Zarr metadata, else the error says what is wrong. A plain `.json` is never opened as Kerchunk.
-3. A directory with an unknown suffix that holds Zarr markers (`zarr.json`, `.zgroup`, `.zarray`, `.zmetadata`): `.zarr`.
-4. Otherwise the file suffix, lowercased.
+1. A `RemoteUrl`: `remote_format_info()`, "Zarr (remote)" ([Remote stores](#remote-stores)).
+2. A file named `*.zip`: the archive listing is searched for group metadata (`zarr.json`, `.zgroup`, `.zmetadata`); the shortest prefix is the store root. Found: format `.zarr`, display name `Zarr v3 (ZIP)` or `Zarr v2 (ZIP)`. Not found: format `.zip` with no engine, reported as "This ZIP archive is not a Zarr store".
+3. A name ending in `.kerchunk.json` or `.ref.json`, or the CLI flag `--open-as-kerchunk` (the command "Open as Kerchunk / virtual Zarr"): a `.parquet` / `.parq` file is opened as Parquet references; a JSON file must hold a `refs` object with Zarr metadata, else the error says what is wrong. A plain `.json` is never opened as Kerchunk.
+4. A directory with an unknown suffix that holds Zarr markers (`zarr.json`, `.zgroup`, `.zarray`, `.zmetadata`): `.zarr`.
+5. Otherwise the file suffix, lowercased.
 
 Zarr stores get their version in the label (`Zarr v2`, `Zarr v3`). After a successful open with `rasterio`, `refine_geotiff_display_name` turns `GeoTIFF` into `Cloud Optimized GeoTIFF (COG)` when GDAL reports a COG layout or a tiled file with overviews.
 
@@ -160,7 +167,7 @@ Zarr stores get their version in the label (`Zarr v2`, `Zarr v3`). After a succe
 
 ## Environment checks
 
-`environment/engines.py` maps each extension to its engines (`FORMAT_ENGINE_MAP`) and `environment/packages.py` checks the package behind each engine (`ENGINE_PACKAGES`: `netcdf4` → `netCDF4`, `rasterio` → `rioxarray`...). A package is usable when `importlib.util.find_spec` finds it and, for packages in `PACKAGE_MINIMUM_MAJOR_VERSIONS`, its major version is high enough. Today only `zarr` has one (3): xarray 2026.4 dropped zarr-python 2, and an importable zarr 2 would fail later with an obscure error. Missing packages are reported as pip requirements (`zarr>=3`), which end up in the "Install required packages: pip install ..." suggestion.
+`environment/engines.py` maps each extension to its engines (`FORMAT_ENGINE_MAP`) and `environment/packages.py` checks the package behind each engine (`ENGINE_PACKAGES`: `netcdf4` → `netCDF4`, `rasterio` → `rioxarray`...). A package is usable when `importlib.util.find_spec` finds it and, for packages in `PACKAGE_MINIMUM_MAJOR_VERSIONS`, its major version is high enough. Today only `zarr` has one (3): xarray 2026.4 dropped zarr-python 2, and an importable zarr 2 would fail later with an obscure error. An engine can also need a newer xarray than the backend's floor: `ENGINE_MINIMUM_XARRAY` gives `zarr` xarray 2025.3, because older xarray versions fail to open any Zarr store with zarr-python 3 (`'NoneType' object has no attribute 'read_only'`). `xarray_requirement_of` then reports the engine as unavailable, with `xarray>=2025.3` among the missing packages. Missing packages are reported as pip requirements (`zarr>=3`), which end up in the "Install required packages: pip install ..." suggestion.
 
 The check is per run and costs no import. The interpreter-level check (is xarray there at all) happens earlier, on the host: see [Python environments](python-environments.md).
 
@@ -176,7 +183,7 @@ The check is per run and costs no import. The interpreter-level check (is xarray
 
 Each variable and coordinate carries its dtype, shape, dimensions, size in bytes and attributes. When its size is at most `smallVariableBytes` (default 1000, 0 turns it off) its values are loaded and formatted into `display_value`, cut at `smallValueDisplayMaxLen` characters (default 500). A variable with flag attributes also carries `flags`, the parsed spec (see [CF flag variables](#cf-flag-variables)).
 
-Errors become a `FileInfoError`. An `ImportError` while opening is explained by `_open_import_error` (not-a-Zarr ZIP, not-Kerchunk JSON, unsupported extension, missing packages); any other exception gives its message with the suggestion "Check if the file is corrupted or in an unsupported format".
+Errors become a `FileInfoError`. An `ImportError` while opening is explained by `_open_import_error` (not-a-Zarr ZIP, not-Kerchunk JSON, unsupported extension, missing packages); any other exception gives its message with its own `suggestion` when it has one (`RemoteOpenError`), else "Check if the file is corrupted or in an unsupported format".
 
 ## The plotting pipeline
 
@@ -185,7 +192,7 @@ Errors become a `FileInfoError`. An `ImportError` while opening is explained by 
 1. Detect the format; check that matplotlib is installed; set up matplotlib with the `Agg` backend and the style (`matplotlibStyle`; an unknown style falls back to `default` with a note).
 2. Resolve a `seaborn:` colormap name before reading the file, so a missing seaborn or an unknown name fails fast (`colormaps.py`).
 3. Open the file, take the group of the variable path, find the variable. A CF flag variable whose codes were changed by decoding is read again raw, on the engines that allow it.
-4. Apply the dimension slices (`isel`) on the dimensions the variable has; slices on other dimensions are ignored with a note.
+4. Apply the dimension slices (`isel`) on the dimensions the variable has; slices on other dimensions are ignored with a note. For a remote store, refuse the plot here when its chunks pass the download budget (`download_budget_refusal`, see [Remote stores](#remote-stores)).
 5. Hide the points flagged by the variable's `ancillary_variables` (`hide_flags`), then filter on the time range of the selected datetime variable.
 6. Fail clearly when the selection is empty.
 7. Turn a flag variable into an array of category indexes.
@@ -206,19 +213,83 @@ Two modules split the work. `sdv_backend/flags.py` reads and checks the attribut
 
 The rules are in [docs/PLOTTING.md](../PLOTTING.md#cf-flag-variables-014) and the design in [docs/v0.14/CF_FLAGS_PROPOSAL.md](../v0.14/CF_FLAGS_PROPOSAL.md).
 
+## Remote stores
+
+`python/sdv_backend/remote.py` opens Zarr stores by URL (0.15.0). The measurements behind each choice are in [docs/design/REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (§ 3, § 7, § 10.2 to § 10.5).
+
+### Location
+
+`cli.parse_location` makes the positional argument a `RemoteUrl` when its scheme is in `REMOTE_SCHEMES` (`https`, `http`, `s3`, `gs`, `gcs`; `is_remote_url`), else a `Path`. A Windows drive letter is not in the list, so a Windows path stays a path. `RemoteUrl` is a frozen dataclass: the URL, the download budget in bytes (plots only: `--max-download-mb` times 10^6) and the `Credentials` that `credentials_for` read. Its `suffix` is `.zarr`, so code that reads a path's suffix works unchanged, and its `repr` is the URL's, so an error message shows the URL, never the credentials. `store_root_url` removes a trailing `/` or a metadata document name (`…/x.zarr/zarr.json` opens `…/x.zarr`), as `resolve_store_path` does for local files.
+
+`detect_file_format` returns `remote_format_info()`: format `.zarr`, display name "Zarr (remote)", and as missing packages those of the zarr engine plus `fsspec` and `aiohttp` (`REMOTE_PACKAGES`). With one missing, no engine is available and the info error is "Missing dependencies for Zarr (remote) files: fsspec, aiohttp".
+
+### The store
+
+`opening._open_remote` builds the store with `remote_open_location`, then calls `_open_with_engine` with engine `zarr` and that store (argument `prepared`). Decoding settings, the time fallback, raw mode and `OpenReport` work as for a local store; there is no other engine to fall back on. `remote_open_location` returns:
+
+- **Without S3 keys**: `zarr.storage.FsspecStore.from_url(url, read_only=True, ...)` on the HTTPS form of the URL (`public_https_url`). `s3://bucket/key` becomes `https://s3.<region>.amazonaws.com/bucket/key`, path style (bucket names with dots break the virtual-host TLS certificate), with the region from the `x-amz-bucket-region` header of one anonymous `HEAD` (`s3_bucket_region`, `us-east-1` when it fails: AWS answered HTTP 500 to chunk reads of a us-west-2 bucket through the global endpoint). `gs://bucket/key` and `gcs://` become `https://storage.googleapis.com/bucket/key`; `https://` and `http://` stay as they are. The storage options set `client_kwargs={"trust_env": True}` (aiohttp then reads `HTTPS_PROXY` / `NO_PROXY`), the header `User-Agent: scientific-data-viewer` plus the `Authorization` of saved credentials (`_authorization`), and `params`, the Planetary Computer token.
+- **With S3 keys**: `_s3_store`, an obstore `S3Store` in a read-only `zarr.storage.ObjectStore`, path style. `s3://bucket/key` goes to AWS (`https://s3.<region>.amazonaws.com`; region from the credentials, else the bucket's); `https://host/bucket/key` to an S3-compatible service at that address (region from the credentials, else `us-east-1`; `allow_http` for an `http://` endpoint). Without obstore, or with zarr-python before 3.0.7 (no `zarr.storage.ObjectStore`), the error says which package to install.
+- the extra keyword `create_default_indexes=False` when `xr.open_datatree` takes it (xarray 2025.7.1 and later, found with `inspect.signature`: `_NO_DEFAULT_INDEXES`). Without it, xarray reads every 1-D coordinate to build indexes: AWS MUR SST took 31 s and 1,297 requests, 0.8 s and 6 without. Nothing in the viewer selects by label. The report lists it with the source "viewer (remote store)".
+- the location text of the report: `'<url>'  # remote store (fsspec HTTP)`, with `, credentials of <target>`, `, Planetary Computer token` or `obstore S3, credentials of <target>`. Never a secret.
+
+Both stores are wrapped by `_remote_store` in a `zarr.storage.WrapperStore` subclass, the one place every remote read goes through:
+
+- A 403 on any key reads as "absent" and is recorded in `forbidden`. S3-compatible stores without public listing answer 403, not 404, for a key that does not exist (zarr probes `zarr.json` before `.zmetadata`), and Copernicus Marine answers 403 for a chunk never written over land. A store is reported private only when no metadata document answered (`found` is empty).
+- Data bytes (every key that is not a metadata document of `METADATA_KEYS`) are counted; past the budget the read stops with `DownloadBudgetExceeded`.
+
+After opening, `check_remote_tree` refuses an empty tree: over HTTP the viewer sees only what the consolidated metadata lists, and xarray opens a store without it as an empty tree, without an error.
+
+The info pipeline then runs as for a local store, with two differences: `fileSize` is `None`, and the min / max of datetime variables are not computed (27 s for the time axis of MUR SST, and the viewer does not show them).
+
+### Download budget and cheaper plots
+
+- `estimate_bytes(var, isel)`: per dimension, the number of chunks the selection touches times the chunk length, times the item size of the stored dtype (`encoding["dtype"]`, not the decoded one: `scale_factor` turns `uint16` into `float64`, which overestimated EOPF 4 times in the first prototype). An upper bound: compression and chunks never written make the download smaller. `None` without a chunk grid.
+- In `create_plot`, after the dimension slices, `download_budget_refusal` raises a `PlotInputError` before any read when the estimate passes the budget. The message gives the size, the budget and the chunk shape, then the cheaper plots, or says that one chunk alone is above the budget (MUR SST, CMIP6), so no slice can help.
+- `_cheaper_plots` tries, in this order: one map of the last two free dimensions (the others at their first selected index); one series along each other free dimension, and along a dimension set to one index whose chunks are longer than one value (GFS: 105 forecast steps per chunk), the map at its centre; the largest window of whole chunks centred in the selection, close to a square (`_window`); the same variable in the sibling groups (`same_variable_elsewhere`: the resolutions of an EOPF product, the levels of a GeoZarr `multiscales` pyramid), largest first. Each is estimated again and listed only if it fits, in the syntax of the Dimension slices fields.
+- The read backstop of `_remote_store` covers what the estimate does not (coordinates read at open).
+- The webview computes the same estimate before the click, in TypeScript (`plotEstimate` in `src/panel/webview/plotSettings.ts`, see [webview](webview.md#what-a-plot-reads-remote-stores)). Change both together.
+
+### Planetary Computer
+
+Microsoft Planetary Computer keeps its data in Azure Blob Storage accounts that refuse anonymous reads (HTTP 409), and gives anyone a read token for one account and container. `planetary_computer_params(https_url)` asks for one only when the host ends in `.blob.core.windows.net` (`_azure_container`) and an anonymous `HEAD` answers 401, 403 or 409 (`_status`), so a public Azure store never reaches Microsoft. It requests `https://planetarycomputer.microsoft.com/api/sas/v1/token/<account>/<container>` and returns the token as query parameters, which become the `params` of that store's fsspec file system and of no other. A container the endpoint does not know (404) gets `{}`, and the open fails with the usual refusal. A store opened with saved credentials never asks.
+
+### Credentials
+
+`credentials_for(url)` reads the environment variable `SDV_REMOTE_CREDENTIALS` (`CREDENTIALS_ENV`), set by the extension from its secret storage: the JSON of one set, with `target`, `kind` (`token`, `basic` or `s3`), `secret`, and optional `user` and `region`. It returns `None`, with a warning that names the target and never the secret, when the JSON is malformed, the kind unknown, or the target differs from `credential_target(url)`: the extension already sends only the store's own set, and the backend checks again. `cli._run` puts the result in the `RemoteUrl`.
+
+- A token or a user and password becomes the `Authorization` header of the fsspec file system (`_authorization`). aiohttp drops it when the store redirects to another host (`test_a_token_is_not_sent_to_the_host_a_store_redirects_to`).
+- S3 keys sign the requests through `_s3_store`.
+- `Credentials.secret` is `field(repr=False)`. The report says whose credentials were used, never their value.
+
+### Errors
+
+`_open_remote` passes a failed open to `explain_remote_open_error`, which returns a `RemoteOpenError` (message and `suggestion`); `_file_info_error` keeps that suggestion instead of the generic one. The host named is the server that answered, the URL the one the user gave.
+
+| Failure                                                                                                                                                                                | Message and advice                                                                                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HTTP 401, 403 or 409 (`_http_status`: aiohttp's `status`, or obstore's `PermissionDeniedError` / `UnauthenticatedError` by class name), or no metadata document found and some refused | Without credentials: "_host_ refused anonymous access (HTTP _n_)", and how to save credentials for the target (the error page then shows **Add credentials**). With credentials: "_host_ refused the credentials saved for _target_", and how to replace or remove them. |
+| No group at the URL (`FileNotFoundError`, zarr's `NodeNotFoundError`)                                                                                                                  | "No Zarr store at _url_: no zarr.json, .zmetadata or .zgroup there."; check that the URL points to the root of the store or to a group.                                                                                                                                  |
+| Another HTTP status                                                                                                                                                                    | "_host_ answered HTTP _n_"; try again later.                                                                                                                                                                                                                             |
+| Connection error or timeout                                                                                                                                                            | "Cannot reach _host_"; check the network, and behind a proxy set `HTTPS_PROXY` in the environment VS Code starts from.                                                                                                                                                   |
+| Empty tree (`check_remote_tree`)                                                                                                                                                       | "The store at _url_ shows no variable and no group."; ask the provider to consolidate the metadata.                                                                                                                                                                      |
+
+A plot of a remote store reports its own failures as usual: the budget refusal as a `PlotInputError` message, the read backstop as `Error creating plot: DownloadBudgetExceeded: ...`.
+
 ## Compatibility rules
 
 The backend runs in the user's interpreter when the interpreter comes from the Python extension or from `overridePythonInterpreter`, not only in the extension's own Python 3.13 environment. So it must run on **Python 3.10 or newer with xarray 2024.10 or newer** (`xr.DataTree` appeared in xarray 2024.10).
 
-| Rule                                          | Where it is enforced                                                                                                                                                                                                                          |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Python ≥ 3.10                                 | `python/get_data_info.py` checks `sys.version_info` before importing the package; `check_package_availability.py` has `MIN_PYTHON = (3, 10)` and `from __future__ import annotations`, so even Python 3.8 can load it and report the version. |
-| No syntax or standard library newer than 3.10 | ruff `target-version = "py310"` in the root `pyproject.toml`: its pyupgrade rules never rewrite code into newer syntax. Code review does the rest.                                                                                            |
-| xarray ≥ 2024.10                              | `MIN_XARRAY_VERSION = (2024, 10)` in `_bootstrap.py`: an older xarray gets a JSON error with the upgrade command instead of an `AttributeError`.                                                                                              |
-| zarr ≥ 3                                      | `PACKAGE_MINIMUM_MAJOR_VERSIONS` in `environment/packages.py`.                                                                                                                                                                                |
-| `xarray>=2026.4.0`                            | Only in `ALL_REQUIREMENTS`, the extension's own environment. Never assumed by the code.                                                                                                                                                       |
+| Rule                                                         | Where it is enforced                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Python ≥ 3.10                                                | `python/get_data_info.py` checks `sys.version_info` before importing the package; `check_package_availability.py` has `MIN_PYTHON = (3, 10)` and `from __future__ import annotations`, so even Python 3.8 can load it and report the version.                                        |
+| No syntax or standard library newer than 3.10                | ruff `target-version = "py310"` in the root `pyproject.toml`: its pyupgrade rules never rewrite code into newer syntax. Code review does the rest.                                                                                                                                   |
+| xarray ≥ 2024.10                                             | `MIN_XARRAY_VERSION = (2024, 10)` in `_bootstrap.py`: an older xarray gets a JSON error with the upgrade command instead of an `AttributeError`.                                                                                                                                     |
+| zarr ≥ 3                                                     | `PACKAGE_MINIMUM_MAJOR_VERSIONS` in `environment/packages.py`.                                                                                                                                                                                                                       |
+| Zarr: Python ≥ 3.11, zarr-python 3, xarray ≥ 2025.3 (0.15.0) | `PACKAGE_MINIMUM_MAJOR_VERSIONS` and `ENGINE_MINIMUM_XARRAY` in `environment/packages.py`: below them the zarr engine is reported missing, with the requirement to install. zarr-python 3.0.8 and later need Python 3.11 (3.0.0 to 3.0.7 are yanked). Local and remote stores alike. |
+| Remote stores                                                | `fsspec` and `aiohttp` (`REMOTE_PACKAGES`), checked by `remote_format_info`; S3 keys also need `obstore` and zarr-python 3.0.7+ (`zarr.storage.ObjectStore`), checked in `_s3_store`.                                                                                                |
+| `xarray>=2026.4.0`                                           | Only in `ALL_REQUIREMENTS`, the extension's own environment. Never assumed by the code.                                                                                                                                                                                              |
 
-Features of newer xarray versions are gated where they are used: `col_wrap="auto"` needs xarray 2026.04 (`xarray_supports_col_wrap_auto`, a note otherwise), and `CFTimeIndex.to_datetimeindex(time_unit="ns")` falls back to the call without `time_unit` before xarray 2025.01.
+Features of newer xarray versions are gated where they are used: `col_wrap="auto"` needs xarray 2026.04 (`xarray_supports_col_wrap_auto`, a note otherwise), `CFTimeIndex.to_datetimeindex(time_unit="ns")` falls back to the call without `time_unit` before xarray 2025.01, and remote stores open without default indexes only from xarray 2025.7.1 (`_NO_DEFAULT_INDEXES`). The remote tests also pass on Python 3.11 with xarray 2025.3.1 and 2025.6.1 and zarr 3.0.8 (command in [testing](testing.md#remote-stores)).
 
 The development environment is newer: Python 3.13 (`.venv`) and the pinned `requirements-dev.txt` (xarray 2026.7.0). `python/pyproject.toml` declares `requires-python = ">=3.13"`; the extension never installs that package, the file serves the pytest configuration (`python/tests`, `pythonpath = ["."]`), and the 3.10 rule above is the one that counts.
 
@@ -233,6 +304,7 @@ The development environment is newer: Python 3.13 (`.venv`) and the pinned `requ
 - New result fields must be JSON-friendly (numbers, strings, lists, dicts) and also added to the TypeScript types in `src/types.ts`.
 - A new CLI flag needs the host side too (`DataProcessor.ts`), and a golden case. Step-by-step: [recipes](recipes.md).
 - Never widen `USER_BACKEND_KWARGS_ALLOWED` to a key that writes, reaches the network or takes credentials.
+- Keep secrets out of every output: credentials come only from `SDV_REMOTE_CREDENTIALS`, never from a CLI flag; never put one in a message, a log line, a `repr` or `OpenReport`.
 
 Checks to run (commands in [testing](testing.md)):
 
@@ -242,4 +314,4 @@ Checks to run (commands in [testing](testing.md)):
 pre-commit run --files python/sdv_backend/<changed files>
 ```
 
-`pytest` covers parsing, opening, decoding, layout, flags and errors (306 test functions in 31 files in 0.14.1). The golden snapshots compare the JSON of 84 CLI runs on the sample files with a recording made before the change (record first with `record`).
+`pytest` covers parsing, opening, decoding, layout, flags, remote stores and errors (444 tests collected from 32 files in 0.15.0, 33 of them in `python/tests/test_remote.py`). The golden snapshots compare the JSON of 84 CLI runs on the sample files with a recording made before the change (record first with `record`).

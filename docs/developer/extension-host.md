@@ -1,6 +1,6 @@
 # Extension host
 
-How the TypeScript code that runs in VS Code's extension host works: activation, commands, the viewer panels, the page skeleton, settings, logging, errors, processes, the outline and the onboarding. For contributors; the place of each module in the whole system is in [architecture](architecture.md), the webview side in [webview](webview.md), and the exhaustive reference for agents in [frontend internals](../agents/frontend-internals.md).
+How the TypeScript code that runs in VS Code's extension host works: activation, commands, the viewer panels, the page skeleton, settings, logging, errors, processes, the outline, the onboarding, the Remote Data view and the credentials of remote stores. For contributors; the place of each module in the whole system is in [architecture](architecture.md), the webview side in [webview](webview.md), and the exhaustive reference for agents in [frontend internals](../agents/frontend-internals.md).
 
 ## Activation
 
@@ -8,11 +8,11 @@ VS Code loads `out/src/extension.js` when a supported language is opened (activa
 
 1. Stores `package.json` (`setPackageJson`) and the extension URI (`DataViewerPanel.setExtensionUri`), creates the Output channel (`Logger.initialize`) and registers the global error handler of `ErrorBoundary` (an error notification).
 2. Prepares the webview options shared by every panel: `enableScripts: true` and `localResourceRoots` limited to `media/`, `out/` and `src/panel/webview/`; `enableFindWidget: true` and `retainContextWhenHidden: true` for the panel.
-3. Creates the status bar item, then the managers: `ExtensionVirtualEnvironmentManager` (in `context.globalStorageUri`), `PythonManager`, `ExtensionVirtualEnvironmentManagerUI`, `DataProcessor`. The `DataProcessor` is handed to `DataViewerPanel.setDataProcessor`; the `PythonManager` is kept for `deactivate`.
+3. Creates the status bar item, then the managers: `ExtensionVirtualEnvironmentManager` (in `context.globalStorageUri`), `PythonManager`, `ExtensionVirtualEnvironmentManagerUI`, a `CredentialStore` over `context.secrets`, and `DataProcessor` (with the `PythonManager` and the `CredentialStore`). The `DataProcessor` is handed to `DataViewerPanel.setDataProcessor`; the `PythonManager` is kept for `deactivate`.
 4. Starts `refreshPython` without waiting for it: `PythonManager.forceInitialize()`, then the status bar update, then `DataViewerPanel.refreshPanelsWithErrors()`. If the extension's own environment is enabled but not used, `reportOwnEnvironmentNotUsed` tells the user why.
 5. Registers one `ScientificDataEditorProvider` for every `viewType` of `contributes.customEditors` (8), with `supportsMultipleEditorsPerDocument: true` so Split Editor works.
 6. Creates the outline view `scientificDataViewer.outline` when `outlineEnabled` is on (read at activation only).
-7. Registers the 19 commands and the listeners described below.
+7. Registers the 19 commands of `extension.ts`, then the Remote Data view with its 7 commands (`registerRemoteDataView`) and the 2 credential commands (`registerCredentialCommands`): 28 commands, 27 of them contributed in `package.json`. Then the listeners described below.
 
 `deactivate` aborts every running Python process (`PythonManager.abortAllProcesses`), clears the panel registry, disposes `ErrorBoundary` and closes the Output channel.
 
@@ -20,7 +20,7 @@ Why the panels wait for Python: `PythonManager.waitForInitialization()` returns 
 
 ## Commands
 
-Every handler is a small function in `extension.ts` (`commandHandler...`). Titles, menus and keybindings are listed for users in [commands](../user/commands.md).
+Every handler of `extension.ts` is a small function (`commandHandler...`); the remote commands are registered by their own modules (see [Remote Data view](#remote-data-view) and [Credentials of remote stores](#credentials-of-remote-stores)). Titles, menus and keybindings are listed for users in [commands](../user/commands.md).
 
 | Command id                                           | Handler                                       | What it does                                                                                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +43,15 @@ Every handler is a small function in `extension.ts` (`commandHandler...`). Title
 | `scientificDataViewer.setUpExtensionOwnEnvironment`  | inline                                        | `ExtensionVirtualEnvironmentManagerUI.setUp()`: create the uv environment if there is none, then turn the setting on.                                         |
 | `scientificDataViewer.selectPythonInterpreter`       | inline                                        | `selectPythonInterpreter()`.                                                                                                                                  |
 | `scientificDataViewer.openWalkthrough`               | inline                                        | `openWalkthrough(context.extension.id)`.                                                                                                                      |
+| `scientificDataViewer.openRemoteDataset`             | `registerRemoteDataView`                      | `promptRemoteDatasetUri`, then adds the URL to Recent and opens it in a panel.                                                                                |
+| `scientificDataViewer.remote.openAsset`              | `registerRemoteDataView`                      | Internal (hidden from the Command Palette): a click on a Zarr asset or a Recent entry; opens `RemoteDataProvider.assetUri` (or the URL given).                |
+| `scientificDataViewer.remote.search`                 | `registerRemoteDataView`                      | Magnifier of a STAC API collection: period, area, order, then `RemoteDataProvider.search`. Hidden from the Command Palette.                                   |
+| `scientificDataViewer.remote.loadMore`               | `registerRemoteDataView`                      | Internal: the **Load more…** node, next page of items or collections.                                                                                         |
+| `scientificDataViewer.remote.copyUrl`                | `registerRemoteDataView`                      | Context menu of a node with a URL: copies it. Hidden from the Command Palette.                                                                                |
+| `scientificDataViewer.remote.addCatalog`             | `registerRemoteDataView`                      | Asks a URL and a name, appends them to `remote.catalogs` in the user settings (`addRemoteCatalog`).                                                           |
+| `scientificDataViewer.remote.refresh`                | `registerRemoteDataView`                      | `RemoteDataProvider.refresh`: forgets every loaded node.                                                                                                      |
+| `scientificDataViewer.remote.addCredentials`         | `registerCredentialCommands`                  | `promptAddCredentials(store, location?)`. Also run from the webview's Add credentials button (see [`UIController`](#uicontroller-the-logic-of-one-panel)).    |
+| `scientificDataViewer.remote.removeCredentials`      | `registerCredentialCommands`                  | `promptRemoveCredentials`: quick pick of the saved targets.                                                                                                   |
 
 ## Listeners
 
@@ -52,16 +61,18 @@ Every handler is a small function in `extension.ts` (`commandHandler...`). Title
 | `workspace.onDidChangeConfiguration`, `python.condaPath`, `python.venvPath`, `python.terminal.activateEnvironment`, `python.terminal.activateEnvInCurrentTerminal` | `refreshPython`.                                                                                                                                                                                                                                                                                          |
 | `workspace.onDidChangeWorkspaceFolders`                                                                                                                            | `refreshPython`.                                                                                                                                                                                                                                                                                          |
 | Python extension: active environment changed, extension installed, enabled or removed                                                                              | `followPythonExtensionInterpreter` (in `officialPythonExtensionApiUtils.ts`) calls `refreshPython`.                                                                                                                                                                                                       |
+| `workspace.onDidChangeConfiguration`, `scientificDataViewer.remote.catalogs`                                                                                       | `RemoteDataProvider.refresh` (registered by `registerRemoteDataView`).                                                                                                                                                                                                                                    |
 | `workspace.onDidOpenTextDocument` with a supported extension, in dev mode                                                                                          | Opens the logs and the developer tools.                                                                                                                                                                                                                                                                   |
 
 `refreshPython` ends with `DataViewerPanel.refreshPanelsWithErrors()`: a tab whose load failed (for example because no interpreter had xarray) loads again as soon as the environment changes.
 
 ## Opening a file
 
-There are two entry points, and they meet in `DataViewerPanel.createFromWebviewPanel`:
+There are three entry points, and they meet in `DataViewerPanel.createFromWebviewPanel`:
 
 - **Custom editor.** Double-click in the Explorer, Open With, or `vscode.openWith`. `ScientificDataEditorProvider` is a `CustomReadonlyEditorProvider`: `openCustomDocument` returns a bare `{ uri, dispose }` (the extension never reads the file), and `resolveCustomEditor` waits for Python, then wraps the webview panel VS Code created. VS Code decides whether the tab already exists.
 - **Commands.** `waitThenCreateOrRevealPanel` waits for Python, then calls `DataViewerPanel.createOrReveal`. When `allowMultipleTabsForSameFile` is off (default), an open panel whose URI string is the same is revealed instead. The whole URI is compared, query included, so a file opened with Open as Kerchunk gets its own tab next to the plain view. Otherwise a new panel of view type `scientificDataViewer.defaultWebviewPanel` is created, titled with the file name, with the extension icon.
+- **Remote stores.** Open Remote Dataset (Zarr URL)... and the Zarr assets of the Remote Data view call the same `createOrReveal` with a URI whose scheme is `https`, `http`, `s3`, `gs` or `gcs` (`isRemoteUri` in `src/common/remote.ts`). The fragment of such a URI names a group to reveal; panels are compared without it, so an open store is revealed and scrolled to the group (`revealGroup`), and a new panel scrolls there after its first successful load (`_pendingGroup`). A remote tab, like every command-opened tab, is not restored after a window reload.
 
 ## `DataViewerPanel`: one tab
 
@@ -82,15 +93,15 @@ Disposal (`disposePanel`) sets `_isDisposed` first: `_webviewPanel.dispose()` fi
 
 `src/panel/UIController.ts` holds what a tab knows: the file URI (with its query), the last `DataInfoResult`, the load time, `rawMode`, and the ids of its running backend operations.
 
-**Loading.** `loadFile` numbers each load (`loadSequence`). `fetchDataInfo` waits for Python, refuses a missing interpreter, checks the size limit with `workspace.fs.stat` (files only: a Zarr directory reports the size of its entry, not of its data), and runs `DataProcessor.getDataInfo` under the operation id `info-<panel>-<n>`. A backend error becomes a `BackendLoadError`, which keeps the backend's `suggestion` and `error_type`. When the result arrives, a load that is no longer the latest one, or a panel that was closed meanwhile, changes nothing. Otherwise the host emits `dataLoaded` with three parts: `data` (file path, data info, load time), `python` (interpreter path) and `extension` (`getExtensionConfigForWebview()`). A failed load goes to `ErrorBoundary.handleError`, whose handler for this panel emits the `error` event.
+**Loading.** `loadFile` numbers each load (`loadSequence`). `fetchDataInfo` waits for Python, refuses a missing interpreter, checks the size limit with `workspace.fs.stat` (`checkFileSize`; files only: a Zarr directory reports the size of its entry, not of its data; skipped for a remote store, whose plots have a download budget instead), and runs `DataProcessor.getDataInfo` under the operation id `info-<panel>-<n>`. A backend error becomes a `BackendLoadError`, which keeps the backend's `suggestion` and `error_type`. When the result arrives, a load that is no longer the latest one, or a panel that was closed meanwhile, changes nothing. Otherwise the host emits `dataLoaded` with three parts: `data` (file path, or the URL of a remote store from `datasetLocation`; data info, load time), `python` (interpreter path) and `extension` (`getExtensionConfigForWebview()`, plus `remoteMaxDownloadMB` for a remote store only: the webview shows the size of each plot when it is set). A failed load goes to `ErrorBoundary.handleError`, whose handler for this panel emits the `error` event.
 
 **Requests.** `setupMessageHandlers` registers one handler per request of the protocol; payloads and results are in [protocols](../agents/protocols.md). Points worth knowing:
 
 - `createPlot` adds the request's `operationId` to the panel's running operations, so closing the tab aborts it, and sets the context key `scientificDataViewer.plotCreated` that ticks the walkthrough step.
-- `savePlot` writes below the data file's folder and `openPlot` below the temp folder; both pass the webview's relative file name through `resolveWebviewFileName`. `savePlotAs` proposes `sdv-plots/<file name>/<group>/<variable>_<timestamp>.png` next to the data file.
+- `savePlot` writes below the data file's folder and `openPlot` below the temp folder; both pass the webview's relative file name through `resolveWebviewFileName`. `savePlotAs` proposes `sdv-plots/<file name>/<group>/<variable>_<timestamp>.png` next to the data file. A remote store has no folder: `requireCurrentFile` returns `remoteSaveBase(uri)`, the store's name in the first workspace folder, else in the home folder, so its plots and exports go there.
 - After a save or an export, `showFileActionDialog` offers Open File, Open in Browser and Reveal in Explorer. It is not awaited: the notification can stay open longer than the webview's request timeout (Issue #101).
 - `setRawMode` ("Reopen raw" / "Reopen decoded") sets `rawMode` and reloads. The mode belongs to this tab only, is kept through Refresh, is never saved, and applies to loads and plots alike (`openFileOptions`).
-- `executeCommand` runs only the commands of `WEBVIEW_ALLOWED_COMMANDS`.
+- `executeCommand` runs only the commands of `WEBVIEW_ALLOWED_COMMANDS`. For `scientificDataViewer.remote.addCredentials`, `handleExecuteCommand` drops the webview's arguments, passes the panel's own store (`datasetLocation`) to the prompt, and calls `refresh` when credentials were saved.
 - `convertBandsToVariables` is sent only for `.tif`, `.tiff` and `.geotiff` files.
 
 `dispose` marks the controller disposed, aborts every running operation of the panel, unregisters its `ErrorBoundary` handler and disposes its `MessageBus`.
@@ -127,14 +138,16 @@ Export Webview Content (toolbar button or command) produces a standalone HTML fi
 
 Every `scientificDataViewer.*` setting is read through a getter of `config.ts` at the moment it is needed; no value is cached, so a change applies at the next load or plot. The file also holds the command ids (`CMD_*`), the outline view id and the panel view type. Getters validate what users can type:
 
-| Getter                                                   | Validation                                                                                                                                                                                 |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `getMaxSize`                                             | 0, negative or not a number means the default, 1000000000000 MB (no limit).                                                                                                                |
-| `getPlotTimeoutMs`                                       | Below 1000 or not a number: 20000; capped at 600000. The webview applies the same rule (`clampPlotTimeout`).                                                                               |
-| `getNetcdfEngineOrder`                                   | Keeps `netcdf4`, `h5netcdf`, `scipy` only, without duplicates, then appends the missing ones.                                                                                              |
-| `getFacetgridFigsize`                                    | Exactly two finite numbers, each at least 0.1, else `null`.                                                                                                                                |
-| `getDecodingSettings`                                    | An unknown choice falls back to `default`.                                                                                                                                                 |
-| `getOverridePythonInterpreter`, `getEngineBackendKwargs` | Machine-scoped: read from the user settings only (`inspect(...).globalValue`). `engineBackendKwargs` keeps only non-empty objects per engine; the allowed keys are decided by the backend. |
+| Getter                                                   | Validation                                                                                                                                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getMaxSize`                                             | 0, negative or not a number means the default, 1000000000000 MB (no limit).                                                                                                                  |
+| `getPlotTimeoutMs`                                       | Below 1000 or not a number: 20000; capped at 600000. The webview applies the same rule (`clampPlotTimeout`).                                                                                 |
+| `getNetcdfEngineOrder`                                   | Keeps `netcdf4`, `h5netcdf`, `scipy` only, without duplicates, then appends the missing ones.                                                                                                |
+| `getFacetgridFigsize`                                    | Exactly two finite numbers, each at least 0.1, else `null`.                                                                                                                                  |
+| `getDecodingSettings`                                    | An unknown choice falls back to `default`.                                                                                                                                                   |
+| `getOverridePythonInterpreter`, `getEngineBackendKwargs` | Machine-scoped: read from the user settings only (`inspect(...).globalValue`). `engineBackendKwargs` keeps only non-empty objects per engine; the allowed keys are decided by the backend.   |
+| `getRemoteCatalogs`                                      | Machine-scoped: the user value (`globalValue`), else the default list. Keeps entries with a string `name` and an `http://` or `https://` `url`. `addRemoteCatalog` writes the user settings. |
+| `getRemoteMaxDownloadMB`                                 | Not a finite number above 0: 64.                                                                                                                                                             |
 
 `getExtensionConfigForWebview` builds the plain object sent in each `dataLoaded` (display flags, plot timeout, decoding choices...). `updateUseExtensionOwnEnvironment` and `updateDevMode` write to the user settings, which works without an open folder. Adding a setting: [recipes](recipes.md).
 
@@ -148,7 +161,7 @@ Every `scientificDataViewer.*` setting is read through a getter of `config.ts` a
 
 `runProcess(command, args, options)` in `src/common/runProcess.ts` is the only place that spawns. It never uses a shell, ignores stdin, decodes stdout and stderr as UTF-8 streams (a character split between two chunks stays whole), and resolves with `{ code, signal, stdout, stderr, timedOut, aborted }` whatever the exit code. It rejects only when the program cannot start (`ENOENT`). `timeoutMs` and `signal` stop the process with SIGTERM, then SIGKILL after 1 second. `formatCommandForDisplay` quotes a command for the logs only.
 
-The Python side of it (`PythonManager.executePythonFile`, `parseScriptResult`, the environment passed to scripts, interpreter selection) is explained in [Python environments](python-environments.md); the CLI flags built by `DataProcessor` are listed in [protocols](../agents/protocols.md).
+The Python side of it (`PythonManager.executePythonFile`, `parseScriptResult`, the environment passed to scripts and its `extraEnv`, interpreter selection) is explained in [Python environments](python-environments.md); the CLI flags built by `DataProcessor` are listed in [protocols](../agents/protocols.md).
 
 ## Healthcheck and status bar
 
@@ -171,6 +184,32 @@ The Explorer view "Scientific Data Structure" (`scientificDataViewer.outline`) s
 - `src/onboarding/walkthrough.ts`: `selectPythonInterpreter` is the "Use My Own Interpreter" button. The interpreter priority is override, then own environment, then the Python extension, so it opens the override setting when one is set, turns `useExtensionOwnEnvironment` off when it is on (the environment stays on disk), then opens Python: Select Interpreter, or the override setting when the Python extension is missing or fails. `openWalkthrough` opens `<extension id>#gettingStarted`.
 - Two context keys tick walkthrough steps: `scientificDataViewer.pythonReady`, set by `PythonManager` after each initialisation, and `scientificDataViewer.plotCreated`, set by `UIController` after the first plot.
 
+## Remote Data view
+
+The **Remote Data (Zarr)** view (`scientificDataViewer.remoteData`, in the Explorer, collapsed by default) browses STAC catalogs down to their Zarr stores. It runs in the extension host, without Python, so it works before an interpreter is ready. Nothing is requested until a catalog is unfolded.
+
+- **Tree** (`RemoteDataProvider` in `src/remote/RemoteDataView.ts`): a Recent node first when it has entries, then one node per catalog of `getRemoteCatalogs()`. A STAC API (`isStacApi`: `conformsTo` names item search, or the landing page has a `data` link) lists its collections, then 20 items per page (`limit=20`) with a **Load more…** node that follows the `next` link, GET or POST. A static catalog lists its `child` and `item` links. An item lists its Zarr assets first (`zarrAssets`: any media type containing `zarr`), with their kind (store, group, array), then the other assets in grey, which do not open. The children of a node stay in memory until **Refresh** or a change of `remote.catalogs`. A failed request becomes a "Could not load: ..." node and a warning in the log.
+- **Opening an asset.** EOPF lists nodes inside a product, but only the product root has consolidated metadata. `zarrAssets` takes as root the Zarr asset whose URL starts the others', tells a group from an array by `zarr:node_type`, else by the `dataset` role, and keeps the group to reveal (an array reveals the group that holds it). `assetUri` returns the root's URL with that group as fragment. It refuses a scheme the viewer cannot open (the `abfs://` assets of Planetary Computer, through `remoteUrlError`) and a private host linked from a public catalog.
+- **Search** (magnifier of an API collection, `scientificDataViewer.remote.search`): a period (`SEARCH_PERIODS`: last 7, 30 or 365 days, any date), an area `west,south,east,north` checked while typing (`bboxError`) and an order (most recent or least cloudy first). `searchBody` builds the body posted to the API's `search` link; the results node is put first under the collection.
+- **Tooltips**: the date and cloud cover of an item in its row (`itemDescription`), its platform, instruments and product type in its tooltip; collections, items and Zarr assets also show the STAC datacube extension (`datacubeLines`: dimensions with extent, step and unit, then up to 10 variables), appended as plain text (`appendText`).
+- **Recent**: the last 10 stores opened, from the view or by URL, without fragment, in `globalState` under the key `scientificDataViewer.remote.recent` (`addRecent`). Only the Recent node is redrawn, so what is expanded below the catalogs stays.
+- **HTTP** (`fetchJson` in `src/remote/stac.ts`): Node's `http` / `https` modules, which VS Code's proxy support covers, not `fetch`; header `User-Agent: scientific-data-viewer`; 30 s per request, 20 MB per document, 5 redirects. A redirect from a public host to a private one is refused (`redirectRefusal`), and `RemoteDataProvider.get` refuses a private host linked from a catalog that is not itself on one (`isPrivateHost`). Tests pass their own `FetchJson`.
+
+The catalog list is the setting `scientificDataViewer.remote.catalogs` (default: the ESA EOPF Sentinel Zarr Samples STAC API and the Copernicus Marine static catalog). It is machine-scoped, and `getRemoteCatalogs` reads the user value only: a cloned repository cannot choose the URLs VS Code requests. **Add STAC Catalog...** appends to it in the user settings. The design and its choices: [§ 10.3 of REMOTE_ZARR.md](../design/REMOTE_ZARR.md#103-p2-as-implemented-0150).
+
+## Credentials of remote stores
+
+`src/remote/credentials.ts` keeps the credentials of stores behind a login ([§ 10.5 of REMOTE_ZARR.md](../design/REMOTE_ZARR.md#105-credentials-p4-0150)).
+
+- **Target.** Credentials belong to one bucket (`s3://bucket`, `gs://bucket`) or one server (`https://host[:port]`), lowercased, without user info or path: `credentialTarget(url)`, the same rule as `credential_target` in `remote.py`. `gcs://` counts as `gs://`. One set per target; saving again replaces it.
+- **Kinds** (`CredentialKind`): `token` (sent as `Authorization: Bearer`), `basic` (user and password, HTTP Basic), `s3` (access key id, secret access key, optional region). An `s3://` target takes S3 keys only, a `gs://` target a token only; an `https://` target any of the three (S3 keys then mean an S3-compatible service at that address).
+- **Storage.** `CredentialStore` keeps one JSON map by target in VS Code's `SecretStorage` (the OS keychain) under the key `scientificDataViewer.remoteCredentials`. Unreadable content reads as no credentials.
+- **Prompts.** `promptAddCredentials(store, location?)` asks the target (prefilled from `location`), the kind when several apply, then the fields, secrets in password boxes. It logs the target and the kind, never a value. `promptRemoveCredentials` lists the saved targets.
+- **A run.** `DataProcessor.environmentFor(uri)` calls `CredentialStore.environmentFor(datasetLocation(uri))` for a remote store: `{ SDV_REMOTE_CREDENTIALS: <JSON of that target's set> }`, or nothing. `PythonManager.executePythonFile` adds it to the run's environment (`extraEnv`), never to the arguments, which the log shows. A local file or a store of another target gets nothing.
+- **From the error page.** The webview's **Add credentials** button runs the same command through `executeCommand`; `UIController` passes the panel's store and reloads the panel after a save.
+
+Not built: credentials for catalog requests (the view calls catalogs anonymously), tokens that refresh, profiles of other tools (`~/.aws/credentials`, `.netrc`).
+
 ## Tests
 
 The mocha tests in `test/suite/` run inside VS Code (`npm test`); how to run them is in [testing](testing.md).
@@ -189,3 +228,5 @@ The mocha tests in `test/suite/` run inside VS Code (`npm test`); how to run the
 | `DataProcessor`                                                                   | `test/suite/dataProcessor.test.ts`, `test/suite/python/displayFeatureFlags.test.ts`                  |
 | `HeaderExtractor`, `OutlineProvider`                                              | `test/suite/outline/*.test.ts`                                                                       |
 | Onboarding                                                                        | `test/suite/onboarding/*.test.ts`                                                                    |
+| `src/common/remote.ts`                                                            | `test/suite/common/remote.test.ts`                                                                   |
+| `stac.ts`, `RemoteDataView.ts` (with a fake `FetchJson`), `credentials.ts`        | `test/suite/remote/*.test.ts`, recorded STAC documents in `test/suite/remote/fixtures.ts`            |

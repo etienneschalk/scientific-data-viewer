@@ -94,14 +94,15 @@ Slices count from 0 and exclude the stop, as in Python: `0:6` is `isel(time=slic
 
 ## What you have now
 
-- An extension-managed Python 3.13 environment with xarray, matplotlib and the engines for every supported format except Kerchunk.
+- An extension-managed Python 3.13 environment with xarray, matplotlib, the engines for every supported format except Kerchunk, and the packages that read remote Zarr stores (`fsspec`, `aiohttp`, `obstore`).
 - A copy of the sample file in the extension's storage. Open it again at any time with **Scientific Data Viewer: Open Sample File**.
 
-To open your own files, click a supported file in the Explorer: it opens in the viewer as the sample did.
+To open your own files, click a supported file in the Explorer: it opens in the viewer as the sample did. To look at public data without downloading it, unfold **Remote Data (Zarr)** at the bottom of the Explorer side bar, or run **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...**.
 
 ## Next steps
 
 - [Opening files](opening-files.md): every way to open a file, folders and Zarr stores, raw and decoded values.
+- [Remote data](remote-data.md): Zarr stores from STAC catalogs or by URL, the download budget, stores behind a login.
 - [Exploring data](exploring-data.md): the viewer page section by section.
 - [Plotting](plotting.md): every plot control, settings levels, flags, log scale.
 - [Supported formats](formats.md): extensions, engines and packages per format.

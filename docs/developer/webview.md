@@ -1,6 +1,6 @@
 # Webview
 
-How the viewer page works: the bundle, the entry point, the message bus, the rendering of the data, the plot settings (levels, editor, summaries), plotting, the stylesheet and the HTML export. For contributors; the host side is in [extension host](extension-host.md), the place of the webview in the system in [architecture](architecture.md), and the exhaustive reference for agents in [frontend internals](../agents/frontend-internals.md).
+How the viewer page works: the bundle, the entry point, the message bus, the rendering of the data, the plot settings (levels, editor, summaries), the size of a remote plot, plotting, the stylesheet and the HTML export. For contributors; the host side is in [extension host](extension-host.md), the place of the webview in the system in [architecture](architecture.md), and the exhaustive reference for agents in [frontend internals](../agents/frontend-internals.md).
 
 ## Build
 
@@ -13,7 +13,7 @@ npm run watch     # esbuild in watch mode, plus tsc -watch for the host
 
 The folder has its own `tsconfig.json`: DOM types, `strict`, `noEmit`, `types: []` (no Node, no `vscode`). The root `tsconfig.json` excludes `src/panel/webview`. The stylesheet is not bundled: the page loads `src/panel/webview/styles.css` as is (`WEBVIEW_STYLESHEET` in `src/panel/WebviewAssets.ts`).
 
-The bundle imports only its own modules and `src/shared/` (`icons.ts`, `ids.ts`, `time.ts`, `plotLayout.ts`, `flags.ts`), which import nothing. It never imports `vscode` or a host module, so the message protocol is the only contract with the host. A side effect: a few values are written on both sides and must change together, for example the three command ids of `errors.ts` (the host allows them in `WEBVIEW_ALLOWED_COMMANDS`) and the plot timeout bounds (`clampPlotTimeout` in `util.ts`, `getPlotTimeoutMs` in `config.ts`).
+The bundle imports only its own modules and `src/shared/` (`icons.ts`, `ids.ts`, `time.ts`, `plotLayout.ts`, `flags.ts`), which import nothing. It never imports `vscode` or a host module, so the message protocol is the only contract with the host. A side effect: a few values are written on both sides and must change together, for example the four command ids of `errors.ts` (the host allows them in `WEBVIEW_ALLOWED_COMMANDS`), the plot timeout bounds (`clampPlotTimeout` in `util.ts`, `getPlotTimeoutMs` in `config.ts`), and the estimate of a remote plot (`plotEstimate` in `plotSettings.ts` and `estimate_bytes` in `python/sdv_backend/remote.py`, `sizeText` in `plotEditor.ts` and `_size_text` in the same file).
 
 ## Start-up: `main.ts`
 
@@ -23,12 +23,12 @@ Importing `bus.ts` creates the single `messageBus`. While the page is in VS Code
 2. Installs one delegated listener per event type on `document`: `click`, `change`, `input`, `keydown`.
 3. In a browser, switches to [degraded mode](#degraded-mode-exported-pages); in VS Code, subscribes to every change of the plot settings to refresh the summaries and the "Settings changed" notes (`onPlotSettingsChange`).
 
-| Host event                   | Webview function                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `dataLoaded`                 | `displayAll` (`render/dataInfo.ts`)                                                                           |
-| `error`                      | `displayGlobalError` (`errors.ts`)                                                                            |
-| `scrollToHeaderCommandEvent` | `doScrollToHeader`: opens every enclosing `<details>`, scrolls 80 px above the element, highlights it for 3 s |
-| `exportWebviewCommandEvent`  | `handleExportWebview` (`export.ts`)                                                                           |
+| Host event                   | Webview function                                                                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `dataLoaded`                 | `displayAll` (`render/dataInfo.ts`)                                                                                                      |
+| `error`                      | `displayGlobalError` (`errors.ts`)                                                                                                       |
+| `scrollToHeaderCommandEvent` | `doScrollToHeader`: opens every enclosing `<details>` and, for a group, its card; scrolls 80 px above the element, highlights it for 3 s |
+| `exportWebviewCommandEvent`  | `handleExportWebview` (`export.ts`)                                                                                                      |
 
 ### One listener, no inline handlers
 
@@ -38,7 +38,7 @@ The CSP forbids inline event handlers, so no element has an `onclick`. `handleDo
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------- |
 | `create-plot`, `cancel-plot`, `reset-plot`, `save-plot`, `save-plot-as`, `open-plot`         | inside a `.variable-plot-controls`                    | `PLOT_ACTIONS` in `main.ts` → `plotActions.ts`     |
 | `open-settings`, `edit-setting`, `editor-tab`, `editor-reset`, `editor-close`, `editor-plot` | Settings buttons, summary chips, layout items, editor | `SETTINGS_ACTIONS` → `plotEditor.ts`               |
-| `show-logs`, `show-settings`, `install-packages`                                             | error panel and plot errors                           | `errors.ts` (commands run on the host)             |
+| `show-logs`, `show-settings`, `install-packages`, `add-credentials`                          | error panel and plot errors                           | `errors.ts` (commands run on the host)             |
 | `set-raw-mode`                                                                               | File Information                                      | Reopen raw / Reopen decoded (`setRawMode` request) |
 | `plot-group`                                                                                 | group Plot section                                    | `handlePlotGroup`                                  |
 
@@ -60,7 +60,7 @@ The export (`captureWebviewContent` in `export.ts`) clones the page as shown, re
 
 The host writes the skeleton (`HTMLGenerator`); the webview fills it from each `dataLoaded` payload. `displayAll(state)`:
 
-1. `displayDataInfo`: shows the error panel instead when the data has an `error`. Otherwise stores the plot timeout and the file path in `globalState`, records on the Expand All button whether it opens Xarray Encoding sections, hides the error panel, closes the settings editor, rebuilds the plot model (`setPlotModel`), fills the file path and File Information (size, format, engines, Decoding line with Reopen raw / Reopen decoded), and renders one card per group in the order of `dimensions_flattened`. The first group card is open.
+1. `displayDataInfo`: shows the error panel instead when the data has an `error`. Otherwise stores the plot timeout and the file path in `globalState`, records on the Expand All button whether it opens Xarray Encoding sections, hides the error panel, closes the settings editor, rebuilds the plot model (`setPlotModel`), fills the file path and File Information (size, format, engines, Decoding line with Reopen raw / Reopen decoded; a remote store shows its URL, the format "Zarr (remote)" and no size), and renders one card per group in the order of `dimensions_flattened`. The first group card is open.
 2. Fills the four xarray representation sections, the Troubleshooting blocks (How this file was opened, Python Interpreter Path, Extension Configuration, Show xarray version information) and the "Loaded:" time.
 
 The whole group container is rewritten at each load; there is no diffing. The plot settings are not part of the page: they live in `plotSettings.ts` and survive the rewrite (see [Plot settings](#plot-settings)).
@@ -89,7 +89,7 @@ Values are kept as the text of their control (`RawParams`, `''` = not set), so t
 
 ### Levels and which one wins: `plotSettings.ts`
 
-- **Model.** `setPlotModel(dataInfo)`, at each load, records the groups, the data variables, their dimensions and sizes. A group's dimensions include those of its subgroups (largest size).
+- **Model.** `setPlotModel(dataInfo)`, at each load, records the groups, the data variables, their dimensions and sizes, and for each variable its chunk grid and stored item size from its xarray encoding (`encoding.chunks`, `encoding.dtype`). A group's dimensions include those of its subgroups (largest size).
 - **Levels.** A level is a `ScopeKey`: `v:<variable path>` or `g:<group path>`. `scopeChain(key)` lists the levels that apply to a key: the variable, its group, then each parent group up to `/`.
 - **Store.** A `Map` from level to `LevelSettings` (`params`: control texts; `slices`: the three box texts per dimension). Empty values are not stored; a level with nothing set is deleted. Every change calls the listeners (`onPlotSettingsChange`).
 - **Resolution.** For each parameter and for each dimension slice separately, the first level of the chain that sets it wins. Example: `cmap=magma` on the whole file and `cmap=viridis` on group `/ocean` give viridis to every variable of `/ocean` and its subgroups, magma to the others.
@@ -111,6 +111,15 @@ Each Plot section (variable or group) is a host: an element with `data-settings-
 
 `dimensionSlices.ts` renders, per dimension, three boxes (start : stop : step) and a two-handle slider kept in sync both ways. The value sent is nothing when the boxes are empty, an integer index when only start is set, else the string `start:stop[:step]` (Python slice rules, stop excluded, negative values count from the end). Typing or pasting `0:24:2` in one box spreads it over the three; `5:` puts the dimension size in the stop box, since an empty stop means an index. A negative step disables the slider, and a stop at or before start is outlined in red. The slider is hidden for dimensions of size 1.
 
+### What a plot reads (remote stores)
+
+For a remote store, a note after each variable's Create Plot button gives the size of the chunks the plot would read, before anything is read: `Reads at most 6.7 MB`, or `Reads about 302.0 MB, above the 64.0 MB budget` in the warning color when the backend's download budget would refuse it. The webview computes it alone: no request, no Python process.
+
+- `plotEstimate(variablePath)` in `plotSettings.ts` multiplies, per dimension, the number of chunks the resolved slice touches (`chunksTouched`) by the chunk length, then by the stored item size. It is the rule of `estimate_bytes` in `python/sdv_backend/remote.py`, rewritten with Python's slice rules: negative indices count from the end, steps, out-of-range bounds clamped. If the two disagree, the note says a plot fits and the backend refuses it, or the reverse.
+- `refreshPlotEstimates` in `plotEditor.ts` writes the `.plot-estimate` span of every Plot section (`.plot-estimate--over` above the budget). It runs after each load and at every change of the plot settings, so it follows the Dimension slices fields as they are typed.
+- The budget comes from `remoteMaxDownloadMB`, which the host adds to the extension config of `dataLoaded` for remote stores only (`globalState.remoteMaxDownloadMB`). A new value of the setting reaches the note at the next load; the plot itself uses the new value at once.
+- Hidden for local files, for a variable without a chunk grid, when `showXarrayEncodingAttributes` is off (no encoding is sent) and while a slice is invalid. Sizes are in powers of 1000, like the backend's messages.
+
 ## Plotting: `plotActions.ts`
 
 `createVariablePlot(controls)`:
@@ -124,7 +133,7 @@ Cancel (`cancelVariablePlot`) shows the plot as cancelled at once and sends `abo
 
 ## Errors in the page: `errors.ts`
 
-`displayGlobalError(message, details, errorType)` fills the `#error` panel (all text escaped), hides `#loading`, `#content` and the toolbar (`#header-controls`), and adds the troubleshooting list: the Getting Started wiki page, Extension Settings (`data-action="show-settings"`), one install link per format (`data-action="install-packages"`, `data-packages`), the Output panel (`show-logs`) and the issue tracker. `hideGlobalError` clears it and shows the toolbar again at the next successful load. Plot errors stay under their variable.
+`displayGlobalError(message, details, errorType)` fills the `#error` panel (all text escaped), hides `#loading`, `#content` and the toolbar (`#header-controls`), and adds the troubleshooting list: the Getting Started wiki page, Extension Settings (`data-action="show-settings"`), one install link per format (`data-action="install-packages"`, `data-packages`; remote Zarr: `fsspec` and `aiohttp`, and `obstore` for S3 keys), Add credentials for a store behind a login (`data-action="add-credentials"`), the Output panel (`show-logs`) and the issue tracker. When the error type is `RemoteOpenError` and the suggestion names Add credentials (a store that refused anonymous access, or the saved credentials), an **Add credentials** button also appears under the message. It runs `scientificDataViewer.remote.addCredentials` without arguments (`executeAddCredentialsCommand`); the host asks for the credentials of the panel's store and reloads the panel once they are saved. `hideGlobalError` clears it and shows the toolbar again at the next successful load. Plot errors stay under their variable.
 
 ## Styles: `styles.css`
 
@@ -135,8 +144,8 @@ Cancel (`cancelVariablePlot`) shows the plot as cancelled at once and sends `abo
 
 ## State
 
-`state.ts` holds the small page-wide state: `globalState` (current file path, plot timeout), `activePlotOperations` (for Cancel all) and `plotAllState` (Plot all running, cancelled). Other state lives at module level where it is used: the plot model, the settings store and its listeners in `plotSettings.ts`; the open editor in `plotEditor.ts`; the running, cancelled and plotted requests in `plotActions.ts`. The page does not use `getState` / `setState`: everything lives as long as the page, which VS Code keeps while the tab is hidden (`retainContextWhenHidden`).
+`state.ts` holds the small page-wide state: `globalState` (current file path or URL, plot timeout, download budget of a remote store), `activePlotOperations` (for Cancel all) and `plotAllState` (Plot all running, cancelled). Other state lives at module level where it is used: the plot model, the settings store and its listeners in `plotSettings.ts`; the open editor in `plotEditor.ts`; the running, cancelled and plotted requests in `plotActions.ts`. The page does not use `getState` / `setState`: everything lives as long as the page, which VS Code keeps while the tab is hidden (`retainContextWhenHidden`).
 
 ## Tests
 
-`test/suite/ui/webviewScript.test.ts` runs the real page in jsdom: `HTMLGenerator.generateMainHTML(false, null, 1)` with the bundle inlined, and a fake `acquireVsCodeApi` that records what the page posts. It reads `out/webview/webview.js`, so run `npm run compile` first. It covers rendering and escaping, the variable and group cards, CF flags, the plot settings levels, editor and summaries, slices, plotting, cancelling, timeouts, Plot all / Plot group, Expand All and the export. `test/suite/ui/webviewExport.test.ts` covers the CSP of the live page, the inlining and the theme rewrite. The webview in a real Chromium with the real backend: `node scripts/qa/webview/run-all.mjs` (see [testing](testing.md)).
+`test/suite/ui/webviewScript.test.ts` runs the real page in jsdom: `HTMLGenerator.generateMainHTML(false, null, 1)` with the bundle inlined, and a fake `acquireVsCodeApi` that records what the page posts. It reads `out/webview/webview.js`, so run `npm run compile` first. It covers rendering and escaping, the variable and group cards, CF flags, the plot settings levels, editor and summaries, slices, plotting, cancelling, timeouts, Plot all / Plot group, Expand All, the export, and for remote stores the size next to Create Plot (budget, no chunk grid, negative index, step, negative step, index out of range, local file), the Add credentials button and the scroll to a group's card. `test/suite/ui/webviewExport.test.ts` covers the CSP of the live page, the inlining and the theme rewrite. The webview in a real Chromium with the real backend: `node scripts/qa/webview/run-all.mjs` (see [testing](testing.md)).

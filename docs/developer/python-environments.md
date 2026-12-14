@@ -69,7 +69,8 @@ The output is turned into a value or an Error by `parseScriptResult`; the JSON c
 
 - the extension host's whole environment, so a variable set in the shell or session that started VS Code reaches the scripts;
 - `PYTHONUNBUFFERED=1`;
-- for the extension's own environment only, `ECCODES_DEFINITION_PATH` is removed (the key is matched case-insensitively for Windows).
+- for the extension's own environment only, `ECCODES_DEFINITION_PATH` is removed (the key is matched case-insensitively for Windows);
+- the `extraEnv` of the call, added last. `DataProcessor` passes it for remote stores only: `SDV_REMOTE_CREDENTIALS`, the saved credentials of the store's target (see [extension host](extension-host.md#credentials-of-remote-stores)). They travel in the environment because the command line is written to the log.
 
 The eccodes library used by cfgrib reads its message definitions from `ECCODES_DEFINITION_PATH` when it is set. The own environment installs eccodes as a wheel (`eccodeslib`) that ships its own definitions; definitions of another eccodes version, for example a system install named in the user's shell profile, make every GRIB message fail to decode ("No valid message found"). The user's own interpreters keep the variable, because it may be what makes their eccodes work. When the variable is set and dropped, the log says so after each interpreter choice.
 
@@ -119,11 +120,14 @@ export const ALL_REQUIREMENTS: readonly string[] = [
   'rioxarray',
   'cdflib',
   'seaborn',
+  'fsspec',
+  'aiohttp',
+  'obstore',
 ];
 export const ENVIRONMENT_CONSTRAINTS: readonly string[] = ['eccodeslib<2.48'];
 ```
 
-`ALL_REQUIREMENTS` is the single source of the package lists used elsewhere: `CORE_PACKAGES` (`xarray`), `PLOT_PACKAGES` (`matplotlib`) and `EXTENDED_PACKAGES` (the others, without version specifiers) drive the readiness check, the healthcheck and the install hints (`formatPipInstallCommand`). Package names double as import names, which holds for every entry. `kerchunk` is not in the list: Kerchunk references need it installed by the user.
+`ALL_REQUIREMENTS` is the single source of the package lists used elsewhere: `CORE_PACKAGES` (`xarray`), `PLOT_PACKAGES` (`matplotlib`) and `EXTENDED_PACKAGES` (the others, without version specifiers) drive the readiness check, the healthcheck and the install hints (`formatPipInstallCommand`). Package names double as import names, which holds for every entry. `kerchunk` is not in the list: Kerchunk references need it installed by the user. `fsspec` and `aiohttp` read remote Zarr stores over HTTP; `obstore` signs the requests of a store opened with S3 keys. Users of their own interpreter who open a remote store without them get "Missing dependencies for Zarr (remote) files: fsspec, aiohttp" and an install link on the error page.
 
 `ENVIRONMENT_CONSTRAINTS` pins indirect dependencies the extension does not import. `eccodeslib` 2.48 and later crash the Python process at exit ("free(): invalid pointer") when pyproj (pulled by rioxarray) is imported after eccodes, which xarray does when it loads its backends: every file failed to open. The constraints are added to every uv install into the own environment, never to other interpreters.
 
@@ -133,15 +137,15 @@ export const ENVIRONMENT_CONSTRAINTS: readonly string[] = ['eccodeslib<2.48'];
 
 ```json
 {
-  "revision": 3,
+  "revision": 4,
   "requirements": [
     "xarray>=2026.4.0",
     "matplotlib",
     "...",
-    "seaborn",
+    "obstore",
     "eccodeslib<2.48"
   ],
-  "updatedAt": "2026-12-11T09:30:00.000Z"
+  "updatedAt": "2026-12-14T09:30:00.000Z"
 }
 ```
 
@@ -155,7 +159,7 @@ export const ENVIRONMENT_CONSTRAINTS: readonly string[] = ['eccodeslib<2.48'];
 | Same revision, other requirements or constraints (compared as sorted lists) | rebuild         |
 | Same revision, same requirements                                            | keep            |
 
-`ENVIRONMENT_REVISION` is 3 in 0.14.1. Its history is in the code comment: 1 (0.13.0, `xarray>=2026.4.0`, `zarr>=3`, `h5netcdf>=1.8`), 2 (0.13.0, `eccodeslib<2.48`), 3 (0.14.0, `seaborn`). Bump it when existing environments must be rebuilt although the requirement strings did not change (a broken package release, for example). Changing `ALL_REQUIREMENTS` or `ENVIRONMENT_CONSTRAINTS` triggers the rebuild on its own. Release steps: [release](release.md).
+`ENVIRONMENT_REVISION` is 4 in 0.15.0. Its history is in the code comment: 1 (0.13.0, `xarray>=2026.4.0`, `zarr>=3`, `h5netcdf>=1.8`), 2 (0.13.0, `eccodeslib<2.48`), 3 (0.14.0, `seaborn`), 4 (0.15.0, `fsspec`, `aiohttp`, `obstore`). One rebuild also covers the seaborn of 0.14 for an environment of 0.13.x. Bump it when existing environments must be rebuilt although the requirement strings did not change (a broken package release, for example). Changing `ALL_REQUIREMENTS` or `ENVIRONMENT_CONSTRAINTS` triggers the rebuild on its own. Release steps: [release](release.md).
 
 A rebuild deletes and recreates the environment instead of upgrading it in place: an in-place upgrade can keep broken leftovers of older versions.
 
@@ -215,9 +219,9 @@ The real migration is played by `scripts/upgrade-sandbox.sh`, in a throw-away VS
 
 ```bash
 scripts/upgrade-sandbox.sh                       # 0.12.1 -> current version
-scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-0.14.0.vsix --expect keep
-scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-0.14.1.vsix --bump-new --expect rebuild
-scripts/upgrade-sandbox.sh --bump-new --old artefacts/vsix-releases/scientific-data-viewer-0.14.1.vsix --scenario offline
+scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-0.14.0.vsix --expect rebuild   # 0.15.0: revision 3 -> 4
+scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-0.14.0.vsix --scenario offline
+scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-0.14.0.vsix --bump-new --expect rebuild
 ```
 
 | Option                                         | Meaning                                                                                                                                                                                                                                                    |

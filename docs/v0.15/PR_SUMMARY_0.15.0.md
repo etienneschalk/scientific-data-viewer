@@ -89,3 +89,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 16. chore(remote): a local store behind a login, a live check of private stores, Add credentials under the message, 5 tour shots
 17. Merge branch 'eschalk/docs-knowledge-base': user, developer and agent guides (0.14.1)
 18. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
+19. docs(remote): remote data in the user, developer and agent guides

@@ -1,6 +1,6 @@
 # Knowledge base for coding agents
 
-Checked against version 0.14.1 (2026-12-12).
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
 
 Exhaustive reference for agents (Claude Code and others) working on this repository: what is where, how the pieces talk, which rules hold, what went wrong before and why things are the way they are. It is written for lookup, not for reading end to end. `CLAUDE.md` at the repository root stays the short, always-loaded summary; this folder holds the detail. Humans should start with the [developer guide](../developer/README.md).
 
@@ -18,28 +18,29 @@ Exhaustive reference for agents (Claude Code and others) working on this reposit
 | [pitfalls.md](pitfalls.md)                     | Recognize a failure seen before: symptom, cause, fix.                                                                 |
 | [history.md](history.md)                       | Understand why a design choice was made and what was rejected.                                                        |
 | [open-threads.md](open-threads.md)             | See unmerged branches, known limitations and ideas before proposing something.                                        |
-| [glossary.md](glossary.md)                     | Decode a term (domain or project).                                                                                    |
+| [glossary.md](glossary.md)                     | Decode a term (domain, remote data or project).                                                                       |
 
 ## Reading order by task
 
-| Task                                                    | Read first                                                                                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Any change                                              | `CLAUDE.md`, [invariants.md](invariants.md), [../developer/conventions.md](../developer/conventions.md)                                                            |
-| Fix a backend bug or add a reader option                | [backend-internals.md](backend-internals.md), [protocols.md](protocols.md) (CLI and JSON), [../developer/python-backend.md](../developer/python-backend.md)        |
-| Change the viewer page or plot controls                 | [frontend-internals.md](frontend-internals.md), [protocols.md](protocols.md) (messages), `docs/PLOTTING.md`                                                        |
-| Add a setting, command, plot control, message or format | [../developer/recipes.md](../developer/recipes.md), then the internals page of the side you touch                                                                  |
-| Touch the Python environment or interpreter choice      | [../developer/python-environments.md](../developer/python-environments.md), [invariants.md](invariants.md) (red zone), [history.md](history.md#python-environment) |
-| A test or a check fails                                 | [pitfalls.md](pitfalls.md), [tooling.md](tooling.md), [testing-reference.md](testing-reference.md)                                                                 |
-| Prepare or publish a release                            | [../developer/release.md](../developer/release.md), `docs/PUBLISHING.md`, [open-threads.md](open-threads.md#marketplace-token-deadline)                            |
-| Propose a feature                                       | [open-threads.md](open-threads.md), [history.md](history.md#rejected-or-deferred-approaches), `docs/v0.13/OUT_OF_SCOPE.md`                                         |
+| Task                                                                | Read first                                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any change                                                          | `CLAUDE.md`, [invariants.md](invariants.md), [../developer/conventions.md](../developer/conventions.md)                                                                                                                                                                                                   |
+| Fix a backend bug or add a reader option                            | [backend-internals.md](backend-internals.md), [protocols.md](protocols.md) (CLI and JSON), [../developer/python-backend.md](../developer/python-backend.md)                                                                                                                                               |
+| Change the viewer page or plot controls                             | [frontend-internals.md](frontend-internals.md), [protocols.md](protocols.md) (messages), `docs/PLOTTING.md`                                                                                                                                                                                               |
+| Add a setting, command, plot control, message or format             | [../developer/recipes.md](../developer/recipes.md), then the internals page of the side you touch                                                                                                                                                                                                         |
+| Touch the Python environment or interpreter choice                  | [../developer/python-environments.md](../developer/python-environments.md), [invariants.md](invariants.md) (red zone), [history.md](history.md#python-environment)                                                                                                                                        |
+| Work on remote stores, the Remote Data view or credentials (0.15.0) | [backend-internals.md](backend-internals.md#remote-zarr-stores-by-url), [frontend-internals.md](frontend-internals.md#remote-data-view-and-credentials-srcremote), [invariants.md](invariants.md) (red zone), `docs/design/REMOTE_ZARR.md`; what users see: [user/remote-data.md](../user/remote-data.md) |
+| A test or a check fails                                             | [pitfalls.md](pitfalls.md), [tooling.md](tooling.md), [testing-reference.md](testing-reference.md)                                                                                                                                                                                                        |
+| Prepare or publish a release                                        | [../developer/release.md](../developer/release.md), `docs/PUBLISHING.md`, [open-threads.md](open-threads.md#marketplace-token-deadline)                                                                                                                                                                   |
+| Propose a feature                                                   | [open-threads.md](open-threads.md), [history.md](history.md#rejected-or-deferred-approaches), `docs/v0.13/OUT_OF_SCOPE.md`                                                                                                                                                                                |
 
 ## Working rules in short
 
 The full list, with reasons, is [invariants.md](invariants.md). The ones agents break most often:
 
 1. Load Node 22 in the same command: `source ~/.nvm/nvm.sh && nvm use && <npm / npx / pre-commit / git commit>`.
-2. Spawn processes only through `runProcess` (no shell). Machine-scoped settings are read from user settings only. Never widen the `engineBackendKwargs` allowlist.
-3. Keep the backend runnable on Python 3.10 with xarray 2024.10.
+2. Spawn processes only through `runProcess` (no shell). Machine-scoped settings (`remote.catalogs` among them) are read from user settings only. Never widen the `engineBackendKwargs` allowlist. Remote credentials stay in VS Code `SecretStorage` and reach a run only for its own store's target (`SDV_REMOTE_CREDENTIALS`), never in arguments or logs.
+3. Keep the backend runnable on Python 3.10 with xarray 2024.10. Zarr is the exception: Python 3.11, zarr-python 3, xarray 2025.3 (`ENGINE_MINIMUM_XARRAY`).
 4. Every script output goes to `artefacts/`; never `/tmp`, never the repository root.
 5. Never edit `README.md` or `docs/architecture/` by hand: regenerate them.
 6. A new runtime file goes into `.vscodeignore`, or the packaged extension breaks.
@@ -77,4 +78,4 @@ Format of the pages: plain GitHub Markdown, read on github.com without any build
 
 ## Sources of this knowledge base
 
-Written in December 2026 from the code of 0.14.1, the existing docs (`CLAUDE.md`, `docs/`, `CHANGELOG.md`, release notes, the `docs/v0.13/` and `docs/v0.14/` working docs) and about thirty work sessions between the maintainer and coding agents (October to December 2026), filtered for durable project knowledge.
+Written in December 2026 from the code of 0.14.1, the existing docs (`CLAUDE.md`, `docs/`, `CHANGELOG.md`, release notes, the `docs/v0.13/` and `docs/v0.14/` working docs) and about thirty work sessions between the maintainer and coding agents (October to December 2026), filtered for durable project knowledge. The remote data of 0.15.0 was added on 2026-12-14 from the branch `eschalk/remote-zarr-design`: its code, `docs/design/REMOTE_ZARR.md`, the 0.15.0 entry of `CHANGELOG.md`, `docs/RELEASE_NOTES_0.15.0.md` and the `docs/v0.15/` working docs.

@@ -1,6 +1,6 @@
 # History and decisions
 
-Checked against version 0.14.1 (2026-12-12).
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
 
 How the extension got to its current shape, why the main choices were made, and what was tried and dropped. Read it before changing something that looks odd: it often has a reason. Sources: `CHANGELOG.md`, `docs/RELEASE_NOTES_*.md`, the planning and review documents of `docs/v0.13/` and `docs/v0.14/`, and the maintainer's work sessions with coding agents (October to December 2026). The full detail of each release stays in those files.
 
@@ -32,6 +32,7 @@ Dates are the CHANGELOG headings. One exception: 0.5.0 is dated `2025-01-08` in 
 | 0.13.1  | 2026-11-20 | Security: `overridePythonInterpreter` read from user settings only. `•` marker on "set by you" layout items. Upgrade sandbox test fix, `architecture-version` hook, `publish.sh` date commit fix.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 0.14.0  | 2026-12-11 | Decoding control (time fallback turns off time decoding only, Reopen raw, `decoding.*` settings, `engineBackendKwargs` with an allowlist, "How this file was opened"). CF flags by meaning (phases P1 to P4). Log color scale (`norm`). seaborn colormaps (`ENVIRONMENT_REVISION` 3). Plot settings remake: one editor, levels as tabs. Expand All leaves Xarray Encoding closed. Scripted demo video.                                                                                                                                                                                                                                                                 |
 | 0.14.1  | unreleased | v0.13 screenshots removed; `publish.sh` uses the project's vsce (46 s -> 4.5 s). No change for users.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 0.15.0  | unreleased | Remote Zarr stores by URL (P1), Remote Data view on STAC catalogs (P2), cheaper plots of a refusal, Planetary Computer signing, datacube tooltips, size next to Create Plot (P3), stores behind a login (P4). Branch `eschalk/remote-zarr-design`; design `docs/design/REMOTE_ZARR.md`.                                                                                                                                                                                                                                                                                                                                                                                |
 
 ## Decisions that shape the code
 
@@ -46,7 +47,7 @@ Dates are the CHANGELOG headings. One exception: 0.5.0 is dated `2025-01-08` in 
 ### Python environment
 
 - **Own uv environment (0.4).** "Semi-standalone": the extension needs only `uv` on PATH, installs Python 3.13 and the packages in its storage. Interpreter priority: `overridePythonInterpreter`, then the own environment (`useExtensionOwnEnvironment`), then the Python extension's interpreter.
-- **Rebuild on upgrade (0.13).** `ENVIRONMENT_REVISION` and the state file `sdv-environment.json`: when a release needs other packages, existing environments are rebuilt once at the next start; the old one is kept in `python-environment.previous` and restored if the rebuild fails. Revisions: 2 in 0.13.0, 3 in 0.14.0 (seaborn). Releases before 0.13 have no state file, so they always rebuild. Tested by `scripts/upgrade-sandbox.sh` (paranoia steps `migration`, `upgrade`).
+- **Rebuild on upgrade (0.13).** `ENVIRONMENT_REVISION` and the state file `sdv-environment.json`: when a release needs other packages, existing environments are rebuilt once at the next start; the old one is kept in `python-environment.previous` and restored if the rebuild fails. Revisions: 2 in 0.13.0, 3 in 0.14.0 (seaborn), 4 in 0.15.0 (fsspec, aiohttp, obstore). Releases before 0.13 have no state file, so they always rebuild. Tested by `scripts/upgrade-sandbox.sh` (paranoia steps `migration`, `upgrade`).
 - **eccodes (2026-11-02).** The own environment drops `ECCODES_DEFINITION_PATH`; user interpreters keep it. Reason in [pitfalls.md](pitfalls.md#python-eccodes-and-engines).
 - **Machine-scoped settings (0.13.1, 0.14.0).** Any setting that picks an executable or feeds a reader is read from user settings only. See [invariants.md](invariants.md#process-execution-and-security).
 
@@ -74,6 +75,25 @@ Dates are the CHANGELOG headings. One exception: 0.5.0 is dated `2025-01-08` in 
 - **seaborn colormaps (0.14):** only names with the `seaborn:` prefix go to seaborn, so it is imported only when used. Chosen over the separate `cmap` package because users already have seaborn.
 - **Colormap (0.8):** no hard-coded colormap; xarray picks one (diverging for data centred on zero).
 
+### Remote data (0.15.0)
+
+Design and measurements: `docs/design/REMOTE_ZARR.md` (prototype `scripts/prototypes/remote_zarr.py`, findings F1 to F13 in § 3.2, choices per phase in § 10.2 to § 10.5). Where the design left a choice, the one with the least code was taken.
+
+- **Release scope (2026-12-11, design § 12 question 7).** 0.15.0 was decided with P1 and P2; P3 and P4 were then built on the same branch before the release.
+- **No new location type.** The tab's `vscode.Uri` is the URL itself (`https://`, `s3://`, `gs://`); `src/common/remote.ts` says whether a URI is remote and what the backend gets. The URI fragment carries a group to reveal. No webview serializer: a remote tab, like other command-opened tabs, is not restored after a window reload.
+- **fsspec + aiohttp by default, obstore only for S3 keys.** Measured in § 3.3: neither store is faster (opens are many small sequential requests, latency dominates), and each fails on one real server: fsspec could not sign Planetary Computer requests in the prototype, obstore's HTTP store needs a `Content-Length` that dynamical.org does not send. fsspec became the baseline; Planetary Computer was then signed with fsspec `params` (no obstore needed); obstore came back in P4 only to sign S3 requests with access keys.
+- **`s3://` and `gs://` read as public HTTPS**, path style, with the bucket region from `x-amz-bucket-region` (the global endpoint failed chunk reads with HTTP 500). No cloud SDK for anonymous reads.
+- **No default indexes** (`create_default_indexes=False`): 31.16 s and 1,297 requests to open MUR SST, 0.76 s and 6 without. Nothing in the viewer selects by label.
+- **403 read as "absent"** for every key, metadata and chunks: object stores answer 403 for missing keys (F8; Copernicus Marine chunks over land).
+- **Download budget, not a size limit.** A plot is refused before any read when the chunks it touches (uncompressed, stored dtype: a safe upper bound) pass `remote.maxDownloadMB` (64 MB by default; 64 or 100 is still open question 1), with a backstop that counts the bytes read. Reason: without a slice, ERA5 drew one panel per time step and was still creating panels after 10 minutes at 2.6 GB; the budget refuses that 2.3 TB plot in 1.3 s.
+- **Cheaper plots listed, no buttons (P3).** The refusal lists plots that fit (a map, a series, a window, a coarser group), in the syntax of the Dimension slices fields. No **Plot anyway** button. Sibling stores at other URLs (Copernicus Marine `downsampled4`) are not looked for: the backend sees one store.
+- **Overview levels as sibling groups (P3).** EOPF `r10m` / `r20m` / `r60m` and the GeoZarr `multiscales` levels of EOPF v3 are found as sibling groups holding the same variable; the `multiscales` attribute itself is not read.
+- **Estimate in the webview, not a backend mode (P3).** The chunk grid and stored dtype are already in the info result, so `estimate_bytes` was rewritten in TypeScript (`plotEstimate`): no Python process per keystroke.
+- **Planetary Computer token per account and container (P3)**, the endpoint `planetary_computer.sign` uses, so it also signs a URL typed by hand. Asked only after an anonymous refusal (401 / 403 / 409), so a public Azure store never reaches the token service; sent as query parameters of that store only. Planetary Computer is not a default catalog (open question 5).
+- **STAC in the host, with Node `https` (P2).** No Python for browsing; not `fetch`, so `engines.vscode` stays `^1.74.0` and VS Code's proxy support applies. Default catalogs: EOPF and Copernicus Marine. Children cached until Refresh. Recent (last 10, `globalState`) instead of bookmarks. An EOPF sub-group cannot be opened alone (only the product root has consolidated metadata), so the view opens the root and reveals the group.
+- **Credentials typed in the extension only (P4).** Saved per target (bucket or server) in VS Code `SecretStorage`; a run gets the credentials of its own target only, in `SDV_REMOTE_CREDENTIALS`, never on the command line. Profiles and files of other tools (`~/.aws/credentials`, `.netrc`, `gcloud`) are not read: they hold secrets the user did not give to the extension (open question 8). A URL with `user:password@` is refused: it would show in the tab title, Recent, logs and the open report. No Planetary Computer token for a store with credentials.
+- **Security model.** `remote.catalogs` is machine-scoped (user settings only) because the extension requests those URLs; a public catalog's links and redirects to private addresses are not followed (`isPrivateHost`). The webview's Add credentials command ignores its arguments: the host passes the tab's own store.
+
 ### Quality tooling (0.13 cycle)
 
 - **`paranoia.sh` (2026-10-30).** The maintainer's goal: "my main fear is always to break something at my users when doing an update". One command runs every check, tests the packaged `.vsix` as users get it, compares the backend with the last release, and writes a readiness verdict (`artefacts/paranoia/latest/REPORT.md`). Each step has a time limit enforced by a watchdog; the run keeps the machine awake; it also runs on GitHub Actions (label `paranoia`, manual run, Monday run).
@@ -84,23 +104,28 @@ Dates are the CHANGELOG headings. One exception: 0.5.0 is dated `2025-01-08` in 
 
 ## Rejected or deferred approaches
 
-| Approach                                                         | Why not                                                                        | When       |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------- |
-| One `decode_cf` switch for users                                 | Too coarse: masking and scaling must survive a broken time axis.               | 0.14.0     |
-| Free-form `backend_kwargs`                                       | A repository setting could pass options that write or reach the network.       | 0.14.0     |
-| cf_xarray for CF flags                                           | A dependency in users' interpreters for about 150 lines of parsing.            | 0.14.0     |
-| `flag_display=raw` control                                       | The `flags` checkbox does it.                                                  | 0.14.0     |
-| h5netcdf as first NetCDF engine                                  | Slower on every sample measured.                                               | 2026-11-03 |
-| A backend retry with h5netcdf on garbled names                   | Deferred; QA tags the cases `FLAKY?` instead.                                  | 2026-11-03 |
-| Taking over every `.zip` as Zarr                                 | Would steal archives from other editors; only `*.zarr.zip` opens by default.   | 0.13.0     |
-| A file icon theme so `.zarr.zip` gets the extension's icon       | Too heavy for one icon.                                                        | 0.13.0     |
-| Time Controls (datetime filter UI of 0.7)                        | Off by default in 0.9, removed in 0.13.                                        | 0.13.0     |
-| `pre-commit/action` in CI                                        | Unmaintained, still on Node 20; replaced by explicit cache + `pre-commit run`. | 2026-11-04 |
-| `paranoia.sh` running `npm audit fix` itself                     | A run must check the commit as committed.                                      | 2026-12-11 |
-| Uninstalling the global vsce instead of preferring the project's | The project's version is the one `package.json` pins and paranoia tests.       | 0.14.1     |
-| seaborn names without the prefix                                 | Would import seaborn for every colormap lookup.                                | 0.14.0     |
-| Persistent Python worker                                         | Out of scope (0.12, 0.13); still an idea.                                      | —          |
-| obstore, xarray-eopf for remote Zarr                             | Not faster / requires zarr < 3 (on the remote branch).                         | 2026-11    |
+| Approach                                                          | Why not                                                                                                        | When            |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
+| One `decode_cf` switch for users                                  | Too coarse: masking and scaling must survive a broken time axis.                                               | 0.14.0          |
+| Free-form `backend_kwargs`                                        | A repository setting could pass options that write or reach the network.                                       | 0.14.0          |
+| cf_xarray for CF flags                                            | A dependency in users' interpreters for about 150 lines of parsing.                                            | 0.14.0          |
+| `flag_display=raw` control                                        | The `flags` checkbox does it.                                                                                  | 0.14.0          |
+| h5netcdf as first NetCDF engine                                   | Slower on every sample measured.                                                                               | 2026-11-03      |
+| A backend retry with h5netcdf on garbled names                    | Deferred; QA tags the cases `FLAKY?` instead.                                                                  | 2026-11-03      |
+| Taking over every `.zip` as Zarr                                  | Would steal archives from other editors; only `*.zarr.zip` opens by default.                                   | 0.13.0          |
+| A file icon theme so `.zarr.zip` gets the extension's icon        | Too heavy for one icon.                                                                                        | 0.13.0          |
+| Time Controls (datetime filter UI of 0.7)                         | Off by default in 0.9, removed in 0.13.                                                                        | 0.13.0          |
+| `pre-commit/action` in CI                                         | Unmaintained, still on Node 20; replaced by explicit cache + `pre-commit run`.                                 | 2026-11-04      |
+| `paranoia.sh` running `npm audit fix` itself                      | A run must check the commit as committed.                                                                      | 2026-12-11      |
+| Uninstalling the global vsce instead of preferring the project's  | The project's version is the one `package.json` pins and paranoia tests.                                       | 0.14.1          |
+| seaborn names without the prefix                                  | Would import seaborn for every colormap lookup.                                                                | 0.14.0          |
+| Persistent Python worker                                          | Out of scope (0.12, 0.13); still an idea.                                                                      | —               |
+| obstore as the default remote store                               | Not faster than fsspec; fails on servers without `Content-Length` (dynamical.org). Kept for S3 keys only (P4). | 2026-11, 0.15.0 |
+| xarray-eopf to open EOPF products                                 | Version 0.3.1 requires zarr < 3 (design § 4.4).                                                                | 2026-11         |
+| A backend `estimate` mode for the size next to Create Plot        | A Python process per change; the webview has the chunk grid already.                                           | 0.15.0          |
+| **Plot anyway** button on a budget refusal                        | Least code: the message lists cheaper plots and the setting to raise.                                          | 0.15.0          |
+| Metadata cache of remote stores                                   | Not built: without default indexes a reopen takes 0.2 to 2 s.                                                  | 0.15.0          |
+| Reading credentials of other tools (`~/.aws`, `.netrc`, `gcloud`) | Secrets the user did not give to the extension; maintainer decision pending.                                   | 0.15.0          |
 
 ## Where the history lives
 
@@ -110,4 +135,6 @@ Dates are the CHANGELOG headings. One exception: 0.5.0 is dated `2025-01-08` in 
 | `docs/RELEASE_NOTES_<ver>.md` | Rationale, upgrade notes, manual verification, known limitations.                                                                                                                                    |
 | `docs/v0.13/`                 | Planning of 0.13 (`README.md`, `TO_IMPLEMENT.md`, `TO_REMOVE.md`, `OUT_OF_SCOPE.md`, `PHASES.md`), the pre-release review `REVIEWS_0.13.0.md`, test plans, PR summaries. Historical: do not rewrite. |
 | `docs/v0.14/`                 | Feature designs (`CF_FLAGS_PROPOSAL.md`, `FEATURE_*.md`), manual test plan with its results sheet, PR summaries.                                                                                     |
+| `docs/design/REMOTE_ZARR.md`  | Design of remote data (0.15.0): prototype results, findings, security, choices per phase P1 to P4, open questions.                                                                                   |
+| `docs/v0.15/`                 | Working docs of 0.15.0: `GETTING_STARTED.md` hub, manual test plan, PR summary.                                                                                                                      |
 | `docs/archive/`               | Older proposals and PR texts.                                                                                                                                                                        |

@@ -7,6 +7,7 @@
 - **Stores behind a login**: **Add Credentials for a Remote Store...** saves a token, a user and password, or S3 access keys for one bucket or one server, in VS Code's secret storage. They are sent to that bucket or server only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution. The size also shows next to **Create Plot** before you click, and follows the dimension slices you type.
 - The extension's own Python environment gains `fsspec`, `aiohttp` and `obstore`, and is rebuilt once at the first start.
+- How to use it, step by step: [Remote data](user/remote-data.md) in the user guide.
 
 ## Rationale
 
@@ -121,6 +122,8 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only            |
 | **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page           |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                       |
+| **Fixed**       | A plot of a remote store is no longer stopped by the viewer page after 20 s: the page waits 60 s, like the host                                  |
+| **Docs**        | New page `docs/user/remote-data.md`; remote data in the user, developer and agent guides                                                         |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                  |
 | **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)               |
 | **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`) |

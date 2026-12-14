@@ -1,6 +1,6 @@
 # Release procedure
 
-How a maintainer publishes a version, in order: version bump, release documents, readiness checks, merge into `main`, `publish.sh --dry-run`, the real run and the GitHub release. It describes what `publish.sh`, `paranoia.sh` and the pre-commit hooks do in version 0.14.1. Marketplace accounts, tokens and the retirement of global Azure DevOps tokens are in [PUBLISHING.md](../PUBLISHING.md#marketplace-authentication-check-before-each-release), not repeated here.
+How a maintainer publishes a version, in order: version bump, release documents, readiness checks, merge into `main`, `publish.sh --dry-run`, the real run and the GitHub release. It describes what `publish.sh`, `paranoia.sh` and the pre-commit hooks do in version 0.15.0 (unreleased; `publish.sh` and the hooks are those of 0.14.1, `paranoia.sh` adds the step `remote-live`). Marketplace accounts, tokens and the retirement of global Azure DevOps tokens are in [PUBLISHING.md](../PUBLISHING.md#marketplace-authentication-check-before-each-release), not repeated here.
 
 ## The procedure at a glance
 
@@ -49,7 +49,7 @@ A patch release can stay small: 0.14.1 has release notes of 38 lines and a PR su
 
 This step applies when `ALL_REQUIREMENTS` or `ENVIRONMENT_CONSTRAINTS` changes in `src/python/ExtensionVirtualEnvironmentManager.ts`, or when existing environments must be rebuilt for another reason ([recipe](recipes.md#change-the-uv-environment-requirements)). Users of `scientificDataViewer.python.useExtensionOwnEnvironment` then get their environment deleted and rebuilt once, at the next start.
 
-1. Raise `ENVIRONMENT_REVISION` by one and add a line to its history comment (`3 (v0.14.0): seaborn`).
+1. Raise `ENVIRONMENT_REVISION` by one and add a line to its history comment (`3 (v0.14.0): seaborn`). 0.15.0 is such a release: revision 4 adds `fsspec`, `aiohttp` and `obstore`.
 2. Build the package: `npm run package` writes `artefacts/vsix-releases/scientific-data-viewer-<ver>.vsix`.
 3. Get the package of the previous release: `scripts/release-vsix.sh <previous>` ([below](#rebuild-an-old-release-scriptsrelease-vsixsh)).
 4. Play the upgrade as a user: `scripts/upgrade-sandbox.sh --old artefacts/vsix-releases/scientific-data-viewer-<previous>.vsix --expect rebuild`, then the same with `--scenario offline` (the rebuild fails: the old environment must be kept) and `--scenario interrupted` (VS Code killed during the rebuild: the next start restores and rebuilds). It opens VS Code windows in a throw-away profile and needs uv, a display and `artefacts/sample-data/`.
@@ -68,7 +68,7 @@ Run `./paranoia.sh --full` on the commit you will publish (about 45 min; about 1
 | `READY AFTER REVIEW` | Nothing failed; read the warnings (plots that look different from the last release, commits missing from the PR summary list, uv environment changed...). |
 | `READY`              | Every check passed.                                                                                                                                       |
 
-Publish on `READY`, or on `READY AFTER REVIEW` once every warning is understood. The steps that check the release itself are all in `--quick` (about 5 min):
+Publish on `READY`, or on `READY AFTER REVIEW` once every warning is understood. The `remote-live` step (`--full`) checks private stores with `~/.config/sdv-dev/test-credentials.env`; on a machine without that file, the CI included, it is listed as `EXTRA` (optional) and does not lower the verdict. The steps that check the release itself are all in `--quick` (about 5 min):
 
 | Step                              | What it checks                                                                                                                                                                                                                               |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -85,7 +85,8 @@ The report lists what it does not cover; do it by hand:
 
 1. Windows and macOS: the CI runs `npm test` on Windows; the upgrade of the uv environment on Windows (locked files) is manual.
 2. Your own VS Code: `code --install-extension artefacts/vsix-releases/scientific-data-viewer-<ver>.vsix`, open a few files, and check that the Developer Tools console shows no CSP error.
-3. The manual test plan of the release, if there is one, and the risk table of its `GETTING_STARTED.md`.
+3. The manual test plan of the release, if there is one, and the risk table of its `GETTING_STARTED.md`. For 0.15.0: `docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`, on real public stores and catalogs (network); its step M21 uses the local store of `scripts/qa/remote/private_store.py`.
+4. Stores behind a login, when the `remote-live` step was `EXTRA` (no credentials file): run `.venv/bin/python scripts/qa/remote/live_credentials.py` where the credentials file exists. Apart from the `prototypes` step, which reads the public catalogs (`scripts/prototypes/remote_zarr.py`), no paranoia step reaches a real remote store or catalog.
 
 ## 5. Merge into `main`
 

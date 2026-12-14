@@ -10,6 +10,8 @@ Plots are drawn by xarray and matplotlib in the Python environment of the viewer
 2. Click **Create Plot**. While the plot runs, **Create Plot** is disabled, a **Cancel** button appears, and the plot area shows `Loading...`.
 3. The plot appears under the buttons **Reset**, **Save**, **Save As...** and **Open**, after a [layout line](#the-layout-line) that tells what was drawn.
 
+For a remote Zarr store, a note after **Create Plot** tells what the plot would download before you click, for example `Reads at most 6.7 MB`: see [Plots of a remote store](#plots-of-a-remote-store).
+
 You do not need to set anything first: every plot control is empty at the start, and an empty control is chosen automatically. The figure title gives the variable name and the creation date (UTC), for example `Variable: temperature` and `Creation date: 2026-11-26T16:13:31.013947Z`. The image is a PNG at 100 dpi.
 
 ![A (time, lat, lon) variable plotted with every control empty: one map per month, 4 per row, and the layout line above the image](../../media/screenshots/v0.14-plot-facets-dark.png)
@@ -294,7 +296,7 @@ Facets (panels) show one plot per index of a dimension. With every field empty, 
 - Set `row` or `col` to choose the dimension of the rows or columns of panels.
 - `col_wrap` sets the number of panels per row when there are only column panels. The **auto** box lets xarray choose (xarray 2026.04 or later).
 - Each panel is 4 inches high with an aspect of 1, unless you set `size` and `aspect`. The setting [`facetgridFigsize`](settings.md#scientificdataviewerfacetgridfigsize) passes a panel size to xarray for every faceted plot.
-- There is no limit on the number of panels: a daily variable over a year draws 365 panels, which can pass the plot time limit. Slice the dimension first (for example `0` : `12`), or set its slice to one index.
+- There is no limit on the number of panels: a daily variable over a year draws 365 panels, which can pass the plot time limit. Slice the dimension first (for example `0` : `12`), or set its slice to one index. On a remote store, the download budget refuses such a plot first when its chunks are above the budget.
 
 ## Plot a whole group
 
@@ -312,6 +314,15 @@ The **Plot** section of a group card (its first section) has:
 - Each variable card opens to show its plot.
 - At the end, a notification gives the count, for example `Plot all: 12 successful, 1 failed`.
 
+## Plots of a remote store
+
+A plot of a remote Zarr store downloads the chunks it needs, and only them. Two things differ from a local file. The full explanation, with examples on real stores, is in [The download budget](remote-data.md#the-download-budget).
+
+- **The size next to Create Plot.** After **Create Plot**, a note gives the size of the chunks the plot touches, uncompressed: `Reads at most 6.7 MB` in grey, or `Reads about 302.0 MB, above the 64.0 MB budget` in the warning color. It follows the dimension slices as you type them, with no request. It is hidden for a variable without a chunk grid, while a slice is invalid, and when [`showXarrayEncodingAttributes`](settings.md#scientificdataviewershowxarrayencodingattributes) is off.
+- **The download budget.** Above [`scientificDataViewer.remote.maxDownloadMB`](settings.md#scientificdataviewerremotemaxdownloadmb) (64 MB by default), the plot is refused at once, before any download: `This plot would read about 302.0 MB of data, above the download budget of 64.0 MB. ...`. The message lists cheaper plots that fit, in the syntax of the Dimension slices fields, for example `- y = 4096:8192, x = 2048:8192 (a window of 4096 x 6144 values): about 50.3 MB`. Type one in the **Dimension slices**, or raise the setting.
+
+The download counts in the time limit [`plotTimeoutMs`](settings.md#scientificdataviewerplottimeoutms), which is at least 60 s for a remote store. **Save** writes the plots of a remote store in the first folder of the workspace, or in your home folder.
+
 ## Cancel a plot
 
 - **Cancel**, next to **Create Plot**, appears while the plot of that variable runs. It stops the Python process and shows `Plot cancelled.`
@@ -323,12 +334,12 @@ The **Plot** section of a group card (its first section) has:
 
 Under a plot:
 
-| Button         | What it does                                                                                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Save**       | Writes the PNG next to the data file, at `sdv-plots/<data file name>/<group path>/<variable>_<date and time in UTC>.png`, for example `sdv-plots/sample_climate.nc/stations/tas_2026-12-12T09-30-00.png`. |
-| **Save As...** | A save dialog (title `Save Plot As`), with the same path proposed.                                                                                                                                        |
-| **Open**       | Writes a copy in the temporary folder of the system and opens it in VS Code, next to the viewer.                                                                                                          |
-| **Reset**      | Removes the plot from the page (the settings are kept).                                                                                                                                                   |
+| Button         | What it does                                                                                                                                                                                                                                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Save**       | Writes the PNG next to the data file, at `sdv-plots/<data file name>/<group path>/<variable>_<date and time in UTC>.png`, for example `sdv-plots/sample_climate.nc/stations/tas_2026-12-12T09-30-00.png`. For a remote store: `sdv-plots/<store name>/...` in the first folder of the workspace, or in your home folder. |
+| **Save As...** | A save dialog (title `Save Plot As`), with the same path proposed.                                                                                                                                                                                                                                                       |
+| **Open**       | Writes a copy in the temporary folder of the system and opens it in VS Code, next to the viewer.                                                                                                                                                                                                                         |
+| **Reset**      | Removes the plot from the page (the settings are kept).                                                                                                                                                                                                                                                                  |
 
 After **Save** or **Save As...**, the line `Plot saved: <path>` appears under the buttons, and a notification `Plot saved successfully: <name>` offers **Open File**, **Open in Browser** and **Reveal in Explorer**.
 
@@ -340,15 +351,17 @@ There is no button that copies a plot image to the clipboard (version 0.14.1): s
 
 The error replaces the image, in a red box with a **Copy** button. Common messages:
 
-| Message (start)                                                | What to do                                                                                                                                                 |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Invalid plot parameters, nothing was plotted:`                | Fix the number named, in the tab named (see [Numbers typed wrong](#numbers-typed-wrong)).                                                                  |
-| `No data to plot: dimension(s) ... are empty after selection.` | A slice selects nothing: check the stop box outlined in red.                                                                                               |
-| `Invalid dimension slice: ...`                                 | A slice box holds something other than a whole number.                                                                                                     |
-| `cmap=seaborn:...`                                             | See [Colormaps](#colormaps).                                                                                                                               |
-| `Plot request timeout: ...`                                    | Slice the data, or raise [`plotTimeoutMs`](settings.md#scientificdataviewerplottimeoutms).                                                                 |
-| `Matplotlib is not installed`                                  | Click the **Install matplotlib** button shown with the error, then **Create Plot** again.                                                                  |
-| `Error creating plot: ...`                                     | Any other error from xarray or matplotlib. Copy it into a bug report, with the content of **Troubleshooting** (see [Troubleshooting](troubleshooting.md)). |
+| Message (start)                                                | What to do                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Invalid plot parameters, nothing was plotted:`                | Fix the number named, in the tab named (see [Numbers typed wrong](#numbers-typed-wrong)).                                                                                                                                                         |
+| `No data to plot: dimension(s) ... are empty after selection.` | A slice selects nothing: check the stop box outlined in red.                                                                                                                                                                                      |
+| `Invalid dimension slice: ...`                                 | A slice box holds something other than a whole number.                                                                                                                                                                                            |
+| `cmap=seaborn:...`                                             | See [Colormaps](#colormaps).                                                                                                                                                                                                                      |
+| `Plot request timeout: ...`                                    | Slice the data, or raise [`plotTimeoutMs`](settings.md#scientificdataviewerplottimeoutms).                                                                                                                                                        |
+| `This plot would read about ...`                               | Remote store: the plot is above the download budget. Type one of the cheaper plots listed, or raise [`remote.maxDownloadMB`](settings.md#scientificdataviewerremotemaxdownloadmb). See [The download budget](remote-data.md#the-download-budget). |
+| `This plot needs more than ...`                                | Remote store: the download passed the budget while the plot ran. Slice the dimensions with large chunks, or raise the budget.                                                                                                                     |
+| `Matplotlib is not installed`                                  | Click the **Install matplotlib** button shown with the error, then **Create Plot** again.                                                                                                                                                         |
+| `Error creating plot: ...`                                     | Any other error from xarray or matplotlib. Copy it into a bug report, with the content of **Troubleshooting** (see [Troubleshooting](troubleshooting.md)).                                                                                        |
 
 ## Known limitations
 

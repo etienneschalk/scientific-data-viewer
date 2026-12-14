@@ -1,23 +1,24 @@
 # Supported formats
 
-The viewer opens every format through xarray, with one xarray engine per format family. This page lists, for each format, the file names it recognises, the engines it tries, the Python packages they need, and what is specific to the format.
+The viewer opens every format through xarray, with one xarray engine per format family. This page lists, for each format, the file names (or URLs) it recognises, the engines it tries, the Python packages they need, and what is specific to the format.
 
 ## Summary
 
-| Format                              | File names                                                                   | Shown as                                               | Engines tried, in order        | Packages                       |
-| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------ | ------------------------------ |
-| [NetCDF](#netcdf)                   | `.nc`, `.netcdf`                                                             | `NetCDF`                                               | `netcdf4`, `h5netcdf`, `scipy` | `netCDF4`, `h5netcdf`, `scipy` |
-|                                     | `.nc4`                                                                       | `NetCDF4`                                              | `netcdf4`, `h5netcdf`          | `netCDF4`, `h5netcdf`          |
-| [HDF5](#hdf5)                       | `.h5`, `.hdf5`                                                               | `HDF5`                                                 | `h5netcdf`, `netcdf4`          | `h5netcdf`, `netCDF4`          |
-| [NASA CDF](#nasa-cdf)               | `.cdf`                                                                       | `CDF (NASA)`                                           | `cdflib`                       | `cdflib`                       |
-| [Zarr](#zarr)                       | `.zarr` folder, folder with Zarr metadata, `.zip` / `.zarr.zip`              | `Zarr v2`, `Zarr v3`, `Zarr v2 (ZIP)`, `Zarr v3 (ZIP)` | `zarr`                         | `zarr>=3`                      |
-| [GRIB](#grib)                       | `.grib`, `.grb`                                                              | `GRIB`                                                 | `cfgrib`                       | `cfgrib`                       |
-|                                     | `.grib2`, `.grb2`                                                            | `GRIB2`                                                | `cfgrib`                       | `cfgrib`                       |
-| [GeoTIFF and COG](#geotiff-and-cog) | `.tif`, `.tiff`, `.geotiff`                                                  | `GeoTIFF` or `Cloud Optimized GeoTIFF (COG)`           | `rasterio`                     | `rioxarray`                    |
-| [JPEG-2000](#jpeg-2000)             | `.jp2`, `.jpeg2000`                                                          | `JPEG-2000`                                            | `rasterio`                     | `rioxarray`                    |
-| [Kerchunk](#kerchunk)               | `.kerchunk.json`, `.ref.json`; other `.json`, `.parquet`, `.parq` on request | `Kerchunk (virtual Zarr)`                              | `kerchunk`                     | `kerchunk`                     |
+| Format                              | File names                                                                   | Shown as                                               | Engines tried, in order        | Packages                                               |
+| ----------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------ | ------------------------------------------------------ |
+| [NetCDF](#netcdf)                   | `.nc`, `.netcdf`                                                             | `NetCDF`                                               | `netcdf4`, `h5netcdf`, `scipy` | `netCDF4`, `h5netcdf`, `scipy`                         |
+|                                     | `.nc4`                                                                       | `NetCDF4`                                              | `netcdf4`, `h5netcdf`          | `netCDF4`, `h5netcdf`                                  |
+| [HDF5](#hdf5)                       | `.h5`, `.hdf5`                                                               | `HDF5`                                                 | `h5netcdf`, `netcdf4`          | `h5netcdf`, `netCDF4`                                  |
+| [NASA CDF](#nasa-cdf)               | `.cdf`                                                                       | `CDF (NASA)`                                           | `cdflib`                       | `cdflib`                                               |
+| [Zarr](#zarr)                       | `.zarr` folder, folder with Zarr metadata, `.zip` / `.zarr.zip`              | `Zarr v2`, `Zarr v3`, `Zarr v2 (ZIP)`, `Zarr v3 (ZIP)` | `zarr`                         | `zarr>=3`                                              |
+| [Zarr, remote](#remote-zarr-stores) | URL: `https://`, `http://`, `s3://`, `gs://`                                 | `Zarr (remote)`                                        | `zarr`                         | `zarr>=3`, `fsspec`, `aiohttp`; `obstore` with S3 keys |
+| [GRIB](#grib)                       | `.grib`, `.grb`                                                              | `GRIB`                                                 | `cfgrib`                       | `cfgrib`                                               |
+|                                     | `.grib2`, `.grb2`                                                            | `GRIB2`                                                | `cfgrib`                       | `cfgrib`                                               |
+| [GeoTIFF and COG](#geotiff-and-cog) | `.tif`, `.tiff`, `.geotiff`                                                  | `GeoTIFF` or `Cloud Optimized GeoTIFF (COG)`           | `rasterio`                     | `rioxarray`                                            |
+| [JPEG-2000](#jpeg-2000)             | `.jp2`, `.jpeg2000`                                                          | `JPEG-2000`                                            | `rasterio`                     | `rioxarray`                                            |
+| [Kerchunk](#kerchunk)               | `.kerchunk.json`, `.ref.json`; other `.json`, `.parquet`, `.parq` on request | `Kerchunk (virtual Zarr)`                              | `kerchunk`                     | `kerchunk`                                             |
 
-Every format also needs `xarray` (2024.10 or newer), and plots need `matplotlib`. The extension's own environment installs every package of this table except `kerchunk`: see [Python environment](python-environment.md#packages-it-contains).
+Every format also needs `xarray` (2024.10 or newer; 2025.3 or newer for Zarr), and plots need `matplotlib`. The extension's own environment installs every package of this table except `kerchunk`: see [Python environment](python-environment.md#packages-it-contains).
 
 **File Information** shows the format name (column "Shown as"), the engines available in your interpreter (`Available Engines`) and the one that opened the file (`Used Engine`).
 
@@ -25,11 +26,12 @@ Every format also needs `xarray` (2024.10 or newer), and plots need `matplotlib`
 
 The viewer chooses the format from the file name, not from the content, in this order:
 
-1. A name ending with `.zip`: the archive is searched for a Zarr store. Without one, the file is refused (`This ZIP archive is not a Zarr store (no zarr.json or .zgroup found).`).
-2. A name ending with `.kerchunk.json` or `.ref.json`, or a file opened with **Open as Kerchunk / virtual Zarr**: Kerchunk references.
-3. The extension of the table above.
-4. A folder with another name (or no extension) that holds `zarr.json`, `.zgroup`, `.zarray` or `.zmetadata`: Zarr.
-5. Anything else: `Unsupported file format: <extension>`.
+1. A URL whose scheme is `https`, `http`, `s3`, `gs` or `gcs`: a remote Zarr store (see [Remote Zarr stores](#remote-zarr-stores)).
+2. A name ending with `.zip`: the archive is searched for a Zarr store. Without one, the file is refused (`This ZIP archive is not a Zarr store (no zarr.json or .zgroup found).`).
+3. A name ending with `.kerchunk.json` or `.ref.json`, or a file opened with **Open as Kerchunk / virtual Zarr**: Kerchunk references.
+4. The extension of the table above.
+5. A folder with another name (or no extension) that holds `zarr.json`, `.zgroup`, `.zarray` or `.zmetadata`: Zarr.
+6. Anything else: `Unsupported file format: <extension>`.
 
 The engines of the format are then tried in order. Engines whose package is not installed are skipped. The first engine that opens the file wins; when all fail, the viewer shows the error of the last one.
 
@@ -60,6 +62,8 @@ Only two decoding settings apply: `scientificDataViewer.decoding.maskAndScale` `
 
 Zarr stores in format 2 and 3 are read with the `zarr` engine and zarr-python 3 (`zarr>=3`). A zarr 2.x installation counts as missing. **File Information** shows the format version of the store: `Zarr v2` or `Zarr v3`.
 
+Zarr needs Python 3.11 or newer (zarr-python 3 needs it), zarr-python 3 and xarray 2025.3 or newer: older xarray releases cannot open a Zarr store with zarr-python 3. With an older xarray, the `zarr` engine is reported missing, with `Missing dependencies for Zarr v3 files: xarray>=2025.3` (fix: `pip install "xarray>=2025.3"`). The other formats keep the floor of xarray 2024.10.
+
 A store can be:
 
 - a folder named `*.zarr`: right-click, **Open Scientific Data Viewer**;
@@ -69,6 +73,16 @@ A store can be:
 `scientificDataViewer.maxFileSize` does not apply to folders, and the size shown for a folder store is approximate.
 
 Options for the `zarr` engine in `engineBackendKwargs`: `consolidated`, `zarr_format`, `use_zarr_fill_value_as_mask`. ZIP stores are always opened with `consolidated=False`.
+
+### Remote Zarr stores
+
+A Zarr store on a server opens by its URL (**Open Remote Dataset (Zarr URL)...**) or from a STAC catalog (the **Remote Data (Zarr)** view). The task is described in [Remote data](remote-data.md).
+
+- URLs: `https://` and `http://`, `s3://bucket/path` (read from `https://s3.<region>.amazonaws.com/bucket/path`), `gs://bucket/path` or `gcs://bucket/path` (read from `https://storage.googleapis.com/bucket/path`). Other schemes, such as `abfs://`, are refused.
+- Packages: `zarr>=3` and xarray 2025.3 or newer as for a local store, plus `fsspec` and `aiohttp`, which read the store over HTTP. Without them: `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`, and an **Install fsspec and aiohttp** link on the error page. Stores opened with S3 keys also need `obstore` and zarr-python 3.0.7 or newer.
+- **File Information** shows the URL, `Format: Zarr (remote)` without the format version, `Used Engine: zarr`, and no size.
+- The store needs consolidated metadata (`.zmetadata`, or `consolidated_metadata` in `zarr.json`): object stores do not list their files to anonymous HTTP clients. Without it, the viewer says `The store at <URL> shows no variable and no group.`
+- The decoding settings, **Reopen raw** and the `zarr` keys of `engineBackendKwargs` apply as for a local store. `scientificDataViewer.maxFileSize` does not apply; plots have a download budget instead, `scientificDataViewer.remote.maxDownloadMB` (see [The download budget](remote-data.md#the-download-budget)).
 
 ## GRIB
 
@@ -126,4 +140,4 @@ Known limits: Parquet references are checked less, and their relative paths are 
 
 ## Formats that are not supported
 
-The viewer refuses other files with `Unsupported file format: <extension>` (`Unsupported file format: no extension` for a folder that is not a Zarr store), followed by `Supported formats: NetCDF, CDF, HDF5, Zarr (directory or ZIP), GRIB, GeoTIFF, JPEG-2000 and Kerchunk references.` To ask for a format, open an issue with the [feature request template](https://github.com/etienneschalk/scientific-data-viewer/issues/new?template=feature_request.yml).
+Only Zarr stores open by URL: a NetCDF, GRIB or GeoTIFF file on a server must be downloaded first (Kerchunk references to remote files are the exception). The viewer refuses other files with `Unsupported file format: <extension>` (`Unsupported file format: no extension` for a folder that is not a Zarr store), followed by `Supported formats: NetCDF, CDF, HDF5, Zarr (directory or ZIP), GRIB, GeoTIFF, JPEG-2000 and Kerchunk references.` To ask for a format, open an issue with the [feature request template](https://github.com/etienneschalk/scientific-data-viewer/issues/new?template=feature_request.yml).
