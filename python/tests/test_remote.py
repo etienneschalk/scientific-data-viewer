@@ -3,14 +3,20 @@
 The server stands in for public object stores. Its modes reproduce what the
 real ones did in docs/design/REMOTE_ZARR.md § 3: S3-compatible stores answer
 403 for a key that does not exist, private stores refuse every key, and no
-object store lists a directory to an anonymous HTTP client.
+object store lists a directory to an anonymous HTTP client. For credentials,
+it checks an Authorization header or an S3 signature (AWS Signature V4).
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
+import hmac
 import json
+import re
 import threading
 import urllib.parse
+from dataclasses import replace
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -27,8 +33,11 @@ from sdv_backend.opening import OpenedData
 from sdv_backend.plotting.api import create_plot
 from sdv_backend.plotting.options import PlotOptions
 from sdv_backend.remote import (
+    Credentials,
     DownloadBudgetExceeded,
     RemoteUrl,
+    credential_target,
+    credentials_for,
     download_budget_refusal,
     is_remote_url,
     public_https_url,
@@ -55,8 +64,32 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
     refuse_all = False
     # Azure Blob Storage of Planetary Computer: 409 for a request without it
     required_sig = ""
+    # A server behind a login: 401 without this Authorization header
+    required_authorization = ""
+    # An S3 service: 403 without a valid signature of these (key id, secret)
+    s3_keys: tuple[str, ...] = ()
+    # Answer every request with a redirect to this base URL
+    redirect_to = ""
+    # Authorization header of each request, when a list is given
+    seen: list | None = None
 
     def send_head(self):
+        if self.seen is not None:
+            self.seen.append(self.headers.get("Authorization"))
+        if self.redirect_to:
+            self.send_response(302)
+            self.send_header("Location", self.redirect_to + self.path)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        if self.required_authorization and (
+            self.headers.get("Authorization") != self.required_authorization
+        ):
+            self.send_error(401)
+            return None
+        if self.s3_keys and not _signed_with(self, *self.s3_keys):
+            self.send_error(403)
+            return None
         if self.refuse_all:
             self.send_error(403)
             return None
@@ -73,14 +106,63 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def _hmac(key: bytes, text: str) -> bytes:
+    return hmac.new(key, text.encode(), hashlib.sha256).digest()
+
+
+def _signed_with(request: SimpleHTTPRequestHandler, key_id: str, secret: str) -> bool:
+    """Whether the request carries a valid AWS Signature V4 of these keys, as an
+    S3 service checks it (only what a GET or HEAD of obstore signs)."""
+    match = re.fullmatch(
+        r"AWS4-HMAC-SHA256 Credential=([^/]+)/(\d{8})/([^/]+)/s3/aws4_request, ?"
+        r"SignedHeaders=([^,]+), ?Signature=([0-9a-f]+)",
+        request.headers.get("Authorization", ""),
+    )
+    if not match or match[1] != key_id:
+        return False
+    date, region, signed, signature = match[2], match[3], match[4].split(";"), match[5]
+    parts = urllib.parse.urlsplit(request.path)
+    query = "&".join(
+        sorted(p if "=" in p else f"{p}=" for p in parts.query.split("&") if p)
+    )
+    canonical = "\n".join(
+        [
+            request.command,
+            parts.path,
+            query,
+            "".join(f"{name}:{request.headers[name].strip()}\n" for name in signed),
+            ";".join(signed),
+            request.headers["x-amz-content-sha256"],
+        ]
+    )
+    scope = f"{date}/{region}/s3/aws4_request"
+    text = "\n".join(
+        [
+            "AWS4-HMAC-SHA256",
+            request.headers["x-amz-date"],
+            scope,
+            hashlib.sha256(canonical.encode()).hexdigest(),
+        ]
+    )
+    key = _hmac(
+        _hmac(_hmac(_hmac(f"AWS4{secret}".encode(), date), region), "s3"),
+        "aws4_request",
+    )
+    expected = hmac.new(key, text.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
 @pytest.fixture
 def serve(tmp_path: Path):
-    """``serve(missing_status=404, refuse_all=False, required_sig="")`` -> base
-    URL of ``tmp_path``."""
+    """``serve(missing_status=404, refuse_all=False, required_sig="", **options)``
+    -> base URL of ``tmp_path``; options: other ``_ObjectStoreHandler`` attributes."""
     servers: list[ThreadingHTTPServer] = []
 
     def start(
-        missing_status: int = 404, refuse_all: bool = False, required_sig: str = ""
+        missing_status: int = 404,
+        refuse_all: bool = False,
+        required_sig: str = "",
+        **options: object,
     ) -> str:
         handler = type(
             "Handler",
@@ -89,6 +171,7 @@ def serve(tmp_path: Path):
                 "missing_status": missing_status,
                 "refuse_all": refuse_all,
                 "required_sig": required_sig,
+                **options,
             },
         )
         server = ThreadingHTTPServer(
@@ -170,12 +253,15 @@ def test_403_for_a_missing_key_reads_as_absent(tmp_path: Path, serve) -> None:
 
 def test_a_private_store_is_refused(tmp_path: Path, serve) -> None:
     store = _write_store(tmp_path)
+    base = serve(refuse_all=True)
 
-    result = get_file_info(RemoteUrl(f"{serve(refuse_all=True)}/{store}"))
+    result = get_file_info(RemoteUrl(f"{base}/{store}"))
 
     assert isinstance(result, FileInfoError)
     assert "refused anonymous access (HTTP 403)" in result.error
-    assert "Only public data" in result.suggestion
+    assert result.suggestion.startswith(
+        f"If you have access to it, save credentials for {credential_target(base)}:"
+    )
 
 
 def test_no_store_at_the_url(serve) -> None:
@@ -498,3 +584,139 @@ def test_locations_and_url_forms(monkeypatch) -> None:
     )
     assert store_root_url("https://host/a.zarr/zarr.json") == "https://host/a.zarr"
     assert store_root_url(" https://host/a.zarr/ ") == "https://host/a.zarr"
+
+
+# Credentials (P4): a token or a user and password in an Authorization header,
+# S3 keys signing the requests (obstore). The local server checks them.
+
+SECRET = "T0K3N+s3cr3t/="  # pragma: allowlist secret
+
+
+def _saved(
+    base: str, kind: str = "token", secret: str = SECRET, user: str = ""
+) -> Credentials:
+    return Credentials(credential_target(base), kind, secret, user)
+
+
+def test_credential_targets() -> None:
+    assert credential_target("s3://my-bucket/a/b.zarr") == "s3://my-bucket"
+    assert credential_target("gcs://bucket/x.zarr") == "gs://bucket"
+    assert (
+        credential_target("https://me@Data.Example.org:8443/x.zarr")
+        == "https://data.example.org:8443"
+    )
+    assert (
+        credential_target("http://127.0.0.1:9000/bucket/s.zarr")
+        == "http://127.0.0.1:9000"
+    )
+
+
+def test_credentials_are_read_for_their_target_only(monkeypatch) -> None:
+    saved = {"target": "https://data.example.org", "kind": "token", "secret": SECRET}
+    monkeypatch.setenv(remote.CREDENTIALS_ENV, json.dumps(saved))
+
+    credentials = credentials_for("https://data.example.org/x.zarr")
+
+    assert credentials == Credentials("https://data.example.org", "token", SECRET)
+    assert SECRET not in repr(credentials)
+    assert credentials_for("https://other.example.org/x.zarr") is None
+    monkeypatch.setenv(remote.CREDENTIALS_ENV, "{not json")
+    assert credentials_for("https://data.example.org/x.zarr") is None
+
+
+@pytest.mark.filterwarnings("ignore:Consolidated metadata")
+@pytest.mark.parametrize("kind", ["token", "basic"])
+def test_a_store_behind_a_login_opens_with_its_credentials(
+    tmp_path: Path, serve, kind: str
+) -> None:
+    store = _write_store(tmp_path)
+    pair = base64.b64encode(f"me:{SECRET}".encode()).decode()
+    expected = f"Bearer {SECRET}" if kind == "token" else f"Basic {pair}"
+    base = serve(required_authorization=expected)
+    location = RemoteUrl(f"{base}/{store}", credentials=_saved(base, kind, user="me"))
+
+    info = get_file_info(location)
+    plot = create_plot(
+        replace(location, max_download_bytes=2000),
+        "/temperature",
+        PlotOptions(dimension_slices={"time": 0}),
+    )
+
+    assert isinstance(info, FileInfoResult), info
+    assert (
+        f"'{base}/{store}',  # remote store (fsspec HTTP, credentials of {base})"
+        in info.open_report.call
+    )
+    assert isinstance(plot, CreatePlotResult), plot
+    assert get_file_info(RemoteUrl(f"{base}/{store}")).error.startswith(
+        f"127.0.0.1:{base.rsplit(':', 1)[1]} refused anonymous access (HTTP 401)"
+    )
+
+
+def test_wrong_credentials_are_named_as_such(tmp_path: Path, serve) -> None:
+    store = _write_store(tmp_path)
+    base = serve(required_authorization=f"Bearer {SECRET}")
+
+    result = get_file_info(
+        RemoteUrl(f"{base}/{store}", credentials=_saved(base, secret="expired"))
+    )
+
+    assert isinstance(result, FileInfoError)
+    assert f"refused the credentials saved for {base} (HTTP 401)" in result.error
+    assert "expired" not in result.error + result.suggestion
+
+
+def test_a_token_is_not_sent_to_the_host_a_store_redirects_to(
+    tmp_path: Path, serve
+) -> None:
+    store = _write_store(tmp_path)
+    seen: list = []
+    other_host = serve(seen=seen).replace("127.0.0.1", "localhost")
+    base = serve(redirect_to=other_host)
+
+    result = get_file_info(RemoteUrl(f"{base}/{store}", credentials=_saved(base)))
+
+    assert isinstance(result, FileInfoResult), result
+    assert seen and set(seen) == {None}
+
+
+@pytest.mark.filterwarnings("ignore:Consolidated metadata")
+def test_s3_keys_sign_the_requests(tmp_path: Path, serve) -> None:
+    pytest.importorskip("obstore")
+    (tmp_path / "bucket").mkdir()
+    store = _write_store(tmp_path / "bucket")
+    # Without the ListBucket right, S3 answers 403 for a key that does not exist
+    base = serve(missing_status=403, s3_keys=("KEYID", SECRET))
+    keys = _saved(base, "s3", user="KEYID")
+    location = RemoteUrl(f"{base}/bucket/{store}", credentials=keys)
+
+    info = get_file_info(location)
+    plot = create_plot(
+        replace(location, max_download_bytes=2000),
+        "/temperature",
+        PlotOptions(dimension_slices={"time": 0}),
+    )
+    wrong = get_file_info(replace(location, credentials=replace(keys, secret="x")))
+
+    assert isinstance(info, FileInfoResult), info
+    assert (
+        f"# remote store (obstore S3, credentials of {base})" in info.open_report.call
+    )
+    assert isinstance(plot, CreatePlotResult), plot
+    assert isinstance(wrong, FileInfoError)
+    assert f"refused the credentials saved for {base} (HTTP 403)" in wrong.error
+
+
+def test_the_cli_reads_the_credentials_of_its_store(
+    tmp_path: Path, serve, capsys, monkeypatch
+) -> None:
+    store = _write_store(tmp_path)
+    base = serve(required_authorization=f"Bearer {SECRET}")
+    saved = {"target": base, "kind": "token", "secret": SECRET}
+    monkeypatch.setenv(remote.CREDENTIALS_ENV, json.dumps(saved))
+
+    assert _run(parse_cli_args(["info", f"{base}/{store}"])) == 0
+
+    output = capsys.readouterr().out
+    assert json.loads(output)["result"]["used_engine"] == "zarr"
+    assert SECRET not in output

@@ -48,6 +48,10 @@ export function remoteUrlError(text: string): string | undefined {
     if (!REMOTE_SCHEMES.includes(match[1].toLowerCase())) {
         return `"${match[1]}://" is not supported: use https://, http://, s3:// or gs://`;
     }
+    if (match[2].includes('@')) {
+        // It would show in the tab title, Recent, the logs and the open report
+        return 'Remove the user and password from the URL: save them with "Add Credentials for a Remote Store..." instead';
+    }
     // The host (or bucket) is missing
     return match[2] ? undefined : usage;
 }
@@ -73,7 +77,7 @@ export async function promptRemoteDatasetUri(): Promise<
     const clipboard = (await vscode.env.clipboard.readText()).trim();
     const text = await vscode.window.showInputBox({
         title: 'Open Remote Dataset (Zarr)',
-        prompt: 'URL of a public Zarr store: https://, s3:// or gs:// (no login)',
+        prompt: 'URL of a Zarr store: https://, s3:// or gs:// (behind a login: Add Credentials for a Remote Store... first)',
         placeHolder: REMOTE_URL_EXAMPLE,
         value: remoteUrlError(clipboard) === undefined ? clipboard : '',
         ignoreFocusOut: true,

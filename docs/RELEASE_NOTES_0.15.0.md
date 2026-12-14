@@ -3,9 +3,10 @@
 **TL;DR** — Find public Zarr data in STAC catalogs, open it by a click or by its URL, and look inside it without downloading it.
 
 - **Remote Data (Zarr) view** in the Explorer: public STAC catalogs (ESA EOPF Sentinel products and Copernicus Marine by default), down to their collections, items and Zarr stores. Search a collection by date, area and cloud cover. Hover a store to see the dimensions and variables its catalog declares; click it to open it.
-- **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS, AWS open data and Microsoft Planetary Computer (signed with its anonymous read tokens). Public data only.
+- **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS, AWS open data and Microsoft Planetary Computer (signed with its anonymous read tokens).
+- **Stores behind a login**: **Add Credentials for a Remote Store...** saves a token, a user and password, or S3 access keys for one bucket or one server, in VS Code's secret storage. They are sent to that bucket or server only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution. The size also shows next to **Create Plot** before you click, and follows the dimension slices you type.
-- The extension's own Python environment gains `fsspec` and `aiohttp`, and is rebuilt once at the first start.
+- The extension's own Python environment gains `fsspec`, `aiohttp` and `obstore`, and is rebuilt once at the first start.
 
 ## Rationale
 
@@ -31,9 +32,20 @@ The catalog list is a URL list that VS Code requests on its own, so it follows t
 
 One request goes to a third party: Microsoft Planetary Computer keeps its data in Azure storage accounts that refuse anonymous reads, and gives anyone a read token for one account and container. When a store on `*.blob.core.windows.net` refuses an anonymous request, the Python side asks Planetary Computer for that token (the request names the account and the container), and sends it to that store only. A public Azure store asks nothing. The token is valid about 45 minutes and is shown nowhere.
 
+### Credentials
+
+Much of the data worth looking at needs a login: a team's own bucket, CDSE's S3 endpoint, DestinE's Earth Data Hub, NASA Earthdata. Without credentials, the viewer stopped at "refused anonymous access". 0.15 takes them, with the smallest surface that still covers these services:
+
+- **Saved by hand, for one target.** **Add Credentials for a Remote Store...** (Command Palette, the `...` menu of the Remote Data view, or the **Add credentials** link of the error page) asks for a bucket (`s3://bucket`, `gs://bucket`) or a server (`https://host`), then a token, a user and password, or S3 access keys. The extension never reads the files of other tools (`~/.aws/credentials`, `.netrc`): it sends only what you gave it.
+- **Kept in VS Code's secret storage** (the OS keychain), never in `settings.json`. A Python run gets the credentials of its own store only, in an environment variable: never on its command line, in the logs, the open report (it says `credentials of https://host`) or an exported page.
+- **Sent to that target only.** A token goes in the `Authorization` header of the store's requests; when a store redirects to another host (a CDN), aiohttp drops it. Catalogs never bring credentials, and the Remote Data view still calls catalogs anonymously.
+- **S3 keys sign the requests** (AWS Signature V4) through `obstore`, the Rust object-store client: for AWS (`s3://bucket/...`) and for S3-compatible services at an `https://` address (CDSE, MinIO: `https://host/bucket/...`).
+
+A store that refuses anonymous access now says which target to save credentials for; refused credentials are named as such, with how to replace them.
+
 ### How it reads them
 
-Anonymous `s3://` and `gs://` objects are plain HTTPS, so every store is read through fsspec's HTTP file system: no AWS or Google SDK, no credentials. What changes from a local file, each measured on real stores:
+Anonymous `s3://` and `gs://` objects are plain HTTPS, so every store is read through fsspec's HTTP file system: no AWS or Google SDK. Only stores with saved S3 keys go through `obstore`. What changes from a local file, each measured on real stores:
 
 - **No default indexes at opening** (xarray 2025.7.1 and later): xarray otherwise reads every 1D coordinate to build its indexes. Opening AWS MUR SST took 31 seconds and 1,297 requests; it now takes under a second and 6 requests. The viewer selects by position, so it needs no index.
 - **No min / max of datetime variables** for a remote store: reading the time axis of MUR SST in full took 27 seconds, and the viewer does not show these values.
@@ -54,8 +66,8 @@ The budget also stops a known limitation of the automatic layout on remote store
 
 ## Upgrade notes
 
-- **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec` and `aiohttp` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
-- **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link.
+- **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec`, `aiohttp` and `obstore` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
+- **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link. S3 keys also need `pip install obstore` (link on the error page too); tokens and passwords do not.
 - New settings: `scientificDataViewer.remote.maxDownloadMB` (default 64) and `scientificDataViewer.remote.catalogs` (user settings only; default: EOPF and Copernicus Marine).
 - A new view, **Remote Data (Zarr)**, appears folded at the bottom of the Explorer. It requests nothing until you unfold a catalog. Right-click its title > **Hide** if you do not need it.
 - Nothing changes for local files.
@@ -77,10 +89,12 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 11. In the EOPF product of step 1, next to **Create Plot** of `r10m/b04`: `Reads about 302.0 MB, above the 64.0 MB budget`; of `r60m/b04`: `Reads at most 6.7 MB`. In the **Settings** of `r10m/b04`, type `y` `4096` : `8192`, `x` `2048` : `8192`: the note becomes `Reads at most 50.3 MB`.
 12. Hover **static** (step 9's item): `Dimensions: latitude -80 to 90 (step 0.08333), …` and `Variables (3): deptho (Sea floor depth below geoid, m), …`.
 13. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
+14. A store of yours behind a login: open it, click **Add credentials** on the error page, enter the token or keys: the panel reloads and shows the store; Troubleshooting > How this file was opened says `credentials of <target>`, not the secret. **Remove Credentials for a Remote Store...**, then **Refresh**: refused again.
 
 ## Known limitations
 
-- **Public data only.** Stores that need a login are refused with a message (NASA Earthdata, CDSE). Planned in a later phase of the design. Microsoft Planetary Computer is signed because its tokens are anonymous; its catalog is not listed by default (**Add STAC Catalog...** with `https://planetarycomputer.microsoft.com/api/stac/v1`), and its `abfs://` assets are refused (open the `zarr-https` one).
+- **Credentials are typed in the extension**, one set per bucket or server: no AWS profiles, `.netrc` or `gcloud` login. Tokens that expire (DestinE, CDSE: minutes to hours) are pasted again when refused. A private STAC catalog cannot be browsed. Tested against local servers only (a token, a password, S3 Signature V4), not yet against AWS, CDSE or DestinE. An `http://` target gets its credentials in clear: use `https://` except for local test servers.
+- Microsoft Planetary Computer is signed because its tokens are anonymous; its catalog is not listed by default (**Add STAC Catalog...** with `https://planetarycomputer.microsoft.com/api/stac/v1`), and its `abfs://` assets are refused (open the `zarr-https` one).
 - **Search only on STAC APIs**, by date, area and cloud cover. A static catalog (Copernicus Marine) is browsed, not searched; VS Code's tree filter (type while the view has focus) finds a product among the ones shown.
 - **No preview** of an item (thumbnail, footprint on a map): the tooltip shows its date, cloud cover, platform and product type, and the dimensions and variables its catalog declares (Copernicus Marine, Planetary Computer; EOPF declares none).
 - **Private addresses are told by the URL only**: a public host name that resolves to a private address is not detected.
@@ -103,7 +117,8 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only) |
 | **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                               |
 | **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed  |
-| **Changed**     | `fsspec` and `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page            |
+| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only     |
+| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page    |
 | **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
 | **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |
 | **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)        |

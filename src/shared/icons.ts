@@ -35,6 +35,9 @@ export const ICONS = {
     install: icon(
         '<path d="M8 1.75 13.5 4.5v7L8 14.25 2.5 11.5v-7z"/><path d="M2.5 4.5 8 7.25l5.5-2.75M8 7.25v7"/>',
     ),
+    key: icon(
+        '<circle cx="5" cy="8" r="2.5"/><path d="M7.5 8h6M11.5 8v2.5M13.5 8v2"/>',
+    ),
     settings: icon(
         '<path d="M2.5 4.5h2M7.5 4.5h6M2.5 8h6.5M12 8h1.5M2.5 11.5h1M6.5 11.5h7"/><circle cx="6" cy="4.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5" cy="11.5" r="1.5"/>',
     ),

@@ -20,6 +20,7 @@ import {
     EngineBackendKwargs,
 } from '../common/config';
 import { datasetLocation, isRemoteUri } from '../common/remote';
+import { CredentialStore } from '../remote/credentials';
 import {
     DataInfoPythonResponse,
     CreatePlotPythonResponse,
@@ -239,7 +240,10 @@ export const REMOTE_MIN_PLOT_TIMEOUT_MS = 60 * 1000;
 export class DataProcessor {
     private readonly scriptPath: string;
 
-    constructor(private pythonManager: PythonManager) {
+    constructor(
+        private pythonManager: PythonManager,
+        private credentials?: CredentialStore,
+    ) {
         this.scriptPath = path.join(
             __dirname,
             '../../../python',
@@ -249,6 +253,15 @@ export class DataProcessor {
 
     get pythonManagerInstance(): PythonManager {
         return this.pythonManager;
+    }
+
+    /** The credentials saved for a remote store, for the backend's environment. */
+    private async environmentFor(
+        uri: vscode.Uri,
+    ): Promise<Record<string, string>> {
+        return isRemoteUri(uri) && this.credentials
+            ? this.credentials.environmentFor(datasetLocation(uri))
+            : {};
     }
 
     /**
@@ -293,6 +306,7 @@ export class DataProcessor {
                 true,
                 operationId,
                 DATA_INFO_TIMEOUT_MS,
+                await this.environmentFor(uri),
             )) as DataInfoPythonResponse;
             timer.finish('getDataInfo');
             return pythonResponse;
@@ -349,6 +363,7 @@ export class DataProcessor {
                 true,
                 plot.operationId,
                 timeoutMs,
+                await this.environmentFor(uri),
             )) as CreatePlotPythonResponse;
         } catch (error) {
             Logger.error(

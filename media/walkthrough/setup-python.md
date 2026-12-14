@@ -42,7 +42,7 @@ The interpreter needs Python 3.10 or newer, and these packages:
 | NASA CDF                | `cdflib`                                          |
 | Kerchunk (experimental) | `kerchunk`                                        |
 | `seaborn:` colormaps    | `seaborn`                                         |
-| Remote Zarr (by URL)    | `fsspec`, `aiohttp`                               |
+| Remote Zarr (by URL)    | `fsspec`, `aiohttp`; `obstore` with S3 keys       |
 
 To open the sample file, `xarray`, `netCDF4` and `matplotlib` are enough:
 

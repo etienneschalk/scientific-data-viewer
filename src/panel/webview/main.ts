@@ -10,6 +10,7 @@ import { ICONS } from '../../shared/icons';
 import { messageBus } from './bus';
 import {
     displayGlobalError,
+    executeAddCredentialsCommand,
     executeInstallPackagesCommand,
     executeShowLogsCommand,
     executeShowSettingsCommand,
@@ -206,6 +207,7 @@ const PLOT_ACTIONS: Record<string, (controls: HTMLElement) => unknown> = {
 const ACTIONS: Record<string, (element: HTMLElement) => unknown> = {
     'show-logs': () => executeShowLogsCommand(),
     'show-settings': () => executeShowSettingsCommand(),
+    'add-credentials': () => executeAddCredentialsCommand(),
     'set-raw-mode': (element) => setRawMode(element.dataset.raw === 'true'),
     'install-packages': (element) =>
         executeInstallPackagesCommand(

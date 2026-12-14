@@ -34,12 +34,14 @@ import { CreatePlotResponse } from '../shared/plotLayout';
 import { ThemeManager } from './ThemeManager';
 import { PerformanceTimer } from '../common/PerformanceTimer';
 import { datasetLocation, isRemoteUri, remoteSaveBase } from '../common/remote';
+import { CMD_ADD_REMOTE_CREDENTIALS } from '../remote/credentials';
 
 /** Commands the webview may run through `executeCommand`. */
 export const WEBVIEW_ALLOWED_COMMANDS: ReadonlySet<string> = new Set([
     CMD_SHOW_LOGS,
     CMD_SHOW_SETTINGS,
     CMD_PYTHON_INSTALL_PACKAGES,
+    CMD_ADD_REMOTE_CREDENTIALS,
 ]);
 
 const GEOTIFF_EXTENSIONS = ['.tif', '.tiff', '.geotiff'];
@@ -471,6 +473,17 @@ export class UIController {
             throw new Error(`Command not allowed from the webview: ${command}`);
         }
         Logger.info(`[UIController] 🔧 Executing command: ${command}`);
+        if (command === CMD_ADD_REMOTE_CREDENTIALS) {
+            // For this panel's store, whatever the webview sends; reload with them
+            const saved = await vscode.commands.executeCommand(
+                command,
+                this.fileUri ? datasetLocation(this.fileUri) : undefined,
+            );
+            if (saved) {
+                await this.refresh();
+            }
+            return saved;
+        }
         return vscode.commands.executeCommand(command, ...(args ?? []));
     }
 

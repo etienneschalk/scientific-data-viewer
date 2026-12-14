@@ -1,18 +1,22 @@
-"""Remote Zarr stores, opened by URL (public HTTPS, S3 and Google Cloud Storage).
+"""Remote Zarr stores, opened by URL (HTTPS, S3 and Google Cloud Storage).
 
-Anonymous ``s3://`` and ``gs://`` objects are plain HTTPS, so every store is
-read through fsspec's HTTP file system (aiohttp): no cloud SDK, no
-credentials. Measurements and choices: ``docs/design/REMOTE_ZARR.md``.
+Anonymous ``s3://`` and ``gs://`` objects are plain HTTPS, so a store is read
+through fsspec's HTTP file system (aiohttp), with no cloud SDK. Credentials the
+user saved for a store (``Credentials``) add an Authorization header, or sign
+S3 requests through obstore. Measurements and choices:
+``docs/design/REMOTE_ZARR.md``.
 """
 
+import base64
 import inspect
 import json
 import math
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Hashable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -31,6 +35,11 @@ METADATA_KEYS: frozenset[str] = frozenset(
     {"zarr.json", ".zmetadata", ".zgroup", ".zarray", ".zattrs"}
 )
 USER_AGENT = "scientific-data-viewer"
+# Credentials of the store opened, set by the extension from its secret storage
+CREDENTIALS_ENV = "SDV_REMOTE_CREDENTIALS"
+# Bearer token, user and password (HTTP Basic), S3 access keys (signed requests)
+CREDENTIAL_KINDS: tuple[str, ...] = ("token", "basic", "s3")
+ADD_CREDENTIALS = "Scientific Data Viewer: Add Credentials for a Remote Store..."
 # Microsoft Planetary Computer: anonymous read tokens for its Azure containers
 AZURE_BLOB_HOST = ".blob.core.windows.net"
 PLANETARY_COMPUTER_TOKEN = (
@@ -47,12 +56,26 @@ _NO_DEFAULT_INDEXES: dict[str, bool] = (
 
 
 @dataclass(frozen=True)
+class Credentials:
+    """What the user saved for one target (``credential_target``), from VS
+    Code's secret storage. Sent to the store of that target only; the secret is
+    in no repr, message or log line."""
+
+    target: str
+    kind: str  # one of CREDENTIAL_KINDS
+    secret: str = field(repr=False)  # token, password or S3 secret access key
+    user: str = ""  # HTTP Basic user, S3 access key id
+    region: str = ""  # S3 only; empty: the bucket's (AWS) or us-east-1
+
+
+@dataclass(frozen=True)
 class RemoteUrl:
     """A remote Zarr store: the data location when it is a URL, not a path."""
 
     url: str
     # Plots only: data bytes a plot may download before it is stopped
     max_download_bytes: int | None = None
+    credentials: Credentials | None = None
     # Remote stores are Zarr; read where the code expects a path's suffix
     suffix = ".zarr"
 
@@ -89,6 +112,45 @@ def store_root_url(url: str) -> str:
     url = url.strip().rstrip("/")
     head, _, last = url.rpartition("/")
     return head if last in METADATA_KEYS else url
+
+
+def credential_target(url: str) -> str:
+    """What credentials are saved for: ``s3://bucket``, ``gs://bucket`` or
+    ``https://host[:port]``, the same in the extension (``credentialTarget``).
+    One bucket or one server: credentials never go to another host."""
+    parts = urllib.parse.urlsplit(url.strip())
+    scheme = "gs" if parts.scheme.lower() == "gcs" else parts.scheme.lower()
+    return f"{scheme}://{parts.netloc.rpartition('@')[2].lower()}"
+
+
+def credentials_for(url: str) -> Credentials | None:
+    """The credentials the extension passed for ``url`` (``CREDENTIALS_ENV``),
+    or None. It passes those of the URL's target only; others are ignored."""
+    text = os.environ.get(CREDENTIALS_ENV)
+    if not text:
+        return None
+    try:
+        data = json.loads(text)
+        credentials = Credentials(
+            target=str(data["target"]),
+            kind=str(data["kind"]),
+            secret=str(data["secret"]),
+            user=str(data.get("user") or ""),
+            region=str(data.get("region") or ""),
+        )
+    except (ValueError, KeyError, TypeError, AttributeError):
+        logger.warning("Saved credentials ignored: not in the expected form")
+        return None
+    if (
+        credentials.kind not in CREDENTIAL_KINDS
+        or credentials.target != credential_target(url)
+    ):
+        logger.warning(
+            f"Credentials for {credentials.target} ({credentials.kind}) ignored "
+            f"for {url}"
+        )
+        return None
+    return credentials
 
 
 def public_https_url(url: str) -> str:
@@ -351,26 +413,101 @@ def _size_text(size: float) -> str:
 def remote_open_location(location: RemoteUrl) -> tuple[Any, dict[str, Any], str]:
     """What xarray opens for a remote store (see ``opening._open_location``):
     the store, extra keywords (no default indexes), and how the report of the
-    opening shows it."""
+    opening shows it (never a secret)."""
     from zarr.storage import FsspecStore
 
-    url = public_https_url(store_root_url(location.url))
+    credentials = location.credentials
+    if credentials and credentials.kind == "s3":
+        inner, url = _s3_store(store_root_url(location.url), credentials)
+        how = f"obstore S3, credentials of {credentials.target}"
+    else:
+        url = public_https_url(store_root_url(location.url))
+        # A store opened with credentials is not one of Planetary Computer
+        params = {} if credentials else planetary_computer_params(url)
+        inner = FsspecStore.from_url(
+            url,
+            read_only=True,
+            storage_options={
+                # aiohttp reads HTTPS_PROXY / NO_PROXY only when asked to
+                "client_kwargs": {"trust_env": True},
+                # aiohttp drops Authorization on a redirect to another host
+                "headers": {"User-Agent": USER_AGENT, **_authorization(credentials)},
+                # Added to every request of this store's file system, and no other
+                "params": params,
+            },
+        )
+        how = (
+            f"fsspec HTTP, credentials of {credentials.target}"
+            if credentials
+            else "fsspec HTTP, Planetary Computer token"
+            if params
+            else "fsspec HTTP"
+        )
     logger.info(f"Opening remote Zarr store {url}")
-    params = planetary_computer_params(url)
-    http = FsspecStore.from_url(
-        url,
-        read_only=True,
-        storage_options={
-            # aiohttp reads HTTPS_PROXY / NO_PROXY only when asked to
-            "client_kwargs": {"trust_env": True},
-            "headers": {"User-Agent": USER_AGENT},
-            # Added to every request of this store's file system, and no other
-            "params": params,
+    store = _remote_store(inner, url, location.max_download_bytes)
+    return store, dict(_NO_DEFAULT_INDEXES), f"{url!r}  # remote store ({how})"
+
+
+def _authorization(credentials: Credentials | None) -> dict[str, str]:
+    """The Authorization header of a token or a user and password."""
+    if credentials is None:
+        return {}
+    if credentials.kind == "token":
+        return {"Authorization": f"Bearer {credentials.secret}"}
+    pair = f"{credentials.user}:{credentials.secret}".encode()
+    return {"Authorization": f"Basic {base64.b64encode(pair).decode()}"}
+
+
+def _s3_store(url: str, credentials: Credentials) -> tuple[Any, str]:
+    """A zarr store signing its S3 requests with the user's access keys
+    (obstore), and its HTTPS URL. ``s3://bucket/key`` is on AWS (region of the
+    bucket unless given); ``https://endpoint/bucket/key`` on an S3-compatible
+    service (CDSE, MinIO...), path style."""
+    try:
+        from obstore.store import S3Store
+        from zarr.storage import ObjectStore
+    except ImportError as exc:
+        raise RemoteOpenError(
+            f"Opening {url} with S3 keys needs the Python package obstore.",
+            "Install it (pip install obstore), or use the extension's own "
+            "environment, which has it.",
+        ) from exc
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme.lower() == "s3":
+        bucket, key = parts.netloc, parts.path.strip("/")
+        region = credentials.region or s3_bucket_region(bucket)
+        endpoint = f"https://s3.{region}.amazonaws.com"
+    else:
+        bucket, _, key = parts.path.strip("/").partition("/")
+        region = credentials.region or "us-east-1"
+        endpoint = f"{parts.scheme}://{parts.netloc}"
+    store = S3Store(
+        bucket,
+        prefix=key or None,
+        endpoint=endpoint,
+        region=region,
+        access_key_id=credentials.user,
+        secret_access_key=credentials.secret,
+        # Path style, as for anonymous stores: bucket names with dots break
+        # the virtual-host TLS certificate
+        virtual_hosted_style_request=False,
+        client_options={
+            "allow_http": endpoint.startswith("http:"),
+            "user_agent": USER_AGENT,
         },
     )
-    store = _remote_store(http, url, location.max_download_bytes)
-    how = "fsspec HTTP, Planetary Computer token" if params else "fsspec HTTP"
-    return store, dict(_NO_DEFAULT_INDEXES), f"{url!r}  # remote store ({how})"
+    return ObjectStore(store, read_only=True), f"{endpoint}/{bucket}/{key}"
+
+
+def _http_status(exc: BaseException) -> int | None:
+    """HTTP status of a failed request: aiohttp's ``status``, or the error
+    class of obstore (not imported: it may be missing)."""
+    status = getattr(exc, "status", None)
+    if status is None:
+        return {"PermissionDeniedError": 403, "UnauthenticatedError": 401}.get(
+            type(exc).__name__
+        )
+    return status
 
 
 def planetary_computer_params(https_url: str) -> dict[str, str]:
@@ -455,16 +592,28 @@ def explain_remote_open_error(
     )
     url = location.url
     host = urllib.parse.urlsplit(store.https_url).netloc
-    status = getattr(exc, "status", None)
+    status = _http_status(exc)
     refused = status in (401, 403, 409) or (
         isinstance(exc, not_found) and store.forbidden and not store.found
     )
+    wrong_path = (
+        "Some object stores also answer 403 for a path that does not exist: "
+        "check the URL."
+    )
+    target = credential_target(url)
+    if refused and location.credentials:
+        return RemoteOpenError(
+            f"{host} refused the credentials saved for {target} "
+            f"(HTTP {status or 403}) to {url}.",
+            f"Check them: {ADD_CREDENTIALS} replaces them, Remove Credentials "
+            f"for a Remote Store... deletes them. {wrong_path}",
+        )
     if refused:
         return RemoteOpenError(
             f"{host} refused anonymous access (HTTP {status or 403}) to {url}.",
-            "Only public data can be opened: authenticated access is not supported "
-            "yet. Some object stores also answer 403 for a path that does not "
-            "exist: check the URL.",
+            f"If you have access to it, save credentials for {target}: "
+            f"Add credentials on this page, or {ADD_CREDENTIALS} (a token, a user "
+            f"and password, or S3 keys). {wrong_path}",
         )
     if isinstance(exc, not_found):
         return RemoteOpenError(
@@ -515,7 +664,7 @@ def _remote_store(inner: Any, https_url: str, max_download_bytes: int | None) ->
             try:
                 buffer = await self._store.get(key, prototype, byte_range)
             except Exception as exc:
-                if getattr(exc, "status", None) == 403:
+                if _http_status(exc) == 403:
                     self.forbidden.add(key)
                     return None
                 raise

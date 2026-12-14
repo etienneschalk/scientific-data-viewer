@@ -456,6 +456,32 @@ suite('DataProcessor Test Suite', () => {
             'lon',
         );
     });
+
+    test('a remote store run gets the credentials of its target in its environment', async () => {
+        const environments: Record<string, string>[] = [];
+        const processor = new DataProcessor(
+            {
+                ready: true,
+                executePythonFile: async (...args: unknown[]) => {
+                    environments.push(args[5] as Record<string, string>);
+                    return { result: {} };
+                },
+            } as any,
+            {
+                environmentFor: async (url: string) => ({ SAVED_FOR: url }),
+            } as any,
+        );
+
+        await processor.getDataInfo(
+            vscode.Uri.parse('https://data.example.org/x.zarr'),
+        );
+        await processor.getDataInfo(vscode.Uri.file('/path/to/test.nc'));
+
+        assert.deepStrictEqual(environments, [
+            { SAVED_FOR: 'https://data.example.org/x.zarr' },
+            {},
+        ]);
+    });
 });
 
 suite('buildCreatePlotCliArgs', () => {

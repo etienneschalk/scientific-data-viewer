@@ -20,9 +20,10 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | Planetary Computer           | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                                 |
 | Datacube in tooltips         | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                                 |
 | Estimate next to Create Plot | What each plot of a remote store reads, from the chunk grid in the encoding, updated as the slices are typed; above the budget in the warning color             |
+| Credentials                  | Token, user and password or S3 keys per bucket / server, in VS Code secret storage; one target's set in `SDV_REMOTE_CREDENTIALS` per run; S3 keys via obstore   |
 | Info of a remote store       | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                                  |
 | Saved plots and exports      | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                                   |
-| Python packages              | `fsspec`, `aiohttp` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                                     |
+| Python packages              | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                          |
 | Design and prototype         | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                               |
 | Zarr floor                   | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated                         |
 | Screenshot tool              | `--file <URL>` for a remote store                                                                                                                               |
@@ -49,6 +50,8 @@ The estimate next to Create Plot (2026-12-12, screenshot tool on Copernicus Mari
 
 EOPF v3 (GeoZarr `multiscales`, 2026-12-13, the test plan's product in `cpm_v300`): `r10m/b04` (253.8 MB) refused in 1.7 s; the refusal offers a 5120 x 6144 window (62.9 MB) and the levels `r60m` (8.4 MB), `r120m` (1.7 MB), `r360m` (186.1 kB), `r720m` (46.2 kB), in that order (they came alphabetically before: `r120m` first). `r720m/b04` plots in 2.1 s. Same figures on tile T27TUE (2026-12-12).
 
+Credentials (2026-12-14) are tested against local servers only: one asking for a token or a user and password, one checking AWS Signature V4 with the saved keys (5 signed requests per open, all verified). A redirect to another host does not carry the token (aiohttp 3.13.2). Not run yet against AWS, CDSE or DestinE stores.
+
 ## Testing
 
 ```bash
@@ -58,7 +61,7 @@ env -u ELECTRON_RUN_AS_NODE npm test
 .venv/bin/python -m pytest python/tests -q
 .venv/bin/python scripts/architecture/generate.py --check
 python scripts/generate_readme.py --no-timestamp     # README up to date
-npx vsce ls | wc -l                                   # 90 files
+npx vsce ls | wc -l                                   # 91 files
 # Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
 # Screenshots of the feature in a real VS Code (network, about 4 minutes):
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
@@ -79,3 +82,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 11. fix(remote): list the overview levels of a refusal finest first (P3)
 12. chore(remote): screenshot tour of the P3 features (20 shots), test plan on the v3 copy of its product
 13. docs(remote): the size next to Create Plot takes a new budget at the next load
+14. feat(remote): open stores behind a login: tokens, user and password, S3 keys (P4)

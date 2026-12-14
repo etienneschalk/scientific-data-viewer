@@ -1,8 +1,8 @@
 # v0.15.0 — Manual test plan
 
-About 1 hour 25 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs, and M20 a Microsoft Planetary Computer store, which needs a token. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 1 hour 40 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs, M20 a Microsoft Planetary Computer store, which needs a token, and M21 a store behind a login, with your own credentials. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
-Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed.
+Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed, except for M21.
 
 ## Before you start
 
@@ -43,11 +43,12 @@ Where to look:
 ## M1 — The command and its input box
 
 1. Copy the **EOPF S2** URL. Run the command.
-2. The box opens with the URL already in it (taken from the clipboard). Under the box: `URL of a public Zarr store: https://, s3:// or gs:// (no login)`.
+2. The box opens with the URL already in it (taken from the clipboard). Under the box: `URL of a Zarr store: https://, s3:// or gs:// (behind a login: Add Credentials for a Remote Store... first)`.
 3. Replace it with `ftp://example.com/store.zarr`: the box shows `"ftp://" is not supported: use https://, http://, s3:// or gs://`, and **Enter** does nothing.
 4. Replace it with `/home/me/data.zarr`: `Enter a URL, e.g. https://host/path/store.zarr or s3://bucket/path/store.zarr`.
-5. Press **Escape**: nothing opens.
-6. Copy some text that is not a URL (e.g. `hello`) and run the command again: the box is empty and shows the ERA5 URL as a grey example.
+5. Replace it with `https://me:secret@data.example.org/x.zarr`: `Remove the user and password from the URL: save them with "Add Credentials for a Remote Store..." instead`. <!-- pragma: allowlist secret -->
+6. Press **Escape**: nothing opens.
+7. Copy some text that is not a URL (e.g. `hello`) and run the command again: the box is empty and shows the ERA5 URL as a grey example.
 
 ## M2 — Open a Sentinel-2 product (ESA EOPF)
 
@@ -116,7 +117,7 @@ Where to look:
 
 Open each URL with the command. The viewer shows an error page with a message and a suggestion:
 
-1. `s3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr` (NASA VEDA, private): `s3.us-west-2.amazonaws.com refused anonymous access (HTTP 403) to s3://veda-data-store/…` (the server of the bucket's region).
+1. `s3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr` (NASA VEDA, private): `s3.us-west-2.amazonaws.com refused anonymous access (HTTP 403) to s3://veda-data-store/…` (the server of the bucket's region), suggestion `If you have access to it, save credentials for s3://veda-data-store: Add credentials on this page, or …`.
 2. `https://data.eodc.eu/collections/EOPF_ZARR/products/does-not-exist.zarr` (a wrong path): `No Zarr store at …: no zarr.json, .zmetadata or .zgroup there.`, suggestion `Check the URL: it must point to the root of the store …`.
 3. Turn the network off (Wi-Fi off or cable out). Open **ERA5**: `Cannot reach storage.googleapis.com: …`, suggestion `Check the network connection. Behind a proxy, set HTTPS_PROXY …`. Turn the network back on and click **Refresh** (circular arrow in the header): ERA5 opens.
 
@@ -139,7 +140,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 
    Set `scientificDataViewer.python.overridePythonInterpreter` (user settings) to `<repository>/artefacts/venv-no-fsspec/bin/python` and run **Scientific Data Viewer: Refresh Python Environment**. Open **ERA5**: `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`, suggestion `Install required packages: pip install fsspec aiohttp`. In the troubleshooting list of that page, click **Install fsspec and aiohttp**; when the installation ends, click **Refresh** (circular arrow): ERA5 opens. Remove the override afterwards.
 
-3. **Help > Welcome** > the Scientific Data Viewer walkthrough > **Set up Python**: the package table has a row `Remote Zarr (by URL) | fsspec, aiohttp`.
+3. **Help > Welcome** > the Scientific Data Viewer walkthrough > **Set up Python**: the package table has a row `Remote Zarr (by URL) | fsspec, aiohttp; obstore with S3 keys`.
 
 ## M13 — Local files still behave as before
 
@@ -203,6 +204,21 @@ Open each URL with the command. The viewer shows an error page with a message an
 
 Not tested by hand: a public catalog whose links or redirects lead to a private address (`localhost`, `192.168.x`, `169.254.169.254`…) is not followed (`test/suite/remote/`).
 
+## M21 — A store behind a login, with your credentials
+
+Needs an account on a service with a private Zarr store: an S3 bucket of yours (AWS, or an S3-compatible service such as CDSE or MinIO), or a server that takes a token or a user and password (DestinE Earth Data Hub). Skip the steps you have no credentials for. Never paste a secret in an issue, a chat or a test report.
+
+1. Open your store with the command. The error page says `<host> refused anonymous access (HTTP 401)` (or 403) `to <URL>`, suggestion `If you have access to it, save credentials for <target>: Add credentials on this page, or Scientific Data Viewer: Add Credentials for a Remote Store... (a token, a user and password, or S3 keys)…`. `<target>` is `s3://<bucket>` or `https://<host>`.
+2. In the troubleshooting list, click **Add credentials**. A box asks for the bucket or server, filled with `<target>`. Press **Enter**.
+3. For an `https://` target, pick **Token**, **User and password** or **S3 access keys** (an S3-compatible service: then the URL is `https://<endpoint>/<bucket>/<path>`). An `s3://` target goes straight to S3 keys. Type the values: the token, password or secret key is masked. The S3 region can stay empty (AWS finds the bucket's region; other services use `us-east-1`).
+4. A notification says `Credentials saved for <target>, in VS Code's secret storage. They are sent to this server only.` (`bucket` for `s3://`). The panel reloads by itself and shows the store.
+5. Troubleshooting > **How this file was opened**: the URL is followed by `# remote store (fsspec HTTP, credentials of <target>)`, or `(obstore S3, credentials of <target>)` for S3 keys. Search the page (**Ctrl+F**) and **Show Extension Logs** for a few characters of the secret: not found.
+6. Plot a variable with a slice: it works like a public store, the download budget included.
+7. Run **Add Credentials for a Remote Store...** again for the same target with a wrong secret, then click **Refresh**: `<host> refused the credentials saved for <target> (HTTP 403) …` (or 401), suggestion `Check them: … replaces them, Remove Credentials for a Remote Store... deletes them…`.
+8. Explorer > **Remote Data (Zarr)** > `...` in the view title > **Remove Credentials for a Remote Store...**: the list shows `<target>` with its kind; pick it. `Credentials removed for <target>.` **Refresh**: refused anonymous access again.
+9. Open **ERA5**: it opens as before; its open report says `(fsspec HTTP)`, without credentials.
+10. With S3 keys and your own interpreter without `obstore` (the one of M12 step 2): `Opening <URL> with S3 keys needs the Python package obstore.`, and **Install obstore** in the troubleshooting list.
+
 ## Results sheet
 
 | Step | Result (OK / KO + note) | Tester / date |
@@ -227,3 +243,4 @@ Not tested by hand: a public catalog whose links or redirects lead to a private 
 | M18  |                         |               |
 | M19  |                         |               |
 | M20  |                         |               |
+| M21  |                         |               |

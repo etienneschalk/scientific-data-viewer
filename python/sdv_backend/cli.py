@@ -29,7 +29,7 @@ from sdv_backend.plotting.options import (
     parse_col_wrap,
     parse_facetgrid_figsize,
 )
-from sdv_backend.remote import RemoteUrl, is_remote_url
+from sdv_backend.remote import RemoteUrl, credentials_for, is_remote_url
 from sdv_backend.results import CreatePlotResult, FileInfoResult
 from sdv_backend.serialization import to_json_best_effort
 
@@ -83,6 +83,9 @@ def _run(args: argparse.Namespace) -> int:
         return 1
 
     if isinstance(args.file_path, RemoteUrl):
+        args.file_path = replace(
+            args.file_path, credentials=credentials_for(args.file_path.url)
+        )
         if args.mode == "plot" and args.max_download_mb is not None:
             args.file_path = replace(
                 args.file_path, max_download_bytes=int(args.max_download_mb * 1e6)

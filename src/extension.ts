@@ -61,6 +61,10 @@ import {
 import { openSampleFile } from './onboarding/sampleFile';
 import { registerRemoteDataView } from './remote/RemoteDataView';
 import {
+    CredentialStore,
+    registerCredentialCommands,
+} from './remote/credentials';
+import {
     openWalkthrough,
     selectPythonInterpreter,
 } from './onboarding/walkthrough';
@@ -115,7 +119,8 @@ export function activate(context: vscode.ExtensionContext) {
         new ExtensionVirtualEnvironmentManagerUI(extensionEnvManager, () =>
             refreshPython(pythonManager, statusBarItem),
         );
-    const dataProcessor = new DataProcessor(pythonManager);
+    const credentials = new CredentialStore(context.secrets);
+    const dataProcessor = new DataProcessor(pythonManager, credentials);
     activePythonManager = pythonManager;
     DataViewerPanel.setDataProcessor(dataProcessor);
     Logger.info('🧩 🚀 Extension managers initialized successfully');
@@ -200,6 +205,7 @@ export function activate(context: vscode.ExtensionContext) {
         ),
         // Remote Data view + Open Remote Dataset (Zarr URL)...
         ...registerRemoteDataView(context, openPanel),
+        ...registerCredentialCommands(credentials),
         vscode.commands.registerCommand(
             CMD_OPEN_AS_KERCHUNK,
             commandHandlerOpenWithDialog(

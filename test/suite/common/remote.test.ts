@@ -34,6 +34,10 @@ suite('Remote datasets Test Suite', () => {
             remoteUrlError('file:///home/me/data.zarr')!,
             /"file:\/\/" is not supported/,
         );
+        assert.match(
+            remoteUrlError('https://edh:T0K3N@data.example.org/x.zarr')!, // pragma: allowlist secret
+            /Remove the user and password from the URL/,
+        );
     });
 
     test('the backend gets the URL of a remote store, the path of a file', () => {

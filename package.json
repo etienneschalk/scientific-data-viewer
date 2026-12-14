@@ -97,8 +97,21 @@
                 "command": "scientificDataViewer.openRemoteDataset",
                 "title": "Open Remote Dataset (Zarr URL)...",
                 "category": "Scientific Data Viewer",
-                "description": "Opens a public remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it",
+                "description": "Opens a remote Zarr store by URL (https://, s3://, gs://): browse and plot it without downloading it",
                 "icon": "$(link)"
+            },
+            {
+                "command": "scientificDataViewer.remote.addCredentials",
+                "title": "Add Credentials for a Remote Store...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(key)",
+                "description": "Saves a token, a user and password, or S3 keys for a bucket or a server, in VS Code's secret storage"
+            },
+            {
+                "command": "scientificDataViewer.remote.removeCredentials",
+                "title": "Remove Credentials for a Remote Store...",
+                "category": "Scientific Data Viewer",
+                "description": "Deletes credentials saved for a bucket or a server"
             },
             {
                 "command": "scientificDataViewer.remote.addCatalog",
@@ -368,6 +381,16 @@
                     "command": "scientificDataViewer.remote.refresh",
                     "when": "view == scientificDataViewer.remoteData",
                     "group": "navigation@3"
+                },
+                {
+                    "command": "scientificDataViewer.remote.addCredentials",
+                    "when": "view == scientificDataViewer.remoteData",
+                    "group": "2_credentials@1"
+                },
+                {
+                    "command": "scientificDataViewer.remote.removeCredentials",
+                    "when": "view == scientificDataViewer.remoteData",
+                    "group": "2_credentials@2"
                 }
             ],
             "view/item/context": [

@@ -6,6 +6,9 @@ import { escapeHtml, escapeHtmlMultiline, SUPPORTED_EXTENSIONS } from './util';
 const COMMAND_SHOW_LOGS = 'scientificDataViewer.showLogs';
 const COMMAND_INSTALL_PACKAGES = 'scientificDataViewer.python.installPackages';
 const COMMAND_SHOW_SETTINGS = 'scientificDataViewer.showSettings';
+// For the panel's own store: the host ignores arguments and reloads after saving
+const COMMAND_ADD_REMOTE_CREDENTIALS =
+    'scientificDataViewer.remote.addCredentials';
 
 /** Link handled by the delegated `data-action` click listener (no inline onclick: CSP). */
 function installLink(packages: string[], text: string): string {
@@ -41,9 +44,10 @@ function renderTroubleshootingSteps(): string {
                     <li>JPEG-2000: ${installLink(['rioxarray'], 'Install rioxarray')}</li>
                     <li>CDF (NASA): ${installLink(['cdflib'], 'Install cdflib')}</li>
                     <li>Kerchunk / virtual Zarr: ${installLink(['kerchunk'], 'Install kerchunk')}</li>
-                    <li>Remote Zarr (Open Remote Dataset): ${installLink(['fsspec', 'aiohttp'], 'Install fsspec and aiohttp')}</li>
+                    <li>Remote Zarr (Open Remote Dataset): ${installLink(['fsspec', 'aiohttp'], 'Install fsspec and aiohttp')}; with S3 keys: ${installLink(['obstore'], 'Install obstore')}</li>
                 </ul>
             </li>
+            <li>A remote store behind a login: <a href="#" class="small-button-link" data-action="add-credentials">${ICONS.key} Add credentials</a> (a token, a user and password, or S3 keys), kept in VS Code's secret storage</li>
             <li>Refresh the Python environment: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> → "Scientific Data Viewer: Refresh Python Environment"</li>
             <li>Finally, try to close and reopen the file to reload the page</li>
             <li><a href="#" class="small-button-link" data-action="show-logs">${ICONS.output} Check VSCode Output panel</a> for more details (choose "Scientific Data Viewer" from the dropdown)</li>
@@ -124,6 +128,15 @@ export function executeInstallPackagesCommand(
         [packages],
         (error) =>
             `Failed to install packages: ${error.message}. Please use Command Palette (Ctrl+Shift+P) → "Scientific Data Viewer: Install Python Packages"`,
+    );
+}
+
+export function executeAddCredentialsCommand(): Promise<void> {
+    return runExtensionCommand(
+        COMMAND_ADD_REMOTE_CREDENTIALS,
+        undefined,
+        () =>
+            'Failed to add credentials. Please use Command Palette (Ctrl+Shift+P) → "Scientific Data Viewer: Add Credentials for a Remote Store..."',
     );
 }
 

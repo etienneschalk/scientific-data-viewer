@@ -209,6 +209,8 @@ export class PythonManager {
      * @param timeoutMs     Optional server-side timeout in milliseconds (default: no timeout).
      *                      The process is stopped when it elapses, with or without operationId,
      *                      even if the webview is closed.
+     * @param extraEnv      Variables added to the script's environment (credentials of a
+     *                      remote store: never in its arguments, which the log shows)
      * @returns             The JSON value printed by the script on stdout
      */
     async executePythonFile(
@@ -217,6 +219,7 @@ export class PythonManager {
         enableLogs: boolean = false,
         operationId?: string,
         timeoutMs?: number,
+        extraEnv: Record<string, string> = {},
     ): Promise<any> {
         if (!this._initialized) {
             throw new Error(
@@ -242,6 +245,7 @@ export class PythonManager {
                 enableLogs,
                 operationId,
                 timeoutMs,
+                extraEnv,
             );
         } finally {
             timer.finish('spawn');
@@ -255,6 +259,7 @@ export class PythonManager {
         enableLogs: boolean,
         operationId?: string,
         timeoutMs?: number,
+        extraEnv: Record<string, string> = {},
     ): Promise<unknown> {
         Logger.log(
             `🐍 📜 Executing ${path.basename(scriptPath)} (${
@@ -283,10 +288,13 @@ export class PythonManager {
         let result: RunProcessResult;
         try {
             result = await runProcess(pythonPath, [scriptPath, ...args], {
-                env: pythonScriptEnvironment(
-                    process.env,
-                    this._environmentSource,
-                ),
+                env: {
+                    ...pythonScriptEnvironment(
+                        process.env,
+                        this._environmentSource,
+                    ),
+                    ...extraEnv,
+                },
                 timeoutMs,
                 signal: controller.signal,
                 onStderr: enableLogs ? forwardPythonLogs : undefined,

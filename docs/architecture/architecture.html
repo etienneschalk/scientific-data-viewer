@@ -614,7 +614,7 @@ footer {
 <section id="processes">
 <h2><span class="n">1</span>Three processes, two boundaries</h2>
 <p>Each viewer tab is a sandboxed webview that can only post messages. The extension host owns the VS Code APIs and every panel's state. Python never stays resident: each info or plot request spawns <code>get_data_info.py</code>, which prints exactly one JSON line and exits.</p>
-<figure><div class="scroll"><svg viewBox="0 0 1180 560" class="hand" role="img" aria-label="The extension runs in three processes: a sandboxed webview, the Node extension host, and one short-lived Python subprocess per request. The webview talks to the host only through postMessage; the host talks to Python only through argv and one JSON line on stdout." style="max-width:1180px"><defs><marker id="ov-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-edge"/></marker><marker id="ov-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-web"/></marker><marker id="ov-py" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-py"/></marker><marker id="ov-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-warn"/></marker></defs><rect x="16" y="20" width="280" height="440" rx="12" class="zone web"/><text x="32" y="44" class="zt web">WEBVIEW</text><text x="32" y="58" class="s" text-anchor="start">sandboxed iframe · CSP · no Node</text><rect x="376" y="20" width="428" height="440" rx="12" class="zone host"/><text x="392" y="44" class="zt host">EXTENSION HOST</text><text x="392" y="58" class="s" text-anchor="start">Node.js · one process, all panels</text><rect x="884" y="20" width="280" height="440" rx="12" class="zone py"/><text x="900" y="44" class="zt py">PYTHON SUBPROCESS</text><text x="900" y="58" class="s" text-anchor="start">one per request, then exits</text><rect x="32" y="70" width="248" height="46" rx="7" class="bx web"/><text x="156" y="90.5" text-anchor="middle" class="t" font-size="12">main.ts</text><text x="156" y="105.5" text-anchor="middle" class="s">entry · one delegated click listener</text><rect x="32" y="138" width="248" height="52" rx="7" class="bx web"/><text x="156" y="161.5" text-anchor="middle" class="t" font-size="12">plotActions · plotSettings</text><text x="156" y="176.5" text-anchor="middle" class="s">plot settings, Create / Cancel / Save</text><rect x="32" y="216" width="248" height="52" rx="7" class="bx web key"/><text x="156" y="239.5" text-anchor="middle" class="t" font-size="12">bus.ts</text><text x="156" y="254.5" text-anchor="middle" class="s">WebviewMessageBus · pending requests</text><rect x="32" y="294" width="248" height="52" rx="7" class="bx web"/><text x="156" y="317.5" text-anchor="middle" class="t" font-size="12">render/</text><text x="156" y="332.5" text-anchor="middle" class="s">dataInfo · variables · representations</text><rect x="32" y="372" width="248" height="52" rx="7" class="bx web"/><text x="156" y="395.5" text-anchor="middle" class="t" font-size="12">state · errors · export</text><text x="156" y="410.5" text-anchor="middle" class="s">globals, error banner, HTML export</text><polyline points="156,116 156,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="156,190 156,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="164" y="207" text-anchor="start" class="lbl halo">sendRequest()</text><polyline points="156,268 156,292" class="ln ln-web" fill="none" marker-end="url(#ov-web)"/><text x="164" y="285" text-anchor="start" class="lbl halo">dataLoaded → displayAll()</text><rect x="392" y="70" width="396" height="46" rx="7" class="bx host"/><text x="590" y="90.5" text-anchor="middle" class="t" font-size="12">extension.ts  activate()</text><text x="590" y="105.5" text-anchor="middle" class="s">builds managers · registers 8 editors, 25 commands, outline</text><rect x="392" y="138" width="188" height="52" rx="7" class="bx host"/><text x="486" y="154.5" text-anchor="middle" class="t" font-size="11">ScientificData</text><text x="486" y="167.5" text-anchor="middle" class="t" font-size="11">EditorProvider</text><text x="486" y="181.5" text-anchor="middle" class="s">resolveCustomEditor</text><rect x="392" y="216" width="188" height="52" rx="7" class="bx host key"/><text x="486" y="239.5" text-anchor="middle" class="t" font-size="12">MessageBus</text><text x="486" y="254.5" text-anchor="middle" class="s">handle(request) · emit(event)</text><rect x="392" y="294" width="188" height="52" rx="7" class="bx host"/><text x="486" y="317.5" text-anchor="middle" class="t" font-size="12">OutlineProvider</text><text x="486" y="332.5" text-anchor="middle" class="s">+ HeaderExtractor · tree view</text><rect x="392" y="372" width="188" height="52" rx="7" class="bx host"/><text x="486" y="388.5" text-anchor="middle" class="t" font-size="11">ExtensionVirtual</text><text x="486" y="401.5" text-anchor="middle" class="t" font-size="11">EnvironmentManager</text><text x="486" y="415.5" text-anchor="middle" class="s">uv env · ENVIRONMENT_REVISION</text><rect x="600" y="138" width="188" height="52" rx="7" class="bx host"/><text x="694" y="161.5" text-anchor="middle" class="t" font-size="12">DataViewerPanel</text><text x="694" y="176.5" text-anchor="middle" class="s">one per tab · static registry</text><rect x="600" y="216" width="188" height="52" rx="7" class="bx host key"/><text x="694" y="239.5" text-anchor="middle" class="t" font-size="12">UIController</text><text x="694" y="254.5" text-anchor="middle" class="s">per panel · answers requests</text><rect x="600" y="294" width="188" height="52" rx="7" class="bx host"/><text x="694" y="317.5" text-anchor="middle" class="t" font-size="12">DataProcessor</text><text x="694" y="332.5" text-anchor="middle" class="s">settings → CLI argv</text><rect x="600" y="372" width="188" height="52" rx="7" class="bx host key"/><text x="694" y="395.5" text-anchor="middle" class="t" font-size="12">PythonManager</text><text x="694" y="410.5" text-anchor="middle" class="s">interpreter · spawn · abort</text><polyline points="486,116 486,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="580,164 598,164" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="694,190 694,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="207" text-anchor="end" class="lbl halo">owns</text><polyline points="600,242 582,242" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)" marker-start="url(#ov-edge)"/><polyline points="694,268 694,292" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="285" text-anchor="end" class="lbl halo">getDataInfo() · createPlot()</text><polyline points="694,346 694,370" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="363" text-anchor="end" class="lbl halo">executePythonFile()</text><polyline points="600,398 582,398" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="280,234 390,234" class="ln ln-web" fill="none" marker-end="url(#ov-web)"/><polyline points="392,252 282,252" class="ln ln-web dash" fill="none" marker-end="url(#ov-web)"/><text x="336" y="228" text-anchor="middle" class="lbl web halo">request</text><text x="336" y="268" text-anchor="middle" class="lbl web halo">response · event</text><text x="336" y="243" text-anchor="middle" class="lbl tiny">postMessage</text><rect x="900" y="70" width="248" height="46" rx="7" class="bx py"/><text x="1024" y="90.5" text-anchor="middle" class="t" font-size="12">get_data_info.py → cli</text><text x="1024" y="105.5" text-anchor="middle" class="s">argparse: info | plot</text><rect x="900" y="138" width="118" height="52" rx="7" class="bx py"/><text x="959" y="161.5" text-anchor="middle" class="t" font-size="12">info/</text><text x="959" y="176.5" text-anchor="middle" class="s">get_file_info</text><rect x="1030" y="138" width="118" height="52" rx="7" class="bx py"/><text x="1089" y="161.5" text-anchor="middle" class="t" font-size="12">plotting/</text><text x="1089" y="176.5" text-anchor="middle" class="s">create_plot</text><rect x="900" y="216" width="248" height="52" rx="7" class="bx py"/><text x="1024" y="239.5" text-anchor="middle" class="t" font-size="12">formats/</text><text x="1024" y="254.5" text-anchor="middle" class="s">detect_file_format → engines</text><rect x="900" y="294" width="248" height="52" rx="7" class="bx py key"/><text x="1024" y="317.5" text-anchor="middle" class="t" font-size="12">opening.py  OpenedData</text><text x="1024" y="332.5" text-anchor="middle" class="s">engine fallback · decode_cf fallback</text><rect x="900" y="372" width="248" height="52" rx="7" class="bx ext"/><text x="1024" y="389" text-anchor="middle" class="t" font-size="12">xarray backends</text><text x="1024" y="404" text-anchor="middle" class="s">netCDF4 · h5netcdf · zarr · cfgrib</text><text x="1024" y="417" text-anchor="middle" class="s">rasterio · cdflib · kerchunk</text><polyline points="959,116 959,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="959,190 959,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1089,116 1089,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1089,190 1089,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1024,268 1024,292" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1024,346 1024,370" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="1032" y="363" text-anchor="start" class="lbl halo">open_datatree / open_dataset</text><polyline points="788,388 830,388 830,86 898,86" class="ln ln-py" fill="none" marker-end="url(#ov-py)"/><polyline points="900,102 852,102 852,406 790,406" class="ln ln-py dash" fill="none" marker-end="url(#ov-py)"/><text x="822" y="250" text-anchor="middle" class="lbl py halo" transform="rotate(-90 822 250)">spawn · argv, no shell</text><text x="866" y="250" text-anchor="middle" class="lbl py halo" transform="rotate(-90 866 250)">stdout: one JSON line · stderr: logs</text><rect x="392" y="490" width="188" height="52" rx="7" class="bx ext"/><text x="486" y="513.5" text-anchor="middle" class="t" font-size="12">uv</text><text x="486" y="528.5" text-anchor="middle" class="s">python 3.13 · venv · pip install</text><rect x="600" y="490" width="188" height="52" rx="7" class="bx ext"/><text x="694" y="513.5" text-anchor="middle" class="t" font-size="12">Python extension</text><text x="694" y="528.5" text-anchor="middle" class="s">active interpreter API</text><rect x="900" y="490" width="248" height="52" rx="7" class="bx ext"/><text x="1024" y="513.5" text-anchor="middle" class="t" font-size="12">data file on disk</text><text x="1024" y="528.5" text-anchor="middle" class="s">.nc .h5 .zarr(.zip) .grib .tif .jp2 .cdf</text><polyline points="486,424 486,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="494" y="470" text-anchor="start" class="lbl halo">runs</text><polyline points="694,424 694,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="702" y="470" text-anchor="start" class="lbl halo">asks</text><polyline points="1024,424 1024,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="1032" y="470" text-anchor="start" class="lbl halo">reads</text></svg></div><figcaption>Teal arrows cross the webview boundary (postMessage); green arrows cross the process boundary (argv in, one JSON line out, logs on stderr forwarded to the Logger). The <code>common/</code> utilities used by every module (Logger, config, ErrorBoundary, runProcess), the status bar item and the healthcheck are left out.</figcaption></figure>
+<figure><div class="scroll"><svg viewBox="0 0 1180 560" class="hand" role="img" aria-label="The extension runs in three processes: a sandboxed webview, the Node extension host, and one short-lived Python subprocess per request. The webview talks to the host only through postMessage; the host talks to Python only through argv and one JSON line on stdout." style="max-width:1180px"><defs><marker id="ov-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-edge"/></marker><marker id="ov-web" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-web"/></marker><marker id="ov-py" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-py"/></marker><marker id="ov-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah ah-warn"/></marker></defs><rect x="16" y="20" width="280" height="440" rx="12" class="zone web"/><text x="32" y="44" class="zt web">WEBVIEW</text><text x="32" y="58" class="s" text-anchor="start">sandboxed iframe · CSP · no Node</text><rect x="376" y="20" width="428" height="440" rx="12" class="zone host"/><text x="392" y="44" class="zt host">EXTENSION HOST</text><text x="392" y="58" class="s" text-anchor="start">Node.js · one process, all panels</text><rect x="884" y="20" width="280" height="440" rx="12" class="zone py"/><text x="900" y="44" class="zt py">PYTHON SUBPROCESS</text><text x="900" y="58" class="s" text-anchor="start">one per request, then exits</text><rect x="32" y="70" width="248" height="46" rx="7" class="bx web"/><text x="156" y="90.5" text-anchor="middle" class="t" font-size="12">main.ts</text><text x="156" y="105.5" text-anchor="middle" class="s">entry · one delegated click listener</text><rect x="32" y="138" width="248" height="52" rx="7" class="bx web"/><text x="156" y="161.5" text-anchor="middle" class="t" font-size="12">plotActions · plotSettings</text><text x="156" y="176.5" text-anchor="middle" class="s">plot settings, Create / Cancel / Save</text><rect x="32" y="216" width="248" height="52" rx="7" class="bx web key"/><text x="156" y="239.5" text-anchor="middle" class="t" font-size="12">bus.ts</text><text x="156" y="254.5" text-anchor="middle" class="s">WebviewMessageBus · pending requests</text><rect x="32" y="294" width="248" height="52" rx="7" class="bx web"/><text x="156" y="317.5" text-anchor="middle" class="t" font-size="12">render/</text><text x="156" y="332.5" text-anchor="middle" class="s">dataInfo · variables · representations</text><rect x="32" y="372" width="248" height="52" rx="7" class="bx web"/><text x="156" y="395.5" text-anchor="middle" class="t" font-size="12">state · errors · export</text><text x="156" y="410.5" text-anchor="middle" class="s">globals, error banner, HTML export</text><polyline points="156,116 156,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="156,190 156,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="164" y="207" text-anchor="start" class="lbl halo">sendRequest()</text><polyline points="156,268 156,292" class="ln ln-web" fill="none" marker-end="url(#ov-web)"/><text x="164" y="285" text-anchor="start" class="lbl halo">dataLoaded → displayAll()</text><rect x="392" y="70" width="396" height="46" rx="7" class="bx host"/><text x="590" y="90.5" text-anchor="middle" class="t" font-size="12">extension.ts  activate()</text><text x="590" y="105.5" text-anchor="middle" class="s">builds managers · registers 8 editors, 27 commands, outline</text><rect x="392" y="138" width="188" height="52" rx="7" class="bx host"/><text x="486" y="154.5" text-anchor="middle" class="t" font-size="11">ScientificData</text><text x="486" y="167.5" text-anchor="middle" class="t" font-size="11">EditorProvider</text><text x="486" y="181.5" text-anchor="middle" class="s">resolveCustomEditor</text><rect x="392" y="216" width="188" height="52" rx="7" class="bx host key"/><text x="486" y="239.5" text-anchor="middle" class="t" font-size="12">MessageBus</text><text x="486" y="254.5" text-anchor="middle" class="s">handle(request) · emit(event)</text><rect x="392" y="294" width="188" height="52" rx="7" class="bx host"/><text x="486" y="317.5" text-anchor="middle" class="t" font-size="12">OutlineProvider</text><text x="486" y="332.5" text-anchor="middle" class="s">+ HeaderExtractor · tree view</text><rect x="392" y="372" width="188" height="52" rx="7" class="bx host"/><text x="486" y="388.5" text-anchor="middle" class="t" font-size="11">ExtensionVirtual</text><text x="486" y="401.5" text-anchor="middle" class="t" font-size="11">EnvironmentManager</text><text x="486" y="415.5" text-anchor="middle" class="s">uv env · ENVIRONMENT_REVISION</text><rect x="600" y="138" width="188" height="52" rx="7" class="bx host"/><text x="694" y="161.5" text-anchor="middle" class="t" font-size="12">DataViewerPanel</text><text x="694" y="176.5" text-anchor="middle" class="s">one per tab · static registry</text><rect x="600" y="216" width="188" height="52" rx="7" class="bx host key"/><text x="694" y="239.5" text-anchor="middle" class="t" font-size="12">UIController</text><text x="694" y="254.5" text-anchor="middle" class="s">per panel · answers requests</text><rect x="600" y="294" width="188" height="52" rx="7" class="bx host"/><text x="694" y="317.5" text-anchor="middle" class="t" font-size="12">DataProcessor</text><text x="694" y="332.5" text-anchor="middle" class="s">settings → CLI argv</text><rect x="600" y="372" width="188" height="52" rx="7" class="bx host key"/><text x="694" y="395.5" text-anchor="middle" class="t" font-size="12">PythonManager</text><text x="694" y="410.5" text-anchor="middle" class="s">interpreter · spawn · abort</text><polyline points="486,116 486,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="580,164 598,164" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="694,190 694,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="207" text-anchor="end" class="lbl halo">owns</text><polyline points="600,242 582,242" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)" marker-start="url(#ov-edge)"/><polyline points="694,268 694,292" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="285" text-anchor="end" class="lbl halo">getDataInfo() · createPlot()</text><polyline points="694,346 694,370" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="686" y="363" text-anchor="end" class="lbl halo">executePythonFile()</text><polyline points="600,398 582,398" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="280,234 390,234" class="ln ln-web" fill="none" marker-end="url(#ov-web)"/><polyline points="392,252 282,252" class="ln ln-web dash" fill="none" marker-end="url(#ov-web)"/><text x="336" y="228" text-anchor="middle" class="lbl web halo">request</text><text x="336" y="268" text-anchor="middle" class="lbl web halo">response · event</text><text x="336" y="243" text-anchor="middle" class="lbl tiny">postMessage</text><rect x="900" y="70" width="248" height="46" rx="7" class="bx py"/><text x="1024" y="90.5" text-anchor="middle" class="t" font-size="12">get_data_info.py → cli</text><text x="1024" y="105.5" text-anchor="middle" class="s">argparse: info | plot</text><rect x="900" y="138" width="118" height="52" rx="7" class="bx py"/><text x="959" y="161.5" text-anchor="middle" class="t" font-size="12">info/</text><text x="959" y="176.5" text-anchor="middle" class="s">get_file_info</text><rect x="1030" y="138" width="118" height="52" rx="7" class="bx py"/><text x="1089" y="161.5" text-anchor="middle" class="t" font-size="12">plotting/</text><text x="1089" y="176.5" text-anchor="middle" class="s">create_plot</text><rect x="900" y="216" width="248" height="52" rx="7" class="bx py"/><text x="1024" y="239.5" text-anchor="middle" class="t" font-size="12">formats/</text><text x="1024" y="254.5" text-anchor="middle" class="s">detect_file_format → engines</text><rect x="900" y="294" width="248" height="52" rx="7" class="bx py key"/><text x="1024" y="317.5" text-anchor="middle" class="t" font-size="12">opening.py  OpenedData</text><text x="1024" y="332.5" text-anchor="middle" class="s">engine fallback · decode_cf fallback</text><rect x="900" y="372" width="248" height="52" rx="7" class="bx ext"/><text x="1024" y="389" text-anchor="middle" class="t" font-size="12">xarray backends</text><text x="1024" y="404" text-anchor="middle" class="s">netCDF4 · h5netcdf · zarr · cfgrib</text><text x="1024" y="417" text-anchor="middle" class="s">rasterio · cdflib · kerchunk</text><polyline points="959,116 959,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="959,190 959,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1089,116 1089,136" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1089,190 1089,214" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1024,268 1024,292" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><polyline points="1024,346 1024,370" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="1032" y="363" text-anchor="start" class="lbl halo">open_datatree / open_dataset</text><polyline points="788,388 830,388 830,86 898,86" class="ln ln-py" fill="none" marker-end="url(#ov-py)"/><polyline points="900,102 852,102 852,406 790,406" class="ln ln-py dash" fill="none" marker-end="url(#ov-py)"/><text x="822" y="250" text-anchor="middle" class="lbl py halo" transform="rotate(-90 822 250)">spawn · argv, no shell</text><text x="866" y="250" text-anchor="middle" class="lbl py halo" transform="rotate(-90 866 250)">stdout: one JSON line · stderr: logs</text><rect x="392" y="490" width="188" height="52" rx="7" class="bx ext"/><text x="486" y="513.5" text-anchor="middle" class="t" font-size="12">uv</text><text x="486" y="528.5" text-anchor="middle" class="s">python 3.13 · venv · pip install</text><rect x="600" y="490" width="188" height="52" rx="7" class="bx ext"/><text x="694" y="513.5" text-anchor="middle" class="t" font-size="12">Python extension</text><text x="694" y="528.5" text-anchor="middle" class="s">active interpreter API</text><rect x="900" y="490" width="248" height="52" rx="7" class="bx ext"/><text x="1024" y="513.5" text-anchor="middle" class="t" font-size="12">data file on disk</text><text x="1024" y="528.5" text-anchor="middle" class="s">.nc .h5 .zarr(.zip) .grib .tif .jp2 .cdf</text><polyline points="486,424 486,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="494" y="470" text-anchor="start" class="lbl halo">runs</text><polyline points="694,424 694,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="702" y="470" text-anchor="start" class="lbl halo">asks</text><polyline points="1024,424 1024,488" class="ln ln-edge" fill="none" marker-end="url(#ov-edge)"/><text x="1032" y="470" text-anchor="start" class="lbl halo">reads</text></svg></div><figcaption>Teal arrows cross the webview boundary (postMessage); green arrows cross the process boundary (argv in, one JSON line out, logs on stderr forwarded to the Logger). The <code>common/</code> utilities used by every module (Logger, config, ErrorBoundary, runProcess), the status bar item and the healthcheck are left out.</figcaption></figure>
 <p class="files"><b>Read</b>src/extension.ts · src/DataViewerPanel.ts · src/panel/UIController.ts · src/python/PythonManager.ts · python/sdv_backend/cli.py</p>
 </section>
 
@@ -629,112 +629,112 @@ footer {
 <h2><span class="n">3</span>Extension host modules</h2>
 <p>Dependencies run top to bottom, from activation to leaf utilities. Edges out of <code>extension.ts</code> are faint because it wires everything. <code>Logger</code>, <code>config</code>, <code>vscodeutils</code> and <code>types</code> are imported almost everywhere and are left out.</p>
 <div class="keyrow"><span class="chip"><span class="sw host"></span>src/ (entry), src/onboarding/</span><span class="chip"><span class="sw web"></span>src/panel/</span><span class="chip"><span class="sw ext"></span>src/outline/</span><span class="chip"><span class="sw py"></span>src/python/</span><span class="chip"><span class="sw common"></span>src/common/</span><span class="chip"><span class="sw shared"></span>src/shared/</span></div>
-<figure><div class="scroll"><svg class="gv" role="img" aria-label="Extension host modules as dependency layers, from extension.ts at the top to runProcess and src/shared at the bottom." style="max-width:1982px"
- viewBox="0.00 0.00 1651.60 406.60" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<figure><div class="scroll"><svg class="gv" role="img" aria-label="Extension host modules as dependency layers, from extension.ts at the top to runProcess and src/shared at the bottom." style="max-width:2113px"
+ viewBox="0.00 0.00 1760.60 406.60" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 395.8)">
 
 <g id="node1" class="node f&#45;entry">
 <title>extension</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1053.67,-385C1053.67,-385 995.33,-385 995.33,-385 991.67,-385 988,-381.33 988,-377.67 988,-377.67 988,-370.33 988,-370.33 988,-366.67 991.67,-363 995.33,-363 995.33,-363 1053.67,-363 1053.67,-363 1057.33,-363 1061,-366.67 1061,-370.33 1061,-370.33 1061,-377.67 1061,-377.67 1061,-381.33 1057.33,-385 1053.67,-385"/>
-<text text-anchor="middle" x="1024.5" y="-371.6" font-family="DejaVu Sans Mono" font-size="10.50">extension</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1115.67,-385C1115.67,-385 1057.33,-385 1057.33,-385 1053.67,-385 1050,-381.33 1050,-377.67 1050,-377.67 1050,-370.33 1050,-370.33 1050,-366.67 1053.67,-363 1057.33,-363 1057.33,-363 1115.67,-363 1115.67,-363 1119.33,-363 1123,-366.67 1123,-370.33 1123,-370.33 1123,-377.67 1123,-377.67 1123,-381.33 1119.33,-385 1115.67,-385"/>
+<text text-anchor="middle" x="1086.5" y="-371.6" font-family="DejaVu Sans Mono" font-size="10.50">extension</text>
 </g>
 
 <g id="node2" class="node f&#45;entry">
 <title>ScientificDataEditorProvider</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M809.33,-336C809.33,-336 727.67,-336 727.67,-336 722.33,-336 717,-330.67 717,-325.33 717,-325.33 717,-314.67 717,-314.67 717,-309.33 722.33,-304 727.67,-304 727.67,-304 809.33,-304 809.33,-304 814.67,-304 820,-309.33 820,-314.67 820,-314.67 820,-325.33 820,-325.33 820,-330.67 814.67,-336 809.33,-336"/>
-<text text-anchor="middle" x="768.5" y="-323.6" font-family="DejaVu Sans Mono" font-size="10.50">ScientificData</text>
-<text text-anchor="middle" x="768.5" y="-311.6" font-family="DejaVu Sans Mono" font-size="10.50">EditorProvider</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M687.33,-336C687.33,-336 605.67,-336 605.67,-336 600.33,-336 595,-330.67 595,-325.33 595,-325.33 595,-314.67 595,-314.67 595,-309.33 600.33,-304 605.67,-304 605.67,-304 687.33,-304 687.33,-304 692.67,-304 698,-309.33 698,-314.67 698,-314.67 698,-325.33 698,-325.33 698,-330.67 692.67,-336 687.33,-336"/>
+<text text-anchor="middle" x="646.5" y="-323.6" font-family="DejaVu Sans Mono" font-size="10.50">ScientificData</text>
+<text text-anchor="middle" x="646.5" y="-311.6" font-family="DejaVu Sans Mono" font-size="10.50">EditorProvider</text>
 </g>
 
 <g id="edge13" class="edge e&#45;faint">
 <title>extension&#45;&gt;ScientificDataEditorProvider</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.65,-366.18C949.32,-359 887.6,-347.2 834.5,-336 831.91,-335.45 829.27,-334.89 826.6,-334.31"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="826.66,-332.17 820.35,-332.94 825.76,-336.28 826.66,-332.17"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1049.94,-370.9C982.77,-366.72 835.35,-355.96 712.5,-336 709.89,-335.58 707.23,-335.11 704.55,-334.61"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="704.55,-332.48 698.26,-333.41 703.76,-336.6 704.55,-332.48"/>
 </g>
 
 <g id="node3" class="node f&#45;entry">
 <title>StatusBarItem</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1525.67,-331C1525.67,-331 1443.33,-331 1443.33,-331 1439.67,-331 1436,-327.33 1436,-323.67 1436,-323.67 1436,-316.33 1436,-316.33 1436,-312.67 1439.67,-309 1443.33,-309 1443.33,-309 1525.67,-309 1525.67,-309 1529.33,-309 1533,-312.67 1533,-316.33 1533,-316.33 1533,-323.67 1533,-323.67 1533,-327.33 1529.33,-331 1525.67,-331"/>
-<text text-anchor="middle" x="1484.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">StatusBarItem</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1634.67,-331C1634.67,-331 1552.33,-331 1552.33,-331 1548.67,-331 1545,-327.33 1545,-323.67 1545,-323.67 1545,-316.33 1545,-316.33 1545,-312.67 1548.67,-309 1552.33,-309 1552.33,-309 1634.67,-309 1634.67,-309 1638.33,-309 1642,-312.67 1642,-316.33 1642,-316.33 1642,-323.67 1642,-323.67 1642,-327.33 1638.33,-331 1634.67,-331"/>
+<text text-anchor="middle" x="1593.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">StatusBarItem</text>
 </g>
 
 <g id="edge14" class="edge e&#45;faint">
 <title>extension&#45;&gt;StatusBarItem</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1061.17,-371.67C1132.3,-368.64 1293.78,-359.56 1427.5,-336 1432.9,-335.05 1438.54,-333.84 1444.08,-332.52"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1444.72,-334.52 1450.04,-331.05 1443.71,-330.45 1444.72,-334.52"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.27,-371.81C1199.6,-368.92 1380.6,-359.95 1530.5,-336 1536.58,-335.03 1542.94,-333.79 1549.18,-332.43"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1549.97,-334.41 1555.37,-331.05 1549.06,-330.31 1549.97,-334.41"/>
 </g>
 
 <g id="node4" class="node f&#45;python">
 <title>python/ExtensionVirtualEnvironmentManagerUI</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1265.33,-336C1265.33,-336 1147.67,-336 1147.67,-336 1142.33,-336 1137,-330.67 1137,-325.33 1137,-325.33 1137,-314.67 1137,-314.67 1137,-309.33 1142.33,-304 1147.67,-304 1147.67,-304 1265.33,-304 1265.33,-304 1270.67,-304 1276,-309.33 1276,-314.67 1276,-314.67 1276,-325.33 1276,-325.33 1276,-330.67 1270.67,-336 1265.33,-336"/>
-<text text-anchor="middle" x="1206.5" y="-323.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionVirtual</text>
-<text text-anchor="middle" x="1206.5" y="-311.6" font-family="DejaVu Sans Mono" font-size="10.50">EnvironmentManagerUI</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1335.33,-336C1335.33,-336 1217.67,-336 1217.67,-336 1212.33,-336 1207,-330.67 1207,-325.33 1207,-325.33 1207,-314.67 1207,-314.67 1207,-309.33 1212.33,-304 1217.67,-304 1217.67,-304 1335.33,-304 1335.33,-304 1340.67,-304 1346,-309.33 1346,-314.67 1346,-314.67 1346,-325.33 1346,-325.33 1346,-330.67 1340.67,-336 1335.33,-336"/>
+<text text-anchor="middle" x="1276.5" y="-323.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionVirtual</text>
+<text text-anchor="middle" x="1276.5" y="-311.6" font-family="DejaVu Sans Mono" font-size="10.50">EnvironmentManagerUI</text>
 </g>
 
 <g id="edge22" class="edge e&#45;faint">
 <title>extension&#45;&gt;python/ExtensionVirtualEnvironmentManagerUI</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1059.59,-362.97C1084.57,-355.84 1118.72,-346.08 1147.81,-337.77"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1148.74,-339.69 1153.93,-336.02 1147.59,-335.65 1148.74,-339.69"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.13,-362.97C1149.32,-355.81 1185.16,-346 1215.61,-337.66"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1216.39,-339.63 1221.62,-336.02 1215.28,-335.58 1216.39,-339.63"/>
 </g>
 
 <g id="node5" class="node f&#45;common">
 <title>common/HealthcheckManager</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1034.67,-331C1034.67,-331 922.33,-331 922.33,-331 918.67,-331 915,-327.33 915,-323.67 915,-323.67 915,-316.33 915,-316.33 915,-312.67 918.67,-309 922.33,-309 922.33,-309 1034.67,-309 1034.67,-309 1038.33,-309 1042,-312.67 1042,-316.33 1042,-316.33 1042,-323.67 1042,-323.67 1042,-327.33 1038.33,-331 1034.67,-331"/>
-<text text-anchor="middle" x="978.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">HealthcheckManager</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1142.67,-331C1142.67,-331 1030.33,-331 1030.33,-331 1026.67,-331 1023,-327.33 1023,-323.67 1023,-323.67 1023,-316.33 1023,-316.33 1023,-312.67 1026.67,-309 1030.33,-309 1030.33,-309 1142.67,-309 1142.67,-309 1146.33,-309 1150,-312.67 1150,-316.33 1150,-316.33 1150,-323.67 1150,-323.67 1150,-327.33 1146.33,-331 1142.67,-331"/>
+<text text-anchor="middle" x="1086.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">HealthcheckManager</text>
 </g>
 
 <g id="edge16" class="edge e&#45;faint">
 <title>extension&#45;&gt;common/HealthcheckManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1015.63,-362.97C1008.85,-355.3 999.38,-344.61 991.71,-335.93"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="993.21,-334.45 987.66,-331.35 990.06,-337.24 993.21,-334.45"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1086.5,-362.97C1086.5,-355.73 1086.5,-345.79 1086.5,-337.39"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1088.6,-337.35 1086.5,-331.35 1084.4,-337.35 1088.6,-337.35"/>
 </g>
 
 <g id="node6" class="node f&#45;entry">
 <title>onboarding/sampleFile</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1622.67,-331C1622.67,-331 1558.33,-331 1558.33,-331 1554.67,-331 1551,-327.33 1551,-323.67 1551,-323.67 1551,-316.33 1551,-316.33 1551,-312.67 1554.67,-309 1558.33,-309 1558.33,-309 1622.67,-309 1622.67,-309 1626.33,-309 1630,-312.67 1630,-316.33 1630,-316.33 1630,-323.67 1630,-323.67 1630,-327.33 1626.33,-331 1622.67,-331"/>
-<text text-anchor="middle" x="1590.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">sampleFile</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1731.67,-331C1731.67,-331 1667.33,-331 1667.33,-331 1663.67,-331 1660,-327.33 1660,-323.67 1660,-323.67 1660,-316.33 1660,-316.33 1660,-312.67 1663.67,-309 1667.33,-309 1667.33,-309 1731.67,-309 1731.67,-309 1735.33,-309 1739,-312.67 1739,-316.33 1739,-316.33 1739,-323.67 1739,-323.67 1739,-327.33 1735.33,-331 1731.67,-331"/>
+<text text-anchor="middle" x="1699.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">sampleFile</text>
 </g>
 
 <g id="edge17" class="edge e&#45;faint">
 <title>extension&#45;&gt;onboarding/sampleFile</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1061.3,-373.28C1146.66,-373.29 1364.44,-369.71 1542.5,-336 1547.02,-335.14 1551.72,-334 1556.33,-332.73"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1556.91,-334.75 1562.09,-331.07 1555.75,-330.71 1556.91,-334.75"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.23,-373.59C1213.81,-374.4 1454.84,-372.63 1651.5,-336 1656.09,-335.15 1660.85,-333.99 1665.52,-332.71"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1666.18,-334.7 1671.35,-331.02 1665.01,-330.67 1666.18,-334.7"/>
 </g>
 
 <g id="node7" class="node f&#45;entry">
 <title>onboarding/walkthrough</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1410.67,-331C1410.67,-331 1340.33,-331 1340.33,-331 1336.67,-331 1333,-327.33 1333,-323.67 1333,-323.67 1333,-316.33 1333,-316.33 1333,-312.67 1336.67,-309 1340.33,-309 1340.33,-309 1410.67,-309 1410.67,-309 1414.33,-309 1418,-312.67 1418,-316.33 1418,-316.33 1418,-323.67 1418,-323.67 1418,-327.33 1414.33,-331 1410.67,-331"/>
-<text text-anchor="middle" x="1375.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">walkthrough</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1480.67,-331C1480.67,-331 1410.33,-331 1410.33,-331 1406.67,-331 1403,-327.33 1403,-323.67 1403,-323.67 1403,-316.33 1403,-316.33 1403,-312.67 1406.67,-309 1410.33,-309 1410.33,-309 1480.67,-309 1480.67,-309 1484.33,-309 1488,-312.67 1488,-316.33 1488,-316.33 1488,-323.67 1488,-323.67 1488,-327.33 1484.33,-331 1480.67,-331"/>
+<text text-anchor="middle" x="1445.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">walkthrough</text>
 </g>
 
 <g id="edge18" class="edge e&#45;faint">
 <title>extension&#45;&gt;onboarding/walkthrough</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1061.41,-369.93C1117.36,-364.93 1226.83,-353.75 1318.5,-336 1323.63,-335.01 1328.97,-333.81 1334.25,-332.54"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1335.08,-334.5 1340.4,-331.01 1334.07,-330.42 1335.08,-334.5"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.01,-370.13C1180.04,-365.3 1293.57,-354.22 1388.5,-336 1393.63,-335.02 1398.98,-333.83 1404.25,-332.56"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1405.08,-334.52 1410.4,-331.03 1404.07,-330.44 1405.08,-334.52"/>
 </g>
 
 <g id="node8" class="node f&#45;outline">
 <title>remote/RemoteDataView</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M219.67,-331C219.67,-331 131.33,-331 131.33,-331 127.67,-331 124,-327.33 124,-323.67 124,-323.67 124,-316.33 124,-316.33 124,-312.67 127.67,-309 131.33,-309 131.33,-309 219.67,-309 219.67,-309 223.33,-309 227,-312.67 227,-316.33 227,-316.33 227,-323.67 227,-323.67 227,-327.33 223.33,-331 219.67,-331"/>
-<text text-anchor="middle" x="175.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">RemoteDataView</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M958.67,-331C958.67,-331 870.33,-331 870.33,-331 866.67,-331 863,-327.33 863,-323.67 863,-323.67 863,-316.33 863,-316.33 863,-312.67 866.67,-309 870.33,-309 870.33,-309 958.67,-309 958.67,-309 962.33,-309 966,-312.67 966,-316.33 966,-316.33 966,-323.67 966,-323.67 966,-327.33 962.33,-331 958.67,-331"/>
+<text text-anchor="middle" x="914.5" y="-317.6" font-family="DejaVu Sans Mono" font-size="10.50">RemoteDataView</text>
 </g>
 
 <g id="edge25" class="edge e&#45;faint">
 <title>extension&#45;&gt;remote/RemoteDataView</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.75,-370.75C854.51,-362.59 396.17,-334.52 233.41,-324.55"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="233.39,-322.44 227.28,-324.17 233.14,-326.63 233.39,-322.44"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1053.34,-362.97C1024.87,-354.37 983.81,-341.95 953.72,-332.86"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="954.21,-330.81 947.85,-331.08 952.99,-334.83 954.21,-330.81"/>
 </g>
 
 <g id="node9" class="node f&#45;entry key">
 <title>DataViewerPanel</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M723.67,-277C723.67,-277 629.33,-277 629.33,-277 625.67,-277 622,-273.33 622,-269.67 622,-269.67 622,-262.33 622,-262.33 622,-258.67 625.67,-255 629.33,-255 629.33,-255 723.67,-255 723.67,-255 727.33,-255 731,-258.67 731,-262.33 731,-262.33 731,-269.67 731,-269.67 731,-273.33 727.33,-277 723.67,-277"/>
-<text text-anchor="middle" x="676.5" y="-263.6" font-family="DejaVu Sans Mono" font-size="10.50">DataViewerPanel</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M613.67,-277C613.67,-277 519.33,-277 519.33,-277 515.67,-277 512,-273.33 512,-269.67 512,-269.67 512,-262.33 512,-262.33 512,-258.67 515.67,-255 519.33,-255 519.33,-255 613.67,-255 613.67,-255 617.33,-255 621,-258.67 621,-262.33 621,-262.33 621,-269.67 621,-269.67 621,-273.33 617.33,-277 613.67,-277"/>
+<text text-anchor="middle" x="566.5" y="-263.6" font-family="DejaVu Sans Mono" font-size="10.50">DataViewerPanel</text>
 </g>
 
 <g id="edge12" class="edge e&#45;faint">
 <title>extension&#45;&gt;DataViewerPanel</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.79,-373.09C914.29,-372.57 752.35,-367.74 708.5,-336 691.22,-323.49 683.01,-299.29 679.3,-283.14"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="681.33,-282.62 678.05,-277.18 677.22,-283.48 681.33,-282.62"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1049.67,-372.66C940.21,-371.33 622.25,-364.98 586.5,-336 570.99,-323.42 567.06,-299.58 566.29,-283.49"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="568.38,-283.07 566.13,-277.13 564.18,-283.18 568.38,-283.07"/>
 </g>
 
 <g id="node11" class="node f&#45;outline">
@@ -745,8 +745,8 @@ footer {
 
 <g id="edge19" class="edge e&#45;faint">
 <title>extension&#45;&gt;outline/OutlineProvider</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.98,-372.54C822.77,-370.34 151.82,-359.95 114.5,-336 78.48,-312.89 63.12,-260.96 57.42,-234.37"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="59.41,-233.66 56.17,-228.19 55.3,-234.49 59.41,-233.66"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1049.9,-372.37C964.44,-370.48 745.31,-363.15 564.5,-336 387.65,-309.44 181.35,-253.99 95.36,-229.76"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="95.72,-227.68 89.38,-228.07 94.58,-231.72 95.72,-227.68"/>
 </g>
 
 <g id="node16" class="node f&#45;python key">
@@ -757,382 +757,412 @@ footer {
 
 <g id="edge20" class="edge e&#45;faint">
 <title>extension&#45;&gt;python/DataProcessor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.81,-368.67C948.02,-363.2 888.09,-352.47 872.5,-336 832.79,-294.03 835.71,-218.48 839.26,-185.33"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="841.36,-185.5 839.97,-179.29 837.18,-185.01 841.36,-185.5"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1049.72,-372.47C991.04,-370.78 880.22,-363.88 854.5,-336 815.86,-294.12 828.75,-218.52 836.93,-185.35"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="839.02,-185.64 838.49,-179.3 834.96,-184.59 839.02,-185.64"/>
 </g>
 
 <g id="node19" class="node f&#45;python key">
 <title>python/PythonManager</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1034.67,-130C1034.67,-130 952.33,-130 952.33,-130 948.67,-130 945,-126.33 945,-122.67 945,-122.67 945,-115.33 945,-115.33 945,-111.67 948.67,-108 952.33,-108 952.33,-108 1034.67,-108 1034.67,-108 1038.33,-108 1042,-111.67 1042,-115.33 1042,-115.33 1042,-122.67 1042,-122.67 1042,-126.33 1038.33,-130 1034.67,-130"/>
-<text text-anchor="middle" x="993.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">PythonManager</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1189.67,-130C1189.67,-130 1107.33,-130 1107.33,-130 1103.67,-130 1100,-126.33 1100,-122.67 1100,-122.67 1100,-115.33 1100,-115.33 1100,-111.67 1103.67,-108 1107.33,-108 1107.33,-108 1189.67,-108 1189.67,-108 1193.33,-108 1197,-111.67 1197,-115.33 1197,-115.33 1197,-122.67 1197,-122.67 1197,-126.33 1193.33,-130 1189.67,-130"/>
+<text text-anchor="middle" x="1148.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">PythonManager</text>
 </g>
 
 <g id="edge23" class="edge e&#45;faint">
 <title>extension&#45;&gt;python/PythonManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1034.8,-362.7C1040.95,-355.79 1048.2,-346.13 1051.5,-336 1055.91,-322.48 1053.66,-318.06 1051.5,-304 1041.61,-239.76 1013.39,-167.18 1000.31,-135.82"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1002.17,-134.83 997.9,-130.11 998.3,-136.46 1002.17,-134.83"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1119.88,-362.9C1133.93,-357.1 1149.34,-348.43 1159.5,-336 1179.63,-311.37 1178.5,-298.81 1178.5,-267 1178.5,-267 1178.5,-267 1178.5,-216 1178.5,-186.66 1165.58,-154.49 1156.7,-135.83"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1158.39,-134.51 1153.86,-130.05 1154.62,-136.36 1158.39,-134.51"/>
 </g>
 
 <g id="node20" class="node f&#45;common">
 <title>common/ErrorBoundary</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M919.67,-130C919.67,-130 837.33,-130 837.33,-130 833.67,-130 830,-126.33 830,-122.67 830,-122.67 830,-115.33 830,-115.33 830,-111.67 833.67,-108 837.33,-108 837.33,-108 919.67,-108 919.67,-108 923.33,-108 927,-111.67 927,-115.33 927,-115.33 927,-122.67 927,-122.67 927,-126.33 923.33,-130 919.67,-130"/>
-<text text-anchor="middle" x="878.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">ErrorBoundary</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1074.67,-130C1074.67,-130 992.33,-130 992.33,-130 988.67,-130 985,-126.33 985,-122.67 985,-122.67 985,-115.33 985,-115.33 985,-111.67 988.67,-108 992.33,-108 992.33,-108 1074.67,-108 1074.67,-108 1078.33,-108 1082,-111.67 1082,-115.33 1082,-115.33 1082,-122.67 1082,-122.67 1082,-126.33 1078.33,-130 1074.67,-130"/>
+<text text-anchor="middle" x="1033.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">ErrorBoundary</text>
 </g>
 
 <g id="edge15" class="edge e&#45;faint">
 <title>extension&#45;&gt;common/ErrorBoundary</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M987.85,-372.11C960.76,-369.31 925.41,-360.73 906.5,-336 858.13,-272.76 921.32,-233.57 899.5,-157 897.32,-149.34 893.25,-141.57 889.27,-135.14"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="891.02,-133.98 885.99,-130.09 887.49,-136.27 891.02,-133.98"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1054.02,-362.89C1040.08,-357.06 1024.69,-348.37 1014.5,-336 994.2,-311.36 994.5,-298.93 994.5,-267 994.5,-267 994.5,-267 994.5,-216 994.5,-185.68 1011.41,-153.66 1022.96,-135.33"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1024.85,-136.28 1026.35,-130.1 1021.32,-134 1024.85,-136.28"/>
 </g>
 
-<g id="node21" class="node f&#45;python">
+<g id="node21" class="node f&#45;outline">
+<title>remote/credentials</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M763.67,-130C763.67,-130 693.33,-130 693.33,-130 689.67,-130 686,-126.33 686,-122.67 686,-122.67 686,-115.33 686,-115.33 686,-111.67 689.67,-108 693.33,-108 693.33,-108 763.67,-108 763.67,-108 767.33,-108 771,-111.67 771,-115.33 771,-115.33 771,-122.67 771,-122.67 771,-126.33 767.33,-130 763.67,-130"/>
+<text text-anchor="middle" x="728.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">credentials</text>
+</g>
+
+<g id="edge26" class="edge e&#45;faint">
+<title>extension&#45;&gt;remote/credentials</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1049.79,-372.63C999.09,-371.03 905.53,-364.1 831.5,-336 779.29,-316.19 726.5,-322.84 726.5,-267 726.5,-267 726.5,-267 726.5,-216 726.5,-187.97 727.36,-155.34 727.96,-136.25"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="730.06,-136.15 728.15,-130.09 725.86,-136.02 730.06,-136.15"/>
+</g>
+
+<g id="node22" class="node f&#45;python">
 <title>python/ExtensionVirtualEnvironmentManager</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1138.33,-81C1138.33,-81 1032.67,-81 1032.67,-81 1027.33,-81 1022,-75.67 1022,-70.33 1022,-70.33 1022,-59.67 1022,-59.67 1022,-54.33 1027.33,-49 1032.67,-49 1032.67,-49 1138.33,-49 1138.33,-49 1143.67,-49 1149,-54.33 1149,-59.67 1149,-59.67 1149,-70.33 1149,-70.33 1149,-75.67 1143.67,-81 1138.33,-81"/>
-<text text-anchor="middle" x="1085.5" y="-68.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionVirtual</text>
-<text text-anchor="middle" x="1085.5" y="-56.6" font-family="DejaVu Sans Mono" font-size="10.50">EnvironmentManager</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1293.33,-81C1293.33,-81 1187.67,-81 1187.67,-81 1182.33,-81 1177,-75.67 1177,-70.33 1177,-70.33 1177,-59.67 1177,-59.67 1177,-54.33 1182.33,-49 1187.67,-49 1187.67,-49 1293.33,-49 1293.33,-49 1298.67,-49 1304,-54.33 1304,-59.67 1304,-59.67 1304,-70.33 1304,-70.33 1304,-75.67 1298.67,-81 1293.33,-81"/>
+<text text-anchor="middle" x="1240.5" y="-68.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionVirtual</text>
+<text text-anchor="middle" x="1240.5" y="-56.6" font-family="DejaVu Sans Mono" font-size="10.50">EnvironmentManager</text>
 </g>
 
 <g id="edge21" class="edge e&#45;faint">
 <title>extension&#45;&gt;python/ExtensionVirtualEnvironmentManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1040.7,-362.81C1065.11,-346.06 1108.5,-310.2 1108.5,-267 1108.5,-267 1108.5,-267 1108.5,-167 1108.5,-138.81 1099.87,-107.26 1093.19,-87.05"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1095.1,-86.16 1091.19,-81.16 1091.13,-87.51 1095.1,-86.16"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.17,-372.79C1188.56,-371.66 1321.64,-365.66 1355.5,-336 1379.43,-315.04 1374.5,-298.81 1374.5,-267 1374.5,-267 1374.5,-267 1374.5,-167 1374.5,-125.52 1333.05,-98.94 1296.25,-83.51"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1296.75,-81.45 1290.4,-81.13 1295.16,-85.34 1296.75,-81.45"/>
 </g>
 
-<g id="node22" class="node f&#45;python">
+<g id="node23" class="node f&#45;python">
 <title>python/officialPythonExtensionApiUtils</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1354.33,-81C1354.33,-81 1254.67,-81 1254.67,-81 1249.33,-81 1244,-75.67 1244,-70.33 1244,-70.33 1244,-59.67 1244,-59.67 1244,-54.33 1249.33,-49 1254.67,-49 1254.67,-49 1354.33,-49 1354.33,-49 1359.67,-49 1365,-54.33 1365,-59.67 1365,-59.67 1365,-70.33 1365,-70.33 1365,-75.67 1359.67,-81 1354.33,-81"/>
-<text text-anchor="middle" x="1304.5" y="-68.6" font-family="DejaVu Sans Mono" font-size="10.50">officialPython</text>
-<text text-anchor="middle" x="1304.5" y="-56.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionApiUtils</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1495.33,-81C1495.33,-81 1395.67,-81 1395.67,-81 1390.33,-81 1385,-75.67 1385,-70.33 1385,-70.33 1385,-59.67 1385,-59.67 1385,-54.33 1390.33,-49 1395.67,-49 1395.67,-49 1495.33,-49 1495.33,-49 1500.67,-49 1506,-54.33 1506,-59.67 1506,-59.67 1506,-70.33 1506,-70.33 1506,-75.67 1500.67,-81 1495.33,-81"/>
+<text text-anchor="middle" x="1445.5" y="-68.6" font-family="DejaVu Sans Mono" font-size="10.50">officialPython</text>
+<text text-anchor="middle" x="1445.5" y="-56.6" font-family="DejaVu Sans Mono" font-size="10.50">ExtensionApiUtils</text>
 </g>
 
 <g id="edge24" class="edge e&#45;faint">
 <title>extension&#45;&gt;python/officialPythonExtensionApiUtils</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1061.09,-372.62C1124.9,-371.19 1252.86,-364.72 1285.5,-336 1309.38,-314.99 1304.5,-298.81 1304.5,-267 1304.5,-267 1304.5,-267 1304.5,-167 1304.5,-139.47 1304.5,-107.72 1304.5,-87.28"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1306.6,-87.06 1304.5,-81.06 1302.4,-87.06 1306.6,-87.06"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1123.13,-372.05C1218.49,-369.27 1469.08,-359.74 1497.5,-336 1521.91,-315.61 1516.5,-298.81 1516.5,-267 1516.5,-267 1516.5,-267 1516.5,-167 1516.5,-133.72 1490.39,-103.66 1469.83,-85.15"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1471.17,-83.53 1465.28,-81.16 1468.4,-86.69 1471.17,-83.53"/>
 </g>
 
 <g id="edge6" class="edge e&#45;host">
 <title>ScientificDataEditorProvider&#45;&gt;DataViewerPanel</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M741.89,-303.96C728.52,-296.4 712.47,-287.33 699.62,-280.07"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="700.58,-278.2 694.32,-277.07 698.51,-281.85 700.58,-278.2"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M623.36,-303.96C611.94,-296.54 598.27,-287.65 587.2,-280.46"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="588.17,-278.58 582,-277.07 585.88,-282.1 588.17,-278.58"/>
 </g>
 
 <g id="edge7" class="edge e&#45;host">
 <title>ScientificDataEditorProvider&#45;&gt;python/DataProcessor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M775.9,-303.79C789.78,-275.28 819.57,-214.06 833.72,-184.98"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="835.76,-185.6 836.5,-179.28 831.98,-183.76 835.76,-185.6"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M666.27,-303.79C704.11,-274.69 786.27,-211.49 823.05,-183.19"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="824.66,-184.6 828.13,-179.28 822.1,-181.28 824.66,-184.6"/>
 </g>
 
-<g id="edge46" class="edge e&#45;host">
+<g id="edge49" class="edge e&#45;host">
 <title>python/ExtensionVirtualEnvironmentManagerUI&#45;&gt;python/ExtensionVirtualEnvironmentManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1198.93,-303.68C1190.04,-284.24 1176.5,-249.46 1176.5,-218 1176.5,-218 1176.5,-218 1176.5,-167 1176.5,-130.93 1144.08,-101.94 1117.94,-84.42"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1118.98,-82.59 1112.8,-81.07 1116.68,-86.11 1118.98,-82.59"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1275.05,-303.96C1273.27,-284.24 1270.5,-248.56 1270.5,-218 1270.5,-218 1270.5,-218 1270.5,-167 1270.5,-138.36 1259.28,-106.98 1250.57,-86.92"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1252.43,-85.95 1248.07,-81.32 1248.6,-87.66 1252.43,-85.95"/>
 </g>
 
 <g id="edge8" class="edge e&#45;host">
 <title>common/HealthcheckManager&#45;&gt;DataViewerPanel</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M920.27,-308.97C867.71,-299.92 790.65,-286.66 737.3,-277.47"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="737.51,-275.37 731.24,-276.43 736.8,-279.51 737.51,-275.37"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1022.87,-309.91C1007.39,-307.83 990.86,-305.73 975.5,-304 852.07,-290.08 707.23,-277.97 627.27,-271.66"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="627.3,-269.55 621.16,-271.17 626.97,-273.74 627.3,-269.55"/>
 </g>
 
 <g id="edge11" class="edge e&#45;host">
 <title>common/HealthcheckManager&#45;&gt;python/PythonManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M979.26,-308.86C981.69,-276.66 989.24,-176.55 992.24,-136.65"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="994.36,-136.5 992.72,-130.36 990.17,-136.19 994.36,-136.5"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1087.95,-308.82C1091.87,-282.77 1103.96,-211.95 1126.5,-157 1129.56,-149.55 1133.94,-141.81 1137.99,-135.35"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1139.79,-136.43 1141.28,-130.25 1136.26,-134.16 1139.79,-136.43"/>
 </g>
 
 <g id="edge9" class="edge e&#45;host">
 <title>common/HealthcheckManager&#45;&gt;common/ErrorBoundary</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M977.97,-308.87C976.1,-281.73 967.83,-206.14 932.5,-157 925.5,-147.27 915.11,-139.28 905.3,-133.24"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="906.17,-131.32 899.93,-130.09 904.04,-134.94 906.17,-131.32"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1083.8,-308.86C1075.19,-276.53 1048.34,-175.72 1037.8,-136.16"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1039.83,-135.62 1036.26,-130.36 1035.77,-136.7 1039.83,-135.62"/>
 </g>
 
 <g id="edge10" class="edge e&#45;host">
 <title>common/HealthcheckManager&#45;&gt;python/ExtensionVirtualEnvironmentManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M982.81,-308.99C986.46,-300.49 991.84,-287.95 996.5,-277 1026.11,-207.37 1060.88,-124.65 1076.78,-86.79"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1078.78,-87.45 1079.16,-81.11 1074.9,-85.83 1078.78,-87.45"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1093.29,-308.93C1112.03,-280.97 1165.84,-199.87 1206.5,-130 1214.79,-115.76 1223.49,-99.34 1230.02,-86.7"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1231.98,-87.48 1232.86,-81.18 1228.25,-85.56 1231.98,-87.48"/>
 </g>
 
-<g id="edge26" class="edge e&#45;host">
+<g id="edge27" class="edge e&#45;host">
 <title>onboarding/walkthrough&#45;&gt;python/officialPythonExtensionApiUtils</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1372.62,-308.77C1367.77,-290.64 1358.5,-251.61 1358.5,-218 1358.5,-218 1358.5,-218 1358.5,-167 1358.5,-135.84 1338.26,-104.98 1322.57,-85.73"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1324.15,-84.35 1318.69,-81.09 1320.93,-87.04 1324.15,-84.35"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1445.5,-308.97C1445.5,-290.81 1445.5,-251.32 1445.5,-218 1445.5,-218 1445.5,-218 1445.5,-167 1445.5,-139.47 1445.5,-107.72 1445.5,-87.28"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1447.6,-87.06 1445.5,-81.06 1443.4,-87.06 1447.6,-87.06"/>
 </g>
 
-<g id="node24" class="node f&#45;common">
+<g id="node25" class="node f&#45;common">
 <title>common/remote</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M327.67,-76C327.67,-76 287.33,-76 287.33,-76 283.67,-76 280,-72.33 280,-68.67 280,-68.67 280,-61.33 280,-61.33 280,-57.67 283.67,-54 287.33,-54 287.33,-54 327.67,-54 327.67,-54 331.33,-54 335,-57.67 335,-61.33 335,-61.33 335,-68.67 335,-68.67 335,-72.33 331.33,-76 327.67,-76"/>
-<text text-anchor="middle" x="307.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">remote</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M755.67,-76C755.67,-76 715.33,-76 715.33,-76 711.67,-76 708,-72.33 708,-68.67 708,-68.67 708,-61.33 708,-61.33 708,-57.67 711.67,-54 715.33,-54 715.33,-54 755.67,-54 755.67,-54 759.33,-54 763,-57.67 763,-61.33 763,-61.33 763,-68.67 763,-68.67 763,-72.33 759.33,-76 755.67,-76"/>
+<text text-anchor="middle" x="735.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">remote</text>
 </g>
 
-<g id="edge51" class="edge e&#45;host">
+<g id="edge54" class="edge e&#45;host">
 <title>remote/RemoteDataView&#45;&gt;common/remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M175.5,-308.97C175.5,-290.81 175.5,-251.32 175.5,-218 175.5,-218 175.5,-218 175.5,-167 175.5,-117.56 234.63,-89.06 273.74,-75.61"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="274.8,-77.47 279.83,-73.58 273.47,-73.49 274.8,-77.47"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M915.16,-308.97C916.3,-290.83 918.5,-251.34 918.5,-218 918.5,-218 918.5,-218 918.5,-167 918.5,-149.62 815.97,-101.67 764.4,-78.65"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="765.01,-76.63 758.68,-76.11 763.31,-80.46 765.01,-76.63"/>
 </g>
 
-<g id="node25" class="node f&#45;outline">
+<g id="node26" class="node f&#45;outline">
 <title>remote/stac</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M157.17,-76C157.17,-76 117.83,-76 117.83,-76 114.17,-76 110.5,-72.33 110.5,-68.67 110.5,-68.67 110.5,-61.33 110.5,-61.33 110.5,-57.67 114.17,-54 117.83,-54 117.83,-54 157.17,-54 157.17,-54 160.83,-54 164.5,-57.67 164.5,-61.33 164.5,-61.33 164.5,-68.67 164.5,-68.67 164.5,-72.33 160.83,-76 157.17,-76"/>
-<text text-anchor="middle" x="137.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">stac</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M976.17,-76C976.17,-76 936.83,-76 936.83,-76 933.17,-76 929.5,-72.33 929.5,-68.67 929.5,-68.67 929.5,-61.33 929.5,-61.33 929.5,-57.67 933.17,-54 936.83,-54 936.83,-54 976.17,-54 976.17,-54 979.83,-54 983.5,-57.67 983.5,-61.33 983.5,-61.33 983.5,-68.67 983.5,-68.67 983.5,-72.33 979.83,-76 976.17,-76"/>
+<text text-anchor="middle" x="956.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">stac</text>
 </g>
 
-<g id="edge52" class="edge e&#45;host">
+<g id="edge55" class="edge e&#45;host">
 <title>remote/RemoteDataView&#45;&gt;remote/stac</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M168.88,-308.86C157.99,-291.18 137.5,-253.22 137.5,-218 137.5,-218 137.5,-218 137.5,-167 137.5,-137.07 137.5,-102.15 137.5,-82.2"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="139.6,-82.03 137.5,-76.03 135.4,-82.03 139.6,-82.03"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M921.82,-308.96C933.85,-291.44 956.5,-253.7 956.5,-218 956.5,-218 956.5,-218 956.5,-167 956.5,-137.07 956.5,-102.15 956.5,-82.2"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="958.6,-82.03 956.5,-76.03 954.4,-82.03 958.6,-82.03"/>
 </g>
 
 <g id="node10" class="node f&#45;panel key">
 <title>panel/UIController</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M667.67,-228C667.67,-228 591.33,-228 591.33,-228 587.67,-228 584,-224.33 584,-220.67 584,-220.67 584,-213.33 584,-213.33 584,-209.67 587.67,-206 591.33,-206 591.33,-206 667.67,-206 667.67,-206 671.33,-206 675,-209.67 675,-213.33 675,-213.33 675,-220.67 675,-220.67 675,-224.33 671.33,-228 667.67,-228"/>
-<text text-anchor="middle" x="629.5" y="-214.6" font-family="DejaVu Sans Mono" font-size="10.50">UIController</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M604.67,-228C604.67,-228 528.33,-228 528.33,-228 524.67,-228 521,-224.33 521,-220.67 521,-220.67 521,-213.33 521,-213.33 521,-209.67 524.67,-206 528.33,-206 528.33,-206 604.67,-206 604.67,-206 608.33,-206 612,-209.67 612,-213.33 612,-213.33 612,-220.67 612,-220.67 612,-224.33 608.33,-228 604.67,-228"/>
+<text text-anchor="middle" x="566.5" y="-214.6" font-family="DejaVu Sans Mono" font-size="10.50">UIController</text>
 </g>
 
 <g id="edge3" class="edge e&#45;host">
 <title>DataViewerPanel&#45;&gt;panel/UIController</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M666.07,-254.57C659.53,-248.03 651.01,-239.51 643.84,-232.34"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="645.31,-230.84 639.58,-228.08 642.34,-233.81 645.31,-230.84"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M566.5,-254.57C566.5,-248.65 566.5,-241.1 566.5,-234.4"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="568.6,-234.08 566.5,-228.08 564.4,-234.08 568.6,-234.08"/>
 </g>
 
 <g id="edge2" class="edge e&#45;host">
 <title>DataViewerPanel&#45;&gt;outline/OutlineProvider</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M621.85,-260.87C505.97,-252.11 236.32,-231.74 115.25,-222.59"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="115.39,-220.5 109.25,-222.14 115.08,-224.68 115.39,-220.5"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M511.84,-261.5C428.09,-255.91 263.06,-243.93 123.5,-228 120.86,-227.7 118.17,-227.38 115.45,-227.04"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="115.29,-224.9 109.07,-226.22 114.76,-229.07 115.29,-224.9"/>
 </g>
 
 <g id="node12" class="node f&#45;outline">
 <title>outline/HeaderExtractor</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M458.67,-228C458.67,-228 364.33,-228 364.33,-228 360.67,-228 357,-224.33 357,-220.67 357,-220.67 357,-213.33 357,-213.33 357,-209.67 360.67,-206 364.33,-206 364.33,-206 458.67,-206 458.67,-206 462.33,-206 466,-209.67 466,-213.33 466,-213.33 466,-220.67 466,-220.67 466,-224.33 462.33,-228 458.67,-228"/>
-<text text-anchor="middle" x="411.5" y="-214.6" font-family="DejaVu Sans Mono" font-size="10.50">HeaderExtractor</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M381.67,-228C381.67,-228 287.33,-228 287.33,-228 283.67,-228 280,-224.33 280,-220.67 280,-220.67 280,-213.33 280,-213.33 280,-209.67 283.67,-206 287.33,-206 287.33,-206 381.67,-206 381.67,-206 385.33,-206 389,-209.67 389,-213.33 389,-213.33 389,-220.67 389,-220.67 389,-224.33 385.33,-228 381.67,-228"/>
+<text text-anchor="middle" x="334.5" y="-214.6" font-family="DejaVu Sans Mono" font-size="10.50">HeaderExtractor</text>
 </g>
 
 <g id="edge1" class="edge e&#45;host">
 <title>DataViewerPanel&#45;&gt;outline/HeaderExtractor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M621.91,-255.32C578.27,-247.58 517.13,-236.73 472,-228.73"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="472.29,-226.65 466.02,-227.67 471.56,-230.78 472.29,-226.65"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M517.01,-254.97C479.75,-247.43 428.65,-237.07 390,-229.24"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="390.21,-227.14 383.91,-228.01 389.37,-231.26 390.21,-227.14"/>
 </g>
 
 <g id="edge4" class="edge e&#45;host">
 <title>DataViewerPanel&#45;&gt;python/DataProcessor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M690.62,-254.79C707.87,-242.52 738.14,-221.64 765.5,-206 780.91,-197.19 798.72,-188.45 813.23,-181.67"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="814.25,-183.51 818.82,-179.09 812.49,-179.7 814.25,-183.51"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M580.8,-254.89C600.06,-241.74 635.83,-218.91 669.5,-206 690.57,-197.92 744.6,-186.85 786.54,-178.92"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="787.12,-180.95 792.63,-177.78 786.34,-176.82 787.12,-180.95"/>
 </g>
 
-<g id="node27" class="node f&#45;shared">
+<g id="node28" class="node f&#45;shared">
 <title>shared/ids</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M252.17,-22C252.17,-22 212.83,-22 212.83,-22 209.17,-22 205.5,-18.33 205.5,-14.67 205.5,-14.67 205.5,-7.33 205.5,-7.33 205.5,-3.67 209.17,0 212.83,0 212.83,0 252.17,0 252.17,0 255.83,0 259.5,-3.67 259.5,-7.33 259.5,-7.33 259.5,-14.67 259.5,-14.67 259.5,-18.33 255.83,-22 252.17,-22"/>
-<text text-anchor="middle" x="232.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">ids</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M176.17,-22C176.17,-22 136.83,-22 136.83,-22 133.17,-22 129.5,-18.33 129.5,-14.67 129.5,-14.67 129.5,-7.33 129.5,-7.33 129.5,-3.67 133.17,0 136.83,0 136.83,0 176.17,0 176.17,0 179.83,0 183.5,-3.67 183.5,-7.33 183.5,-7.33 183.5,-14.67 183.5,-14.67 183.5,-18.33 179.83,-22 176.17,-22"/>
+<text text-anchor="middle" x="156.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">ids</text>
 </g>
 
 <g id="edge5" class="edge e&#45;host">
 <title>DataViewerPanel&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M621.57,-265.03C498.93,-263.63 213.5,-251.5 213.5,-169 213.5,-169 213.5,-169 213.5,-118 213.5,-85.64 222.19,-48.58 227.81,-27.97"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="229.85,-28.47 229.45,-22.12 225.81,-27.34 229.85,-28.47"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M511.73,-264.12C396.08,-260.79 137.5,-244.84 137.5,-169 137.5,-169 137.5,-169 137.5,-118 137.5,-85.64 146.19,-48.58 151.81,-27.97"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="153.85,-28.47 153.45,-22.12 149.81,-27.34 153.85,-28.47"/>
 </g>
 
 <g id="node13" class="node f&#45;panel">
 <title>panel/communication/MessageBus</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M543.67,-179C543.67,-179 479.33,-179 479.33,-179 475.67,-179 472,-175.33 472,-171.67 472,-171.67 472,-164.33 472,-164.33 472,-160.67 475.67,-157 479.33,-157 479.33,-157 543.67,-157 543.67,-157 547.33,-157 551,-160.67 551,-164.33 551,-164.33 551,-171.67 551,-171.67 551,-175.33 547.33,-179 543.67,-179"/>
-<text text-anchor="middle" x="511.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">MessageBus</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M351.67,-179C351.67,-179 287.33,-179 287.33,-179 283.67,-179 280,-175.33 280,-171.67 280,-171.67 280,-164.33 280,-164.33 280,-160.67 283.67,-157 287.33,-157 287.33,-157 351.67,-157 351.67,-157 355.33,-157 359,-160.67 359,-164.33 359,-164.33 359,-171.67 359,-171.67 359,-175.33 355.33,-179 351.67,-179"/>
+<text text-anchor="middle" x="319.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">MessageBus</text>
 </g>
 
-<g id="edge36" class="edge e&#45;host">
+<g id="edge37" class="edge e&#45;host">
 <title>panel/UIController&#45;&gt;panel/communication/MessageBus</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M604.19,-205.92C586.14,-198.73 561.78,-189.03 542.56,-181.37"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="543.12,-179.34 536.77,-179.07 541.57,-183.24 543.12,-179.34"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M520.6,-207.76C480.23,-200.44 419.91,-189.33 367.5,-179 366.72,-178.85 365.94,-178.69 365.16,-178.54"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="365.33,-176.43 359.04,-177.31 364.51,-180.55 365.33,-176.43"/>
 </g>
 
 <g id="node14" class="node f&#45;panel">
 <title>panel/HTMLGenerator</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M407.67,-179C407.67,-179 325.33,-179 325.33,-179 321.67,-179 318,-175.33 318,-171.67 318,-171.67 318,-164.33 318,-164.33 318,-160.67 321.67,-157 325.33,-157 325.33,-157 407.67,-157 407.67,-157 411.33,-157 415,-160.67 415,-164.33 415,-164.33 415,-171.67 415,-171.67 415,-175.33 411.33,-179 407.67,-179"/>
-<text text-anchor="middle" x="366.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">HTMLGenerator</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M466.67,-179C466.67,-179 384.33,-179 384.33,-179 380.67,-179 377,-175.33 377,-171.67 377,-171.67 377,-164.33 377,-164.33 377,-160.67 380.67,-157 384.33,-157 384.33,-157 466.67,-157 466.67,-157 470.33,-157 474,-160.67 474,-164.33 474,-164.33 474,-171.67 474,-171.67 474,-175.33 470.33,-179 466.67,-179"/>
+<text text-anchor="middle" x="425.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">HTMLGenerator</text>
 </g>
 
-<g id="edge34" class="edge e&#45;host">
+<g id="edge35" class="edge e&#45;host">
 <title>panel/UIController&#45;&gt;panel/HTMLGenerator</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M583.99,-207.87C538.73,-199.78 469.28,-187.37 421.08,-178.75"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="421.29,-176.66 415.02,-177.67 420.55,-180.79 421.29,-176.66"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M536.25,-205.92C514.32,-198.61 484.57,-188.69 461.43,-180.98"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="462.05,-178.97 455.7,-179.07 460.73,-182.96 462.05,-178.97"/>
 </g>
 
 <g id="node15" class="node f&#45;panel">
 <title>panel/ThemeManager</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M652.67,-179C652.67,-179 576.33,-179 576.33,-179 572.67,-179 569,-175.33 569,-171.67 569,-171.67 569,-164.33 569,-164.33 569,-160.67 572.67,-157 576.33,-157 576.33,-157 652.67,-157 652.67,-157 656.33,-157 660,-160.67 660,-164.33 660,-164.33 660,-171.67 660,-171.67 660,-175.33 656.33,-179 652.67,-179"/>
-<text text-anchor="middle" x="614.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">ThemeManager</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M614.67,-179C614.67,-179 538.33,-179 538.33,-179 534.67,-179 531,-175.33 531,-171.67 531,-171.67 531,-164.33 531,-164.33 531,-160.67 534.67,-157 538.33,-157 538.33,-157 614.67,-157 614.67,-157 618.33,-157 622,-160.67 622,-164.33 622,-164.33 622,-171.67 622,-171.67 622,-175.33 618.33,-179 614.67,-179"/>
+<text text-anchor="middle" x="576.5" y="-165.6" font-family="DejaVu Sans Mono" font-size="10.50">ThemeManager</text>
 </g>
 
-<g id="edge35" class="edge e&#45;host">
+<g id="edge36" class="edge e&#45;host">
 <title>panel/UIController&#45;&gt;panel/ThemeManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M626.17,-205.57C624.24,-199.52 621.77,-191.78 619.6,-184.98"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="621.54,-184.16 617.72,-179.08 617.54,-185.43 621.54,-184.16"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M568.72,-205.57C570.01,-199.52 571.65,-191.78 573.1,-184.98"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="575.16,-185.38 574.36,-179.08 571.05,-184.51 575.16,-185.38"/>
 </g>
 
-<g id="edge38" class="edge e&#45;host">
+<g id="edge39" class="edge e&#45;host">
 <title>panel/UIController&#45;&gt;python/DataProcessor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M674.72,-205.97C708.63,-198.46 755.08,-188.16 790.35,-180.34"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="790.95,-182.36 796.35,-179.01 790.04,-178.26 790.95,-182.36"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M612.22,-208.19C660.21,-199.98 735.66,-187.09 786.78,-178.35"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="787.33,-180.39 792.89,-177.31 786.62,-176.25 787.33,-180.39"/>
 </g>
 
 <g id="node17" class="node f&#45;panel">
 <title>panel/communication/MessageTypes</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M629.67,-130C629.67,-130 553.33,-130 553.33,-130 549.67,-130 546,-126.33 546,-122.67 546,-122.67 546,-115.33 546,-115.33 546,-111.67 549.67,-108 553.33,-108 553.33,-108 629.67,-108 629.67,-108 633.33,-108 637,-111.67 637,-115.33 637,-115.33 637,-122.67 637,-122.67 637,-126.33 633.33,-130 629.67,-130"/>
-<text text-anchor="middle" x="591.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">MessageTypes</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M325.67,-130C325.67,-130 249.33,-130 249.33,-130 245.67,-130 242,-126.33 242,-122.67 242,-122.67 242,-115.33 242,-115.33 242,-111.67 245.67,-108 249.33,-108 249.33,-108 325.67,-108 325.67,-108 329.33,-108 333,-111.67 333,-115.33 333,-115.33 333,-122.67 333,-122.67 333,-126.33 329.33,-130 325.67,-130"/>
+<text text-anchor="middle" x="287.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">MessageTypes</text>
 </g>
 
-<g id="edge37" class="edge e&#45;host">
+<g id="edge38" class="edge e&#45;host">
 <title>panel/UIController&#45;&gt;panel/communication/MessageTypes</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M583.76,-212.2C539.66,-207.47 477.46,-197.64 462.5,-179 456.38,-171.37 456.62,-164.81 462.5,-157 472.06,-144.31 508.06,-134.64 539.61,-128.37"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="540.35,-130.37 545.85,-127.16 539.56,-126.24 540.35,-130.37"/>
-</g>
-
-<g id="edge31" class="edge e&#45;host">
-<title>panel/UIController&#45;&gt;common/ErrorBoundary</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M663.97,-205.9C686.12,-199.07 715.35,-189.42 740.5,-179 760.7,-170.63 764.53,-165.9 784.5,-157 804.36,-148.15 827.03,-139.19 845.13,-132.31"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="846.22,-134.14 851.09,-130.06 844.73,-130.21 846.22,-134.14"/>
-</g>
-
-<g id="node23" class="node f&#45;common">
-<title>common/PerformanceTimer</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M851.67,-76C851.67,-76 751.33,-76 751.33,-76 747.67,-76 744,-72.33 744,-68.67 744,-68.67 744,-61.33 744,-61.33 744,-57.67 747.67,-54 751.33,-54 751.33,-54 851.67,-54 851.67,-54 855.33,-54 859,-57.67 859,-61.33 859,-61.33 859,-68.67 859,-68.67 859,-72.33 855.33,-76 851.67,-76"/>
-<text text-anchor="middle" x="801.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">PerformanceTimer</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M520.87,-213.57C441.94,-208.89 286.78,-197.44 270.5,-179 259.76,-166.83 267.81,-148.27 276.09,-135.22"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="278,-136.15 279.61,-130 274.51,-133.81 278,-136.15"/>
 </g>
 
 <g id="edge32" class="edge e&#45;host">
-<title>panel/UIController&#45;&gt;common/PerformanceTimer</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M655.23,-205.87C669.88,-199.4 688.13,-190.15 702.5,-179 740.07,-149.83 774.36,-104.87 790.97,-81.42"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="792.89,-82.34 794.62,-76.22 789.45,-79.93 792.89,-82.34"/>
-</g>
-
-<g id="edge33" class="edge e&#45;host">
-<title>panel/UIController&#45;&gt;common/remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M583.74,-212.32C497.25,-205.15 317.6,-189.12 308.5,-179 284.66,-152.49 294.17,-106.66 301.69,-82.31"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="303.77,-82.68 303.63,-76.33 299.78,-81.38 303.77,-82.68"/>
-</g>
-
-<g id="node30" class="node f&#45;shared">
-<title>shared/plotLayout</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M678.67,-22C678.67,-22 614.33,-22 614.33,-22 610.67,-22 607,-18.33 607,-14.67 607,-14.67 607,-7.33 607,-7.33 607,-3.67 610.67,0 614.33,0 614.33,0 678.67,0 678.67,0 682.33,0 686,-3.67 686,-7.33 686,-7.33 686,-14.67 686,-14.67 686,-18.33 682.33,-22 678.67,-22"/>
-<text text-anchor="middle" x="646.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">plotLayout</text>
-</g>
-
-<g id="edge39" class="edge e&#45;host">
-<title>panel/UIController&#45;&gt;shared/plotLayout</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M645.86,-205.82C654.65,-199.34 664.65,-190.09 669.5,-179 692.14,-127.21 667.53,-58.52 654.08,-27.9"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="655.93,-26.91 651.55,-22.3 652.11,-28.63 655.93,-26.91"/>
-</g>
-
-<g id="edge27" class="edge e&#45;host">
-<title>outline/HeaderExtractor&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M356.8,-209.54C334.77,-204.43 310.58,-195.31 293.5,-179 249.75,-137.24 237.24,-61.57 233.77,-28.37"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="235.86,-28.09 233.19,-22.32 231.68,-28.49 235.86,-28.09"/>
+<title>panel/UIController&#45;&gt;common/ErrorBoundary</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M599.08,-205.9C641.45,-193.06 717.91,-170.91 784.5,-157 850.69,-143.18 927.82,-132.55 978.49,-126.3"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="978.83,-128.37 984.53,-125.56 978.32,-124.21 978.83,-128.37"/>
 </g>
 
 <g id="edge40" class="edge e&#45;host">
+<title>panel/UIController&#45;&gt;remote/credentials</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M602.96,-205.93C622.1,-199.75 645.46,-190.75 664.5,-179 684.43,-166.7 703.68,-147.67 715.78,-134.57"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="717.42,-135.89 719.9,-130.03 714.31,-133.06 717.42,-135.89"/>
+</g>
+
+<g id="node24" class="node f&#45;common">
+<title>common/PerformanceTimer</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M891.67,-76C891.67,-76 791.33,-76 791.33,-76 787.67,-76 784,-72.33 784,-68.67 784,-68.67 784,-61.33 784,-61.33 784,-57.67 787.67,-54 791.33,-54 791.33,-54 891.67,-54 891.67,-54 895.33,-54 899,-57.67 899,-61.33 899,-61.33 899,-68.67 899,-68.67 899,-72.33 895.33,-76 891.67,-76"/>
+<text text-anchor="middle" x="841.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">PerformanceTimer</text>
+</g>
+
+<g id="edge33" class="edge e&#45;host">
+<title>panel/UIController&#45;&gt;common/PerformanceTimer</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M590.25,-205.91C603.42,-199.52 619.51,-190.32 631.5,-179 658.84,-153.19 646.97,-129.95 677.5,-108 686.75,-101.35 744.95,-87.35 789.41,-77.34"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="789.92,-79.38 795.31,-76.02 789,-75.28 789.92,-79.38"/>
+</g>
+
+<g id="edge34" class="edge e&#45;host">
+<title>panel/UIController&#45;&gt;common/remote</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M549.35,-205.87C532.13,-194.35 509.71,-174.84 521.5,-157 561.85,-95.95 652.33,-75.73 701.74,-69.13"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="702.16,-71.19 707.84,-68.36 701.63,-67.03 702.16,-71.19"/>
+</g>
+
+<g id="node31" class="node f&#45;shared">
+<title>shared/plotLayout</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M290.67,-22C290.67,-22 226.33,-22 226.33,-22 222.67,-22 219,-18.33 219,-14.67 219,-14.67 219,-7.33 219,-7.33 219,-3.67 222.67,0 226.33,0 226.33,0 290.67,0 290.67,0 294.33,0 298,-3.67 298,-7.33 298,-7.33 298,-14.67 298,-14.67 298,-18.33 294.33,-22 290.67,-22"/>
+<text text-anchor="middle" x="258.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">plotLayout</text>
+</g>
+
+<g id="edge41" class="edge e&#45;host">
+<title>panel/UIController&#45;&gt;shared/plotLayout</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M520.99,-212.7C441.28,-206.6 282.77,-192.89 261.5,-179 240.31,-165.16 239.18,-154.41 232.5,-130 222.59,-93.78 239.25,-50.52 250.17,-27.77"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="252.15,-28.49 252.94,-22.19 248.39,-26.63 252.15,-28.49"/>
+</g>
+
+<g id="edge28" class="edge e&#45;host">
+<title>outline/HeaderExtractor&#45;&gt;shared/ids</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M279.69,-213.61C252.2,-209.6 220.39,-200.21 199.5,-179 158.34,-137.2 155,-61.56 155.69,-28.36"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="157.79,-28.37 155.88,-22.31 153.6,-28.25 157.79,-28.37"/>
+</g>
+
+<g id="edge42" class="edge e&#45;host">
 <title>panel/communication/MessageBus&#45;&gt;panel/communication/MessageTypes</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M528.86,-156.8C540.68,-149.86 556.44,-140.6 569.19,-133.11"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="570.34,-134.87 574.45,-130.02 568.21,-131.25 570.34,-134.87"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M312.4,-156.57C308.11,-150.28 302.58,-142.15 297.82,-135.16"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="299.48,-133.86 294.36,-130.08 296,-136.22 299.48,-133.86"/>
 </g>
 
 <g id="node18" class="node f&#45;panel">
 <title>panel/WebviewAssets</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M481.67,-130C481.67,-130 399.33,-130 399.33,-130 395.67,-130 392,-126.33 392,-122.67 392,-122.67 392,-115.33 392,-115.33 392,-111.67 395.67,-108 399.33,-108 399.33,-108 481.67,-108 481.67,-108 485.33,-108 489,-111.67 489,-115.33 489,-115.33 489,-122.67 489,-122.67 489,-126.33 485.33,-130 481.67,-130"/>
-<text text-anchor="middle" x="440.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">WebviewAssets</text>
-</g>
-
-<g id="edge28" class="edge e&#45;host">
-<title>panel/HTMLGenerator&#45;&gt;panel/WebviewAssets</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M382.56,-156.8C393.39,-149.92 407.81,-140.76 419.55,-133.31"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="420.79,-135.01 424.73,-130.02 418.54,-131.46 420.79,-135.01"/>
-</g>
-
-<g id="node28" class="node f&#45;shared">
-<title>shared/icons</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M383.17,-22C383.17,-22 343.83,-22 343.83,-22 340.17,-22 336.5,-18.33 336.5,-14.67 336.5,-14.67 336.5,-7.33 336.5,-7.33 336.5,-3.67 340.17,0 343.83,0 343.83,0 383.17,0 383.17,0 386.83,0 390.5,-3.67 390.5,-7.33 390.5,-7.33 390.5,-14.67 390.5,-14.67 390.5,-18.33 386.83,-22 383.17,-22"/>
-<text text-anchor="middle" x="363.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">icons</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M517.67,-130C517.67,-130 435.33,-130 435.33,-130 431.67,-130 428,-126.33 428,-122.67 428,-122.67 428,-115.33 428,-115.33 428,-111.67 431.67,-108 435.33,-108 435.33,-108 517.67,-108 517.67,-108 521.33,-108 525,-111.67 525,-115.33 525,-115.33 525,-122.67 525,-122.67 525,-126.33 521.33,-130 517.67,-130"/>
+<text text-anchor="middle" x="476.5" y="-116.6" font-family="DejaVu Sans Mono" font-size="10.50">WebviewAssets</text>
 </g>
 
 <g id="edge29" class="edge e&#45;host">
-<title>panel/HTMLGenerator&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M366.3,-156.83C365.79,-130.55 364.43,-60.19 363.81,-28.22"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="365.91,-27.96 363.69,-22.01 361.71,-28.05 365.91,-27.96"/>
+<title>panel/HTMLGenerator&#45;&gt;panel/WebviewAssets</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M436.57,-156.8C443.65,-150.27 452.95,-141.7 460.79,-134.47"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="462.47,-135.79 465.46,-130.18 459.62,-132.7 462.47,-135.79"/>
 </g>
 
 <g id="node29" class="node f&#45;shared">
-<title>shared/time</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M537.17,-22C537.17,-22 497.83,-22 497.83,-22 494.17,-22 490.5,-18.33 490.5,-14.67 490.5,-14.67 490.5,-7.33 490.5,-7.33 490.5,-3.67 494.17,0 497.83,0 497.83,0 537.17,0 537.17,0 540.83,0 544.5,-3.67 544.5,-7.33 544.5,-7.33 544.5,-14.67 544.5,-14.67 544.5,-18.33 540.83,-22 537.17,-22"/>
-<text text-anchor="middle" x="517.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">time</text>
+<title>shared/icons</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M372.17,-22C372.17,-22 332.83,-22 332.83,-22 329.17,-22 325.5,-18.33 325.5,-14.67 325.5,-14.67 325.5,-7.33 325.5,-7.33 325.5,-3.67 329.17,0 332.83,0 332.83,0 372.17,0 372.17,0 375.83,0 379.5,-3.67 379.5,-7.33 379.5,-7.33 379.5,-14.67 379.5,-14.67 379.5,-18.33 375.83,-22 372.17,-22"/>
+<text text-anchor="middle" x="352.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">icons</text>
 </g>
 
 <g id="edge30" class="edge e&#45;host">
+<title>panel/HTMLGenerator&#45;&gt;shared/icons</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M420.71,-156.83C408.28,-130.44 374.92,-59.6 359.95,-27.82"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="361.67,-26.54 357.21,-22.01 357.87,-28.33 361.67,-26.54"/>
+</g>
+
+<g id="node30" class="node f&#45;shared">
+<title>shared/time</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M444.17,-22C444.17,-22 404.83,-22 404.83,-22 401.17,-22 397.5,-18.33 397.5,-14.67 397.5,-14.67 397.5,-7.33 397.5,-7.33 397.5,-3.67 401.17,0 404.83,0 404.83,0 444.17,0 444.17,0 447.83,0 451.5,-3.67 451.5,-7.33 451.5,-7.33 451.5,-14.67 451.5,-14.67 451.5,-18.33 447.83,-22 444.17,-22"/>
+<text text-anchor="middle" x="424.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">time</text>
+</g>
+
+<g id="edge31" class="edge e&#45;host">
 <title>panel/HTMLGenerator&#45;&gt;shared/time</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M415.22,-165.59C443.25,-162.11 476.89,-152.95 497.5,-130 522.99,-101.62 522.2,-53.25 519.72,-28.17"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="521.79,-27.76 519.03,-22.03 517.62,-28.23 521.79,-27.76"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M423.02,-156.71C421.37,-149.32 419.35,-139.11 418.5,-130 415.1,-93.75 419.3,-51.05 422.19,-28.26"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="424.3,-28.35 423,-22.12 420.14,-27.8 424.3,-28.35"/>
 </g>
 
-<g id="edge44" class="edge e&#45;host">
+<g id="edge46" class="edge e&#45;host">
 <title>python/DataProcessor&#45;&gt;python/PythonManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M874.11,-156.92C897.85,-149.58 930.09,-139.61 955.08,-131.88"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="955.83,-133.84 960.95,-130.07 954.59,-129.83 955.83,-133.84"/>
-</g>
-
-<g id="edge42" class="edge e&#45;host">
-<title>python/DataProcessor&#45;&gt;common/PerformanceTimer</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M835.35,-156.9C831.08,-149.6 825.47,-139.42 821.5,-130 814.81,-114.15 809.18,-95.26 805.61,-82.14"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="807.6,-81.45 804.03,-76.19 803.55,-82.53 807.6,-81.45"/>
-</g>
-
-<g id="edge43" class="edge e&#45;host">
-<title>python/DataProcessor&#45;&gt;common/remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M813.8,-156.98C776.34,-143.81 707.23,-120.85 646.5,-108 536,-84.62 402.28,-72.78 341.05,-68.25"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="341.14,-66.15 335.01,-67.81 340.84,-70.34 341.14,-66.15"/>
-</g>
-
-<g id="edge41" class="edge e&#45;host">
-<title>panel/communication/MessageTypes&#45;&gt;shared/plotLayout</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M596.77,-107.84C606.4,-89.28 626.88,-49.82 638.32,-27.76"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="640.26,-28.58 641.16,-22.29 636.53,-26.65 640.26,-28.58"/>
-</g>
-
-<g id="edge49" class="edge e&#45;host">
-<title>python/PythonManager&#45;&gt;python/ExtensionVirtualEnvironmentManager</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1011.24,-107.97C1023.13,-101.25 1039.14,-92.2 1053.25,-84.23"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1054.56,-85.9 1058.75,-81.12 1052.49,-82.24 1054.56,-85.9"/>
-</g>
-
-<g id="edge50" class="edge e&#45;host">
-<title>python/PythonManager&#45;&gt;python/officialPythonExtensionApiUtils</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1042.09,-109.88C1094.78,-101.07 1179.21,-86.95 1238.02,-77.12"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1238.41,-79.18 1243.98,-76.12 1237.72,-75.04 1238.41,-79.18"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M890.42,-160.15C940.86,-153 1021.77,-141.28 1091.5,-130 1092.25,-129.88 1093.01,-129.75 1093.77,-129.63"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1094.12,-131.7 1099.7,-128.65 1093.43,-127.56 1094.12,-131.7"/>
 </g>
 
 <g id="edge47" class="edge e&#45;host">
-<title>python/PythonManager&#45;&gt;common/PerformanceTimer</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M956.48,-107.97C924.58,-99.33 878.48,-86.85 844.86,-77.74"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="845.07,-75.63 838.73,-76.08 843.98,-79.68 845.07,-75.63"/>
+<title>python/DataProcessor&#45;&gt;remote/credentials</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M817.26,-156.92C799.98,-149.73 776.65,-140.03 758.24,-132.37"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="759.05,-130.43 752.7,-130.07 757.43,-134.31 759.05,-130.43"/>
 </g>
 
-<g id="node26" class="node f&#45;common">
-<title>common/runProcess</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1071.67,-22C1071.67,-22 1007.33,-22 1007.33,-22 1003.67,-22 1000,-18.33 1000,-14.67 1000,-14.67 1000,-7.33 1000,-7.33 1000,-3.67 1003.67,0 1007.33,0 1007.33,0 1071.67,0 1071.67,0 1075.33,0 1079,-3.67 1079,-7.33 1079,-7.33 1079,-14.67 1079,-14.67 1079,-18.33 1075.33,-22 1071.67,-22"/>
-<text text-anchor="middle" x="1039.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">runProcess</text>
-</g>
-
-<g id="edge48" class="edge e&#45;host">
-<title>python/PythonManager&#45;&gt;common/runProcess</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M995.36,-107.79C998.11,-93.98 1004,-68.79 1013.5,-49 1017.16,-41.37 1022.35,-33.6 1027.13,-27.17"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1029.02,-28.15 1031.01,-22.11 1025.69,-25.6 1029.02,-28.15"/>
+<g id="edge44" class="edge e&#45;host">
+<title>python/DataProcessor&#45;&gt;common/PerformanceTimer</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M841.5,-156.95C841.5,-139.4 841.5,-103.06 841.5,-82.02"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="843.6,-82.01 841.5,-76.01 839.4,-82.01 843.6,-82.01"/>
 </g>
 
 <g id="edge45" class="edge e&#45;host">
-<title>python/ExtensionVirtualEnvironmentManager&#45;&gt;common/runProcess</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1072.19,-48.96C1065.99,-41.94 1058.62,-33.62 1052.46,-26.65"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="1053.96,-25.17 1048.41,-22.07 1050.81,-27.96 1053.96,-25.17"/>
+<title>python/DataProcessor&#45;&gt;common/remote</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M831.19,-156.92C819.11,-145.13 798.44,-125.05 780.5,-108 770.83,-98.81 759.88,-88.59 751.21,-80.53"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="752.47,-78.84 746.65,-76.3 749.62,-81.92 752.47,-78.84"/>
 </g>
 
-<g id="node31" class="node f&#45;shared">
+<g id="edge43" class="edge e&#45;host">
+<title>panel/communication/MessageTypes&#45;&gt;shared/plotLayout</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M284.72,-107.84C279.69,-89.44 269.03,-50.49 262.97,-28.33"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="264.92,-27.52 261.31,-22.29 260.87,-28.63 264.92,-27.52"/>
+</g>
+
+<g id="edge52" class="edge e&#45;host">
+<title>python/PythonManager&#45;&gt;python/ExtensionVirtualEnvironmentManager</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1166.24,-107.97C1178.13,-101.25 1194.14,-92.2 1208.25,-84.23"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1209.56,-85.9 1213.75,-81.12 1207.49,-82.24 1209.56,-85.9"/>
+</g>
+
+<g id="edge53" class="edge e&#45;host">
+<title>python/PythonManager&#45;&gt;python/officialPythonExtensionApiUtils</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1197.21,-109.47C1246.75,-100.8 1323.87,-87.3 1379.01,-77.64"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1379.4,-79.71 1384.94,-76.6 1378.67,-75.57 1379.4,-79.71"/>
+</g>
+
+<g id="edge50" class="edge e&#45;host">
+<title>python/PythonManager&#45;&gt;common/PerformanceTimer</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1100,-109.43C1097.12,-108.94 1094.27,-108.46 1091.5,-108 1015.61,-95.35 996.3,-94.18 920.5,-81 913.62,-79.8 906.42,-78.5 899.28,-77.18"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="899.58,-75.11 893.3,-76.07 898.82,-79.24 899.58,-75.11"/>
+</g>
+
+<g id="node27" class="node f&#45;common">
+<title>common/runProcess</title>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1226.67,-22C1226.67,-22 1162.33,-22 1162.33,-22 1158.67,-22 1155,-18.33 1155,-14.67 1155,-14.67 1155,-7.33 1155,-7.33 1155,-3.67 1158.67,0 1162.33,0 1162.33,0 1226.67,0 1226.67,0 1230.33,0 1234,-3.67 1234,-7.33 1234,-7.33 1234,-14.67 1234,-14.67 1234,-18.33 1230.33,-22 1226.67,-22"/>
+<text text-anchor="middle" x="1194.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">runProcess</text>
+</g>
+
+<g id="edge51" class="edge e&#45;host">
+<title>python/PythonManager&#45;&gt;common/runProcess</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1150.36,-107.79C1153.11,-93.98 1159,-68.79 1168.5,-49 1172.16,-41.37 1177.35,-33.6 1182.13,-27.17"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1184.02,-28.15 1186.01,-22.11 1180.69,-25.6 1184.02,-28.15"/>
+</g>
+
+<g id="edge56" class="edge e&#45;host">
+<title>remote/credentials&#45;&gt;common/remote</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M729.85,-107.97C730.82,-100.73 732.16,-90.79 733.29,-82.39"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="735.39,-82.58 734.11,-76.35 731.22,-82.02 735.39,-82.58"/>
+</g>
+
+<g id="edge48" class="edge e&#45;host">
+<title>python/ExtensionVirtualEnvironmentManager&#45;&gt;common/runProcess</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1227.19,-48.96C1220.99,-41.94 1213.62,-33.62 1207.46,-26.65"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="1208.96,-25.17 1203.41,-22.07 1205.81,-27.96 1208.96,-25.17"/>
+</g>
+
+<g id="node32" class="node f&#45;shared">
 <title>shared/flags</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1144.17,-22C1144.17,-22 1104.83,-22 1104.83,-22 1101.17,-22 1097.5,-18.33 1097.5,-14.67 1097.5,-14.67 1097.5,-7.33 1097.5,-7.33 1097.5,-3.67 1101.17,0 1104.83,0 1104.83,0 1144.17,0 1144.17,0 1147.83,0 1151.5,-3.67 1151.5,-7.33 1151.5,-7.33 1151.5,-14.67 1151.5,-14.67 1151.5,-18.33 1147.83,-22 1144.17,-22"/>
-<text text-anchor="middle" x="1124.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">flags</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M1299.17,-22C1299.17,-22 1259.83,-22 1259.83,-22 1256.17,-22 1252.5,-18.33 1252.5,-14.67 1252.5,-14.67 1252.5,-7.33 1252.5,-7.33 1252.5,-3.67 1256.17,0 1259.83,0 1259.83,0 1299.17,0 1299.17,0 1302.83,0 1306.5,-3.67 1306.5,-7.33 1306.5,-7.33 1306.5,-14.67 1306.5,-14.67 1306.5,-18.33 1302.83,-22 1299.17,-22"/>
+<text text-anchor="middle" x="1279.5" y="-8.6" font-family="DejaVu Sans Mono" font-size="10.50">flags</text>
 </g>
 </g>
 </svg></div><figcaption>Thick borders mark the four classes on the main request path: DataViewerPanel, UIController, DataProcessor, PythonManager. Hover a box in the HTML page for its full path.</figcaption></figure>
@@ -1142,8 +1172,8 @@ footer {
 <h2><span class="n">4</span>Webview bundle</h2>
 <p>Built separately by esbuild into <code>out/webview/webview.js</code>, with its own <code>tsconfig.json</code> and DOM types. Outside its own folder it imports only <code>src/shared/flags.ts</code>, <code>src/shared/icons.ts</code>, <code>src/shared/ids.ts</code>, <code>src/shared/plotLayout.ts</code> and <code>src/shared/time.ts</code>, so the message protocol is the only runtime contract between the two sides. <code>plotParams.ts</code> is the single table of plot controls; <code>plotSettings.ts</code> keeps their values for every level (variable, group, whole file).</p>
 <figure><div class="scroll"><svg class="gv" role="img" aria-label="Webview bundle modules: main imports the feature modules, which share bus, state, util and src/shared." style="max-width:1061px"
- viewBox="0.00 0.00 848.60 648.55" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 637.75)">
+ viewBox="0.00 0.00 848.60 647.27" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 636.47)">
 
 <g id="node1" class="node f&#45;web key">
 <title>panel/webview/bus</title>
@@ -1153,14 +1183,14 @@ footer {
 
 <g id="node17" class="node f&#45;web">
 <title>panel/webview/util</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M801.17,-351C801.17,-351 761.83,-351 761.83,-351 758.17,-351 754.5,-347.33 754.5,-343.67 754.5,-343.67 754.5,-336.33 754.5,-336.33 754.5,-332.67 758.17,-329 761.83,-329 761.83,-329 801.17,-329 801.17,-329 804.83,-329 808.5,-332.67 808.5,-336.33 808.5,-336.33 808.5,-343.67 808.5,-343.67 808.5,-347.33 804.83,-351 801.17,-351"/>
-<text text-anchor="middle" x="781.5" y="-337.6" font-family="DejaVu Sans Mono" font-size="10.50">util</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M801.17,-392C801.17,-392 761.83,-392 761.83,-392 758.17,-392 754.5,-388.33 754.5,-384.67 754.5,-384.67 754.5,-377.33 754.5,-377.33 754.5,-373.67 758.17,-370 761.83,-370 761.83,-370 801.17,-370 801.17,-370 804.83,-370 808.5,-373.67 808.5,-377.33 808.5,-377.33 808.5,-384.67 808.5,-384.67 808.5,-388.33 804.83,-392 801.17,-392"/>
+<text text-anchor="middle" x="781.5" y="-378.6" font-family="DejaVu Sans Mono" font-size="10.50">util</text>
 </g>
 
 <g id="edge1" class="edge e&#45;host">
 <title>panel/webview/bus&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M509.77,-605.05C554.12,-613.62 644.43,-623.79 700,-580 771.23,-523.87 779.93,-402.29 780.63,-357.25"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="782.73,-357.19 780.68,-351.17 778.53,-357.15 782.73,-357.19"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M509.84,-604.75C553.9,-612.76 643.28,-621.96 700,-580 760.04,-535.58 775.41,-438.75 779.25,-398.79"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="781.38,-398.61 779.81,-392.45 777.19,-398.24 781.38,-398.61"/>
 </g>
 
 <g id="node21" class="node f&#45;shared">
@@ -1183,26 +1213,26 @@ footer {
 
 <g id="node3" class="node f&#45;web">
 <title>panel/webview/dimensionSlices</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M686.67,-335C686.67,-335 592.33,-335 592.33,-335 588.67,-335 585,-331.33 585,-327.67 585,-327.67 585,-320.33 585,-320.33 585,-316.67 588.67,-313 592.33,-313 592.33,-313 686.67,-313 686.67,-313 690.33,-313 694,-316.67 694,-320.33 694,-320.33 694,-327.67 694,-327.67 694,-331.33 690.33,-335 686.67,-335"/>
-<text text-anchor="middle" x="639.5" y="-321.6" font-family="DejaVu Sans Mono" font-size="10.50">dimensionSlices</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M686.67,-376C686.67,-376 592.33,-376 592.33,-376 588.67,-376 585,-372.33 585,-368.67 585,-368.67 585,-361.33 585,-361.33 585,-357.67 588.67,-354 592.33,-354 592.33,-354 686.67,-354 686.67,-354 690.33,-354 694,-357.67 694,-361.33 694,-361.33 694,-368.67 694,-368.67 694,-372.33 690.33,-376 686.67,-376"/>
+<text text-anchor="middle" x="639.5" y="-362.6" font-family="DejaVu Sans Mono" font-size="10.50">dimensionSlices</text>
 </g>
 
 <g id="edge3" class="edge e&#45;host">
 <title>panel/webview/dimensionSlices&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M694.23,-330.14C712.47,-332.23 732.28,-334.49 748.3,-336.32"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="748.28,-338.43 754.47,-337.03 748.75,-334.26 748.28,-338.43"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M694.23,-371.14C712.47,-373.23 732.28,-375.49 748.3,-377.32"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="748.28,-379.43 754.47,-378.03 748.75,-375.26 748.28,-379.43"/>
 </g>
 
 <g id="node20" class="node f&#45;shared">
 <title>shared/ids</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M813.67,-166C813.67,-166 749.33,-166 749.33,-166 745.67,-166 742,-162.33 742,-158.67 742,-158.67 742,-151.33 742,-151.33 742,-147.67 745.67,-144 749.33,-144 749.33,-144 813.67,-144 813.67,-144 817.33,-144 821,-147.67 821,-151.33 821,-151.33 821,-158.67 821,-158.67 821,-162.33 817.33,-166 813.67,-166"/>
-<text text-anchor="middle" x="781.5" y="-152.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/ids</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M813.67,-153C813.67,-153 749.33,-153 749.33,-153 745.67,-153 742,-149.33 742,-145.67 742,-145.67 742,-138.33 742,-138.33 742,-134.67 745.67,-131 749.33,-131 749.33,-131 813.67,-131 813.67,-131 817.33,-131 821,-134.67 821,-138.33 821,-138.33 821,-145.67 821,-145.67 821,-149.33 817.33,-153 813.67,-153"/>
+<text text-anchor="middle" x="781.5" y="-139.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/ids</text>
 </g>
 
 <g id="edge4" class="edge e&#45;host">
 <title>panel/webview/dimensionSlices&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M647.03,-312.91C661.36,-289.11 697.36,-231.93 736,-191 743.23,-183.34 752.1,-175.85 760.02,-169.71"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="761.3,-171.37 764.8,-166.06 758.75,-168.03 761.3,-171.37"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M646.02,-353.61C662.84,-319.05 713.69,-215.93 736,-186 743.78,-175.56 754.02,-165.26 762.72,-157.25"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="764.33,-158.63 767.37,-153.05 761.51,-155.51 764.33,-158.63"/>
 </g>
 
 <g id="node4" class="node f&#45;web">
@@ -1219,20 +1249,20 @@ footer {
 
 <g id="edge6" class="edge e&#45;host">
 <title>panel/webview/errors&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M338.16,-554.47C416.08,-566.94 641.67,-598.64 700,-558 767.7,-510.83 778.61,-399.91 780.26,-357.19"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="782.36,-357.23 780.44,-351.17 778.16,-357.1 782.36,-357.23"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M338.02,-554.27C415.57,-566.18 640.23,-596.48 700,-558 756.12,-521.87 773.57,-435.99 778.61,-398.74"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="780.74,-398.59 779.41,-392.37 776.58,-398.06 780.74,-398.59"/>
 </g>
 
 <g id="node19" class="node f&#45;shared">
 <title>shared/icons</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M819.67,-269C819.67,-269 743.33,-269 743.33,-269 739.67,-269 736,-265.33 736,-261.67 736,-261.67 736,-254.33 736,-254.33 736,-250.67 739.67,-247 743.33,-247 743.33,-247 819.67,-247 819.67,-247 823.33,-247 827,-250.67 827,-254.33 827,-254.33 827,-261.67 827,-261.67 827,-265.33 823.33,-269 819.67,-269"/>
-<text text-anchor="middle" x="781.5" y="-255.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/icons</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M819.67,-213C819.67,-213 743.33,-213 743.33,-213 739.67,-213 736,-209.33 736,-205.67 736,-205.67 736,-198.33 736,-198.33 736,-194.67 739.67,-191 743.33,-191 743.33,-191 819.67,-191 819.67,-191 823.33,-191 827,-194.67 827,-198.33 827,-198.33 827,-205.67 827,-205.67 827,-209.33 823.33,-213 819.67,-213"/>
+<text text-anchor="middle" x="781.5" y="-199.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/icons</text>
 </g>
 
 <g id="edge7" class="edge e&#45;host">
 <title>panel/webview/errors&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M338.11,-551.16C421.36,-554.52 672.88,-562.63 700,-539 773.06,-475.36 700.1,-413.99 736,-324 743.41,-305.42 756.67,-286.74 766.8,-274.02"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="768.49,-275.27 770.64,-269.29 765.23,-272.62 768.49,-275.27"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M338.17,-551.22C421.58,-554.77 673.53,-563.35 700,-539 752.83,-490.4 691.5,-274.32 736,-218 736.18,-217.77 736.36,-217.55 736.54,-217.33"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="738,-218.85 740.87,-213.18 735.09,-215.82 738,-218.85"/>
 </g>
 
 <g id="node5" class="node f&#45;web">
@@ -1255,38 +1285,38 @@ footer {
 
 <g id="node6" class="node f&#45;web key">
 <title>panel/webview/main</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M46.67,-360C46.67,-360 7.33,-360 7.33,-360 3.67,-360 0,-356.33 0,-352.67 0,-352.67 0,-345.33 0,-345.33 0,-341.67 3.67,-338 7.33,-338 7.33,-338 46.67,-338 46.67,-338 50.33,-338 54,-341.67 54,-345.33 54,-345.33 54,-352.67 54,-352.67 54,-356.33 50.33,-360 46.67,-360"/>
-<text text-anchor="middle" x="27" y="-346.6" font-family="DejaVu Sans Mono" font-size="10.50">main</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M46.67,-392C46.67,-392 7.33,-392 7.33,-392 3.67,-392 0,-388.33 0,-384.67 0,-384.67 0,-377.33 0,-377.33 0,-373.67 3.67,-370 7.33,-370 7.33,-370 46.67,-370 46.67,-370 50.33,-370 54,-373.67 54,-377.33 54,-377.33 54,-384.67 54,-384.67 54,-388.33 50.33,-392 46.67,-392"/>
+<text text-anchor="middle" x="27" y="-378.6" font-family="DejaVu Sans Mono" font-size="10.50">main</text>
 </g>
 
 <g id="edge10" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/bus</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M29.55,-360.09C35.41,-400.4 57.56,-538.23 90,-566 194.08,-655.09 375.84,-624.7 449.31,-607.47"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="449.9,-609.49 455.25,-606.05 448.93,-605.4 449.9,-609.49"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M27.95,-392.41C28.49,-425.33 34.93,-520.97 90,-566 196.06,-652.73 376.69,-623.68 449.59,-607.14"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="450.11,-609.18 455.48,-605.78 449.16,-605.08 450.11,-609.18"/>
 </g>
 
 <g id="edge11" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/changedFields</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M31.41,-337.9C38.6,-316.39 57.39,-268.96 90,-244 189.48,-167.86 345.74,-170.23 427.52,-177.91"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="427.58,-180.03 433.75,-178.52 427.99,-175.85 427.58,-180.03"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M30.9,-369.75C37.48,-346.33 55.71,-291.95 90,-261 184.27,-175.92 344.42,-173.74 427.66,-179.34"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="427.63,-181.45 433.76,-179.78 427.92,-177.26 427.63,-181.45"/>
 </g>
 
 <g id="edge12" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/dimensionSlices</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M54.27,-355.28C146.96,-376.84 457.67,-444.03 543,-397 569.24,-382.54 554.88,-357.78 579,-340 579.78,-339.42 580.58,-338.87 581.4,-338.34"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="582.87,-339.91 587.01,-335.09 580.76,-336.28 582.87,-339.91"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M54.11,-386.14C130.41,-400.25 359.24,-436 543,-397 560.13,-393.37 562.5,-386.85 579,-381 582.09,-379.91 585.29,-378.84 588.53,-377.82"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="589.27,-379.79 594.4,-376.03 588.04,-375.78 589.27,-379.79"/>
 </g>
 
 <g id="edge13" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/errors</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M31.36,-360.15C38.57,-382.32 57.57,-432.25 90,-461 145.07,-509.81 230.42,-533.87 276.79,-543.93"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="276.49,-546.02 282.8,-545.2 277.36,-541.91 276.49,-546.02"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M34.25,-392.03C44.13,-408.62 64.86,-440.04 90,-459 148.63,-503.21 231.85,-529.94 277.12,-542.12"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="276.64,-544.16 282.98,-543.67 277.72,-540.1 276.64,-544.16"/>
 </g>
 
 <g id="edge14" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/export</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M29.77,-360.18C34.74,-388.59 51.09,-464.79 90,-514 96.85,-522.66 106.36,-529.99 115.47,-535.74"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="114.54,-537.63 120.76,-538.93 116.71,-534.03 114.54,-537.63"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M30.95,-392.11C37.87,-416.47 57.06,-475.47 90,-514 97.3,-522.54 107.09,-529.91 116.3,-535.72"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="115.42,-537.64 121.64,-538.96 117.6,-534.05 115.42,-537.64"/>
 </g>
 
 <g id="node7" class="node f&#45;web">
@@ -1297,56 +1327,56 @@ footer {
 
 <g id="edge15" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/plotActions</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M32.14,-360C40.07,-379.42 59.4,-419.46 90,-438 142.36,-469.71 214.58,-472.8 261.65,-470.6"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="261.95,-472.69 267.83,-470.28 261.73,-468.5 261.95,-472.69"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M36.66,-392.43C47.52,-405.82 67.46,-427.52 90,-438 145.01,-463.57 215.67,-468.25 261.75,-468.08"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="261.82,-470.18 267.8,-468.03 261.78,-465.98 261.82,-470.18"/>
 </g>
 
 <g id="node8" class="node f&#45;web">
 <title>panel/webview/plotEditor</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M342.67,-289C342.67,-289 278.33,-289 278.33,-289 274.67,-289 271,-285.33 271,-281.67 271,-281.67 271,-274.33 271,-274.33 271,-270.67 274.67,-267 278.33,-267 278.33,-267 342.67,-267 342.67,-267 346.33,-267 350,-270.67 350,-274.33 350,-274.33 350,-281.67 350,-281.67 350,-285.33 346.33,-289 342.67,-289"/>
-<text text-anchor="middle" x="310.5" y="-275.6" font-family="DejaVu Sans Mono" font-size="10.50">plotEditor</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M342.67,-311C342.67,-311 278.33,-311 278.33,-311 274.67,-311 271,-307.33 271,-303.67 271,-303.67 271,-296.33 271,-296.33 271,-292.67 274.67,-289 278.33,-289 278.33,-289 342.67,-289 342.67,-289 346.33,-289 350,-292.67 350,-296.33 350,-296.33 350,-303.67 350,-303.67 350,-307.33 346.33,-311 342.67,-311"/>
+<text text-anchor="middle" x="310.5" y="-297.6" font-family="DejaVu Sans Mono" font-size="10.50">plotEditor</text>
 </g>
 
 <g id="edge16" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/plotEditor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M54.23,-342.38C102.39,-330.24 205.43,-304.25 264.82,-289.27"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="265.47,-291.27 270.78,-287.77 264.44,-287.2 265.47,-291.27"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M54.23,-373.45C102.53,-359.56 205.99,-329.78 265.3,-312.72"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="266.07,-314.68 271.25,-311.01 264.91,-310.65 266.07,-314.68"/>
 </g>
 
 <g id="node9" class="node f&#45;web key">
 <title>panel/webview/plotParams</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M671.67,-367C671.67,-367 607.33,-367 607.33,-367 603.67,-367 600,-363.33 600,-359.67 600,-359.67 600,-352.33 600,-352.33 600,-348.67 603.67,-345 607.33,-345 607.33,-345 671.67,-345 671.67,-345 675.33,-345 679,-348.67 679,-352.33 679,-352.33 679,-359.67 679,-359.67 679,-363.33 675.33,-367 671.67,-367"/>
-<text text-anchor="middle" x="639.5" y="-353.6" font-family="DejaVu Sans Mono" font-size="10.50">plotParams</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M671.67,-408C671.67,-408 607.33,-408 607.33,-408 603.67,-408 600,-404.33 600,-400.67 600,-400.67 600,-393.33 600,-393.33 600,-389.67 603.67,-386 607.33,-386 607.33,-386 671.67,-386 671.67,-386 675.33,-386 679,-389.67 679,-393.33 679,-393.33 679,-400.67 679,-400.67 679,-404.33 675.33,-408 671.67,-408"/>
+<text text-anchor="middle" x="639.5" y="-394.6" font-family="DejaVu Sans Mono" font-size="10.50">plotParams</text>
 </g>
 
 <g id="edge17" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/plotParams</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M34.24,-360.19C43.83,-376.09 63.86,-404.57 90,-416 136.12,-436.16 497.63,-437.8 543,-416 566.08,-404.9 557.46,-384.85 579,-371 583.61,-368.04 588.76,-365.66 594.06,-363.75"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="594.8,-365.72 599.85,-361.86 593.49,-361.73 594.8,-365.72"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M49.82,-392.09C61.45,-397.5 76.18,-403.57 90,-407 285.42,-455.5 342.73,-432.77 543,-412 559.51,-410.29 577.51,-407.66 593.39,-405.08"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="594.01,-407.11 599.59,-404.06 593.33,-402.96 594.01,-407.11"/>
 </g>
 
 <g id="node10" class="node f&#45;web key">
 <title>panel/webview/plotSettings</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M520.67,-338C520.67,-338 444.33,-338 444.33,-338 440.67,-338 437,-334.33 437,-330.67 437,-330.67 437,-323.33 437,-323.33 437,-319.67 440.67,-316 444.33,-316 444.33,-316 520.67,-316 520.67,-316 524.33,-316 528,-319.67 528,-323.33 528,-323.33 528,-330.67 528,-330.67 528,-334.33 524.33,-338 520.67,-338"/>
-<text text-anchor="middle" x="482.5" y="-324.6" font-family="DejaVu Sans Mono" font-size="10.50">plotSettings</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M520.67,-392C520.67,-392 444.33,-392 444.33,-392 440.67,-392 437,-388.33 437,-384.67 437,-384.67 437,-377.33 437,-377.33 437,-373.67 440.67,-370 444.33,-370 444.33,-370 520.67,-370 520.67,-370 524.33,-370 528,-373.67 528,-377.33 528,-377.33 528,-384.67 528,-384.67 528,-388.33 524.33,-392 520.67,-392"/>
+<text text-anchor="middle" x="482.5" y="-378.6" font-family="DejaVu Sans Mono" font-size="10.50">plotSettings</text>
 </g>
 
 <g id="edge18" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/plotSettings</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M54.01,-347.74C126.85,-344.2 333.81,-334.16 430.53,-329.47"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="430.84,-331.56 436.74,-329.17 430.64,-327.36 430.84,-331.56"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M54.01,-381C126.85,-381 333.81,-381 430.53,-381"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="430.74,-383.1 436.74,-381 430.74,-378.9 430.74,-383.1"/>
 </g>
 
 <g id="node11" class="node f&#45;web">
 <title>panel/webview/render/dataInfo</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M191.67,-271C191.67,-271 97.33,-271 97.33,-271 93.67,-271 90,-267.33 90,-263.67 90,-263.67 90,-256.33 90,-256.33 90,-252.67 93.67,-249 97.33,-249 97.33,-249 191.67,-249 191.67,-249 195.33,-249 199,-252.67 199,-256.33 199,-256.33 199,-263.67 199,-263.67 199,-267.33 195.33,-271 191.67,-271"/>
-<text text-anchor="middle" x="144.5" y="-257.6" font-family="DejaVu Sans Mono" font-size="10.50">render/dataInfo</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M191.67,-288C191.67,-288 97.33,-288 97.33,-288 93.67,-288 90,-284.33 90,-280.67 90,-280.67 90,-273.33 90,-273.33 90,-269.67 93.67,-266 97.33,-266 97.33,-266 191.67,-266 191.67,-266 195.33,-266 199,-269.67 199,-273.33 199,-273.33 199,-280.67 199,-280.67 199,-284.33 195.33,-288 191.67,-288"/>
+<text text-anchor="middle" x="144.5" y="-274.6" font-family="DejaVu Sans Mono" font-size="10.50">render/dataInfo</text>
 </g>
 
 <g id="edge19" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/render/dataInfo</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M37.19,-337.85C48.57,-324.53 69.03,-302.17 90,-287 96.72,-282.14 104.44,-277.69 111.88,-273.86"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="113.07,-275.62 117.5,-271.06 111.2,-271.86 113.07,-275.62"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M37.47,-369.61C49.13,-355.91 69.86,-332.56 90,-315 99.65,-306.58 111.14,-298.23 121,-291.51"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="122.18,-293.25 125.98,-288.15 119.83,-289.76 122.18,-293.25"/>
 </g>
 
 <g id="node13" class="node f&#45;web">
@@ -1357,8 +1387,8 @@ footer {
 
 <g id="edge20" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/render/representations</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M29.17,-337.77C33.94,-294.18 53.48,-136.99 90,-106 134.05,-68.62 202.53,-68.73 251.28,-75.11"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="251.19,-77.22 257.42,-75.96 251.76,-73.06 251.19,-77.22"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M29.16,-369.73C33.96,-325.2 53.78,-162.26 90,-128 126.52,-93.46 182.37,-83.39 228.59,-81.86"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="228.81,-83.96 234.75,-81.71 228.7,-79.76 228.81,-83.96"/>
 </g>
 
 <g id="node16" class="node f&#45;web">
@@ -1369,14 +1399,14 @@ footer {
 
 <g id="edge21" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;panel/webview/theme</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M28.71,-337.88C32.15,-287.14 48.68,-78 90,-30 95.53,-23.57 103.39,-19.32 111.39,-16.5"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="112.38,-18.4 117.5,-14.62 111.14,-14.38 112.38,-18.4"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M28.49,-369.87C31.09,-316.07 44.84,-83.38 90,-30 95.48,-23.52 103.32,-19.25 111.32,-16.44"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="112.31,-18.33 117.43,-14.56 111.07,-14.32 112.31,-18.33"/>
 </g>
 
 <g id="edge22" class="edge e&#45;host">
 <title>panel/webview/main&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M28.84,-337.89C32.63,-290.82 49.76,-108.51 90,-71 162.16,-3.73 210.85,-38 309.5,-38 309.5,-38 309.5,-38 483.5,-38 583.97,-38 628.97,-31.95 700,-103 739.37,-142.38 704.66,-176.98 736,-223 741.3,-230.79 748.88,-237.65 756.28,-243.19"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="755.24,-245.03 761.34,-246.81 757.68,-241.61 755.24,-245.03"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M28.72,-369.83C32.13,-320.73 48.18,-124.7 90,-83 160.52,-12.69 209.92,-38 309.5,-38 309.5,-38 309.5,-38 483.5,-38 605.47,-38 724.45,-145.31 765.47,-186.32"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="764.37,-188.2 770.08,-190.98 767.36,-185.24 764.37,-188.2"/>
 </g>
 
 <g id="edge23" class="edge e&#45;host">
@@ -1387,8 +1417,8 @@ footer {
 
 <g id="edge24" class="edge e&#45;host">
 <title>panel/webview/plotActions&#45;&gt;panel/webview/plotSettings</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M322.54,-454.7C341.81,-435.27 383.23,-394.74 422,-365 433.11,-356.47 446.17,-347.98 457.21,-341.2"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="458.41,-342.93 462.45,-338.02 456.23,-339.34 458.41,-342.93"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M333.72,-454.89C364.52,-439.49 420.17,-411.67 453.68,-394.91"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="454.84,-396.68 459.27,-392.11 452.96,-392.92 454.84,-396.68"/>
 </g>
 
 <g id="node12" class="node f&#45;web">
@@ -1405,26 +1435,26 @@ footer {
 
 <g id="node15" class="node f&#45;web">
 <title>panel/webview/state</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M502.17,-392C502.17,-392 462.83,-392 462.83,-392 459.17,-392 455.5,-388.33 455.5,-384.67 455.5,-384.67 455.5,-377.33 455.5,-377.33 455.5,-373.67 459.17,-370 462.83,-370 462.83,-370 502.17,-370 502.17,-370 505.83,-370 509.5,-373.67 509.5,-377.33 509.5,-377.33 509.5,-384.67 509.5,-384.67 509.5,-388.33 505.83,-392 502.17,-392"/>
-<text text-anchor="middle" x="482.5" y="-378.6" font-family="DejaVu Sans Mono" font-size="10.50">state</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M502.17,-360C502.17,-360 462.83,-360 462.83,-360 459.17,-360 455.5,-356.33 455.5,-352.67 455.5,-352.67 455.5,-345.33 455.5,-345.33 455.5,-341.67 459.17,-338 462.83,-338 462.83,-338 502.17,-338 502.17,-338 505.83,-338 509.5,-341.67 509.5,-345.33 509.5,-345.33 509.5,-352.67 509.5,-352.67 509.5,-356.33 505.83,-360 502.17,-360"/>
+<text text-anchor="middle" x="482.5" y="-346.6" font-family="DejaVu Sans Mono" font-size="10.50">state</text>
 </g>
 
 <g id="edge26" class="edge e&#45;host">
 <title>panel/webview/plotActions&#45;&gt;panel/webview/state</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M333.72,-454.89C364.52,-439.49 420.17,-411.67 453.68,-394.91"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="454.84,-396.68 459.27,-392.11 452.96,-392.92 454.84,-396.68"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M320.56,-454.72C337.97,-433.81 378.25,-388.99 422,-365 430.39,-360.4 440.17,-357.06 449.36,-354.67"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="449.95,-356.68 455.29,-353.22 448.96,-352.6 449.95,-356.68"/>
 </g>
 
 <g id="edge27" class="edge e&#45;host">
 <title>panel/webview/plotActions&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M353.25,-470.12C441.01,-478.04 641.32,-491.88 700,-460 740.99,-437.73 764.9,-384.51 774.92,-357.04"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="776.94,-357.63 776.96,-351.28 772.98,-356.23 776.94,-357.63"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M353.13,-469.2C440.18,-475.28 638.46,-485.71 700,-460 730.88,-447.1 756.41,-416.21 769.97,-397.1"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="771.78,-398.18 773.47,-392.05 768.33,-395.78 771.78,-398.18"/>
 </g>
 
 <g id="edge28" class="edge e&#45;host">
 <title>panel/webview/plotActions&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M353.03,-466.96C429.97,-466.58 596.28,-455.35 700,-372 704.57,-368.32 748.35,-304.89 769.36,-274.27"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="771.1,-275.44 772.76,-269.31 767.64,-273.07 771.1,-275.44"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M353.15,-466.32C443.13,-466.1 651.46,-460.36 700,-413 763.08,-351.45 678.95,-285.17 736,-218 736.2,-217.77 736.4,-217.53 736.61,-217.31"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="738.35,-218.57 741.42,-213 735.55,-215.44 738.35,-218.57"/>
 </g>
 
 <g id="edge29" class="edge e&#45;host">
@@ -1435,200 +1465,206 @@ footer {
 
 <g id="edge30" class="edge e&#45;host">
 <title>panel/webview/plotEditor&#45;&gt;panel/webview/changedFields</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M331.67,-266.97C362.6,-250.05 421.72,-217.7 455.72,-199.1"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="457.1,-200.74 461.36,-196.02 455.09,-197.06 457.1,-200.74"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M327.8,-288.97C358.57,-268.16 425.19,-223.09 459.74,-199.72"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="461.21,-201.26 465,-196.16 458.85,-197.78 461.21,-201.26"/>
 </g>
 
 <g id="edge31" class="edge e&#45;host">
 <title>panel/webview/plotEditor&#45;&gt;panel/webview/dimensionSlices</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M350.3,-283.46C406.76,-291.4 512.06,-306.21 578.55,-315.57"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="578.62,-317.7 584.86,-316.45 579.21,-313.54 578.62,-317.7"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M350.02,-297.38C396.66,-295.32 477.13,-295.38 543,-314 570.37,-321.74 598.76,-338.15 617.39,-350.28"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="616.69,-352.33 622.85,-353.89 619.01,-348.83 616.69,-352.33"/>
 </g>
 
 <g id="edge32" class="edge e&#45;host">
 <title>panel/webview/plotEditor&#45;&gt;panel/webview/plotParams</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M332.64,-289.02C347.71,-297.02 368.33,-308.28 386,-319 402.44,-328.98 403.77,-336.88 422,-343 478.93,-362.12 548.96,-362.46 593.67,-360"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="593.94,-362.09 599.81,-359.64 593.69,-357.9 593.94,-362.09"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M350.09,-304.72C413.79,-312.62 534.79,-328.14 543,-333 565.95,-346.58 556.92,-366.05 579,-381 583.55,-384.08 588.68,-386.57 593.96,-388.58"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="593.38,-390.6 599.73,-390.58 594.75,-386.63 593.38,-390.6"/>
 </g>
 
 <g id="edge33" class="edge e&#45;host">
 <title>panel/webview/plotEditor&#45;&gt;panel/webview/plotSettings</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M350.27,-287.46C361.81,-290.39 374.44,-293.71 386,-297 396.62,-300.02 420.22,-307.43 441.3,-314.13"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="440.82,-316.18 447.17,-316 442.09,-312.18 440.82,-316.18"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M327.26,-311.12C348.07,-325.37 386.29,-350.02 422,-365 424.81,-366.18 427.73,-367.29 430.71,-368.34"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="430.51,-370.49 436.87,-370.41 431.85,-366.51 430.51,-370.49"/>
 </g>
 
 <g id="edge34" class="edge e&#45;host">
-<title>panel/webview/plotEditor&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M350.2,-276.87C420.81,-275.71 574.82,-277.37 700,-308 717.67,-312.32 736.61,-319.7 751.68,-326.29"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="751.13,-328.34 757.46,-328.86 752.83,-324.5 751.13,-328.34"/>
+<title>panel/webview/plotEditor&#45;&gt;panel/webview/state</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M350.19,-310.82C361.72,-314.07 374.38,-317.66 386,-321 407.04,-327.05 430.64,-333.97 449.11,-339.41"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="448.82,-341.52 455.17,-341.2 450.01,-337.49 448.82,-341.52"/>
 </g>
 
 <g id="edge35" class="edge e&#45;host">
-<title>panel/webview/plotEditor&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M350.28,-276.35C434.78,-272.74 635.51,-264.18 729.85,-260.16"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="730,-262.26 735.91,-259.9 729.82,-258.06 730,-262.26"/>
+<title>panel/webview/plotEditor&#45;&gt;panel/webview/util</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M350.09,-297.83C371.31,-296.74 398.1,-295.54 422,-295 475.76,-293.78 489.96,-286.13 543,-295 615.78,-307.17 630.81,-323.36 700,-349 716.06,-354.95 733.76,-361.94 748.47,-367.87"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="747.8,-369.86 754.15,-370.16 749.38,-365.97 747.8,-369.86"/>
 </g>
 
 <g id="edge36" class="edge e&#45;host">
-<title>panel/webview/plotParams&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M679.13,-351.59C700.84,-349.1 727.63,-346.04 748.21,-343.69"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="748.66,-345.75 754.39,-342.98 748.19,-341.58 748.66,-345.75"/>
+<title>panel/webview/plotEditor&#45;&gt;shared/icons</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M337.86,-288.87C385.16,-269.49 488.03,-229.98 579,-213 629.61,-203.56 688.52,-201.33 729.52,-201.15"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="729.69,-203.25 735.68,-201.13 729.68,-199.05 729.69,-203.25"/>
 </g>
 
 <g id="edge37" class="edge e&#45;host">
-<title>panel/webview/plotSettings&#45;&gt;panel/webview/dimensionSlices</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M528.33,-326.13C544.1,-325.83 562.07,-325.48 578.87,-325.15"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="579.03,-327.25 584.99,-325.04 578.95,-323.05 579.03,-327.25"/>
+<title>panel/webview/plotParams&#45;&gt;panel/webview/util</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M679.13,-392.59C700.84,-390.1 727.63,-387.04 748.21,-384.69"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="748.66,-386.75 754.39,-383.98 748.19,-382.58 748.66,-386.75"/>
 </g>
 
 <g id="edge38" class="edge e&#45;host">
+<title>panel/webview/plotSettings&#45;&gt;panel/webview/dimensionSlices</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M528.33,-376.37C544.1,-374.74 562.07,-372.89 578.87,-371.16"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="579.24,-373.23 584.99,-370.52 578.81,-369.05 579.24,-373.23"/>
+</g>
+
+<g id="edge39" class="edge e&#45;host">
 <title>panel/webview/plotSettings&#45;&gt;panel/webview/plotParams</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M528.33,-335.39C548.92,-339.24 573.27,-343.8 593.84,-347.64"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="593.53,-349.72 599.81,-348.76 594.3,-345.59 593.53,-349.72"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M528.33,-385.63C548.92,-387.75 573.27,-390.27 593.84,-392.39"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="593.63,-394.48 599.81,-393.01 594.06,-390.3 593.63,-394.48"/>
 </g>
 
 <g id="node14" class="node f&#45;web">
 <title>panel/webview/render/variables</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M689.67,-218C689.67,-218 589.33,-218 589.33,-218 585.67,-218 582,-214.33 582,-210.67 582,-210.67 582,-203.33 582,-203.33 582,-199.67 585.67,-196 589.33,-196 589.33,-196 689.67,-196 689.67,-196 693.33,-196 697,-199.67 697,-203.33 697,-203.33 697,-210.67 697,-210.67 697,-214.33 693.33,-218 689.67,-218"/>
-<text text-anchor="middle" x="639.5" y="-204.6" font-family="DejaVu Sans Mono" font-size="10.50">render/variables</text>
-</g>
-
-<g id="edge39" class="edge e&#45;host">
-<title>panel/webview/plotSettings&#45;&gt;panel/webview/render/variables</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M495.15,-315.88C520.75,-294.11 582.27,-246.26 615.79,-221.84"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="617.29,-223.34 620.92,-218.12 614.83,-219.94 617.29,-223.34"/>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M689.67,-240C689.67,-240 589.33,-240 589.33,-240 585.67,-240 582,-236.33 582,-232.67 582,-232.67 582,-225.33 582,-225.33 582,-221.67 585.67,-218 589.33,-218 589.33,-218 689.67,-218 689.67,-218 693.33,-218 697,-221.67 697,-225.33 697,-225.33 697,-232.67 697,-232.67 697,-236.33 693.33,-240 689.67,-240"/>
+<text text-anchor="middle" x="639.5" y="-226.6" font-family="DejaVu Sans Mono" font-size="10.50">render/variables</text>
 </g>
 
 <g id="edge40" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/errors</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M148.07,-271.01C156.35,-304.88 184.74,-409.64 235,-482 249.76,-503.25 272.29,-522.61 288.71,-535.2"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="287.54,-536.94 293.59,-538.88 290.07,-533.59 287.54,-536.94"/>
+<title>panel/webview/plotSettings&#45;&gt;panel/webview/render/variables</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M522.06,-369.94C529.43,-367.52 536.78,-364.35 543,-360 586.03,-329.88 616.16,-273.82 629.97,-245.75"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="631.93,-246.51 632.67,-240.2 628.15,-244.68 631.93,-246.51"/>
 </g>
 
 <g id="edge41" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/plotEditor</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M199.2,-265.89C220.36,-268.22 244.4,-270.85 264.61,-273.07"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="264.56,-275.18 270.76,-273.75 265.02,-271.01 264.56,-275.18"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/errors</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M148.53,-288.06C157.71,-320.22 187.53,-415.69 235,-482 250.06,-503.03 272.54,-522.43 288.87,-535.08"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="287.68,-536.82 293.73,-538.79 290.23,-533.48 287.68,-536.82"/>
 </g>
 
 <g id="edge42" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/plotSettings</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M170.08,-271.1C187.79,-278.65 212.44,-288.29 235,-294 270.96,-303.11 369.72,-314.86 430.76,-321.6"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="430.72,-323.71 436.91,-322.28 431.18,-319.53 430.72,-323.71"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/plotEditor</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M199.2,-284.53C220.36,-287.5 244.4,-290.87 264.61,-293.7"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="264.52,-295.81 270.76,-294.57 265.11,-291.65 264.52,-295.81"/>
 </g>
 
 <g id="edge43" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/render/representations</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M150.78,-248.8C162.78,-224.29 194.28,-165.11 235,-128 247.23,-116.85 263.04,-107.6 276.95,-100.73"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="277.87,-102.61 282.37,-98.12 276.05,-98.83 277.87,-102.61"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/plotSettings</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M158.49,-288.04C175.1,-301.54 205.29,-324.08 235,-336 299.59,-361.93 379.73,-373.02 430.75,-377.7"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="430.67,-379.8 436.83,-378.24 431.04,-375.62 430.67,-379.8"/>
 </g>
 
 <g id="edge44" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/render/variables</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M168.45,-248.97C186.18,-241.02 211.57,-230.87 235,-226 353.61,-201.33 495.88,-201.3 575.87,-203.89"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="575.92,-206 581.99,-204.1 576.07,-201.8 575.92,-206"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/render/representations</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M147.99,-265.78C155.42,-235.1 180.33,-149.23 235,-106 237.36,-104.13 239.89,-102.45 242.53,-100.92"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="243.74,-102.66 248.09,-98.02 241.8,-98.93 243.74,-102.66"/>
 </g>
 
 <g id="edge45" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/state</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M161.31,-271.13C178.68,-282.92 207.74,-301.42 235,-313 308.86,-344.39 401.32,-365.36 449.28,-374.97"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="448.89,-377.03 455.19,-376.14 449.71,-372.91 448.89,-377.03"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/render/variables</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M159.66,-265.79C176.49,-253.25 205.96,-233.69 235,-226 352.15,-194.97 495.23,-207.24 575.69,-218.47"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="575.62,-220.58 581.85,-219.34 576.21,-216.42 575.62,-220.58"/>
 </g>
 
 <g id="edge46" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M199.39,-252.46C300.76,-240.41 525.34,-223.95 700,-285 724.55,-293.58 748.62,-311.67 763.95,-324.77"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="762.9,-326.64 768.81,-328.99 765.66,-323.47 762.9,-326.64"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/state</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M166.23,-288.01C183.99,-296.95 210.51,-309.17 235,-316 310.03,-336.93 401.72,-344.75 449.33,-347.54"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="449.37,-349.65 455.48,-347.89 449.6,-345.45 449.37,-349.65"/>
 </g>
 
 <g id="edge47" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M159.49,-248.89C176.38,-236.06 206.14,-215.26 235,-204 363.34,-153.92 405.56,-159.42 543,-169 613.29,-173.9 636.04,-161.44 700,-191 719.43,-199.98 719.58,-209.27 736,-223 743.96,-229.66 752.93,-236.78 760.72,-242.85"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="759.87,-244.85 765.89,-246.87 762.44,-241.53 759.87,-244.85"/>
+<title>panel/webview/render/dataInfo&#45;&gt;panel/webview/util</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M199.04,-266.34C301.73,-248.57 531.16,-222.08 700,-300 730.77,-314.2 756.34,-345.55 769.93,-364.82"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="768.31,-366.16 773.44,-369.9 771.77,-363.77 768.31,-366.16"/>
 </g>
 
 <g id="edge48" class="edge e&#45;host">
-<title>panel/webview/render/dataInfo&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M151.53,-248.76C163.85,-227.14 194.22,-180.3 235,-162 323.73,-122.19 621.16,-141.75 735.34,-151.04"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="735.46,-153.16 741.61,-151.56 735.81,-148.97 735.46,-153.16"/>
+<title>panel/webview/render/dataInfo&#45;&gt;shared/icons</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M155.57,-265.81C170.97,-249.45 202.08,-219.28 235,-204 403.7,-125.69 634.6,-166.35 732.98,-189.54"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="732.66,-191.62 738.99,-190.97 733.64,-187.53 732.66,-191.62"/>
 </g>
 
 <g id="edge49" class="edge e&#45;host">
-<title>panel/webview/render/plotLayout&#45;&gt;panel/webview/plotParams</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M495.41,-489.86C522.72,-464.31 589.99,-401.38 621.59,-371.82"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="623.39,-373.01 626.34,-367.38 620.52,-369.94 623.39,-373.01"/>
+<title>panel/webview/render/dataInfo&#45;&gt;shared/ids</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M150.14,-265.75C160.86,-241.39 189.97,-184.12 235,-161 402.42,-75.06 638.36,-111.02 735.77,-131.47"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="735.39,-133.54 741.7,-132.74 736.27,-129.43 735.39,-133.54"/>
 </g>
 
 <g id="edge50" class="edge e&#45;host">
-<title>panel/webview/render/plotLayout&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M543.11,-501.87C598.09,-501.59 674.89,-498.14 700,-482 745.4,-452.82 767.8,-388.46 776.3,-357.42"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="778.41,-357.66 777.9,-351.33 774.35,-356.59 778.41,-357.66"/>
+<title>panel/webview/render/plotLayout&#45;&gt;panel/webview/plotParams</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M500.09,-489.87C528.29,-470.95 585.56,-432.52 616.87,-411.51"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="618.22,-413.14 622.03,-408.05 615.88,-409.65 618.22,-413.14"/>
 </g>
 
 <g id="edge51" class="edge e&#45;host">
+<title>panel/webview/render/plotLayout&#45;&gt;panel/webview/util</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M543.1,-500.97C597.67,-500.02 673.78,-496.08 700,-482 735.33,-463.03 760.59,-421.27 772.6,-397.82"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="774.56,-398.59 775.37,-392.28 770.81,-396.71 774.56,-398.59"/>
+</g>
+
+<g id="edge52" class="edge e&#45;host">
 <title>panel/webview/render/plotLayout&#45;&gt;shared/plotLayout</title>
 <path fill="none" stroke="black" stroke-width="0.9" d="M543.43,-509.51C553.09,-510.88 563.14,-512.3 572.93,-513.69"/>
 <polygon fill="black" stroke="black" stroke-width="0.9" points="572.75,-515.79 578.99,-514.55 573.34,-511.63 572.75,-515.79"/>
 </g>
 
-<g id="edge52" class="edge e&#45;host">
+<g id="edge53" class="edge e&#45;host">
 <title>panel/webview/render/representations&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M386.05,-79.11C432.22,-76.61 492.18,-77.72 543,-93 621.77,-116.68 646.32,-128.67 700,-191 726.24,-221.47 716.68,-238.74 736,-274 745.73,-291.76 758.9,-310.82 768.39,-323.86"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="766.71,-325.13 771.95,-328.72 770.1,-322.64 766.71,-325.13"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M386.26,-93.67C471.47,-104.9 610.48,-134.68 700,-213 747.24,-254.33 769.12,-329.54 776.94,-363.51"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="774.97,-364.33 778.32,-369.74 779.07,-363.42 774.97,-364.33"/>
 </g>
 
-<g id="edge53" class="edge e&#45;host">
+<g id="edge54" class="edge e&#45;host">
 <title>panel/webview/render/representations&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M386.05,-85.29C431.56,-85.14 490.83,-86.57 543,-93 613.95,-101.74 631.13,-108.83 700,-128 714.66,-132.08 730.59,-137.26 744.38,-141.99"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="743.79,-144.01 750.15,-143.99 745.17,-140.04 743.79,-144.01"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M386.04,-82.55C465.11,-79.7 593.11,-80.44 700,-106 719.63,-110.69 740.38,-120.1 755.9,-128.12"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="755.09,-130.06 761.37,-131 757.04,-126.34 755.09,-130.06"/>
 </g>
 
 <g id="node22" class="node f&#45;shared">
 <title>shared/time</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M517.67,-120C517.67,-120 447.33,-120 447.33,-120 443.67,-120 440,-116.33 440,-112.67 440,-112.67 440,-105.33 440,-105.33 440,-101.67 443.67,-98 447.33,-98 447.33,-98 517.67,-98 517.67,-98 521.33,-98 525,-101.67 525,-105.33 525,-105.33 525,-112.67 525,-112.67 525,-116.33 521.33,-120 517.67,-120"/>
-<text text-anchor="middle" x="482.5" y="-106.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/time</text>
-</g>
-
-<g id="edge54" class="edge e&#45;host">
-<title>panel/webview/render/representations&#45;&gt;shared/time</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M386.06,-96.65C402.15,-98.73 418.73,-100.88 433.47,-102.78"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="433.45,-104.9 439.67,-103.59 433.99,-100.73 433.45,-104.9"/>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M517.67,-76C517.67,-76 447.33,-76 447.33,-76 443.67,-76 440,-72.33 440,-68.67 440,-68.67 440,-61.33 440,-61.33 440,-57.67 443.67,-54 447.33,-54 447.33,-54 517.67,-54 517.67,-54 521.33,-54 525,-57.67 525,-61.33 525,-61.33 525,-68.67 525,-68.67 525,-72.33 521.33,-76 517.67,-76"/>
+<text text-anchor="middle" x="482.5" y="-62.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/time</text>
 </g>
 
 <g id="edge55" class="edge e&#45;host">
-<title>panel/webview/render/variables&#45;&gt;panel/webview/plotSettings</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M626.59,-218.34C600.81,-240.24 539.47,-287.94 506.09,-312.25"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="504.61,-310.73 500.98,-315.95 507.07,-314.13 504.61,-310.73"/>
+<title>panel/webview/render/representations&#45;&gt;shared/time</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M386.06,-77.35C402.15,-75.27 418.73,-73.12 433.47,-71.22"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="433.99,-73.27 439.67,-70.41 433.45,-69.1 433.99,-73.27"/>
 </g>
 
 <g id="edge56" class="edge e&#45;host">
+<title>panel/webview/render/variables&#45;&gt;panel/webview/plotSettings</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M634.87,-240.24C624.48,-267.32 592.16,-335.59 543,-370 540.21,-371.96 537.19,-373.67 534.04,-375.17"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="532.96,-373.35 528.26,-377.63 534.6,-377.21 532.96,-373.35"/>
+</g>
+
+<g id="edge57" class="edge e&#45;host">
 <title>panel/webview/render/variables&#45;&gt;panel/webview/util</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M685.89,-218.02C690.89,-220.22 695.71,-222.86 700,-226 704.73,-229.47 748.43,-293.01 769.39,-323.69"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="767.67,-324.89 772.78,-328.67 771.14,-322.53 767.67,-324.89"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M686.72,-240C691.46,-242.21 696,-244.84 700,-248 739.6,-279.23 764.28,-335.74 774.72,-363.97"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="772.84,-364.94 776.85,-369.87 776.79,-363.52 772.84,-364.94"/>
 </g>
 
 <g id="node18" class="node f&#45;shared">
 <title>shared/flags</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M819.67,-218C819.67,-218 743.33,-218 743.33,-218 739.67,-218 736,-214.33 736,-210.67 736,-210.67 736,-203.33 736,-203.33 736,-199.67 739.67,-196 743.33,-196 743.33,-196 819.67,-196 819.67,-196 823.33,-196 827,-199.67 827,-203.33 827,-203.33 827,-210.67 827,-210.67 827,-214.33 823.33,-218 819.67,-218"/>
-<text text-anchor="middle" x="781.5" y="-204.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/flags</text>
-</g>
-
-<g id="edge57" class="edge e&#45;host">
-<title>panel/webview/render/variables&#45;&gt;shared/flags</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M697.04,-207C707.82,-207 719.05,-207 729.65,-207"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="729.8,-209.1 735.8,-207 729.8,-204.9 729.8,-209.1"/>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M819.67,-245C819.67,-245 743.33,-245 743.33,-245 739.67,-245 736,-241.33 736,-237.67 736,-237.67 736,-230.33 736,-230.33 736,-226.67 739.67,-223 743.33,-223 743.33,-223 819.67,-223 819.67,-223 823.33,-223 827,-226.67 827,-230.33 827,-230.33 827,-237.67 827,-237.67 827,-241.33 823.33,-245 819.67,-245"/>
+<text text-anchor="middle" x="781.5" y="-231.6" font-family="DejaVu Sans Mono" font-size="10.50">shared/flags</text>
 </g>
 
 <g id="edge58" class="edge e&#45;host">
-<title>panel/webview/render/variables&#45;&gt;shared/icons</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M676.5,-218.05C684.29,-220.57 692.45,-223.3 700,-226 716,-231.73 733.56,-238.63 748.18,-244.56"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="747.49,-246.55 753.84,-246.87 749.08,-242.66 747.49,-246.55"/>
+<title>panel/webview/render/variables&#45;&gt;shared/flags</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M697.04,-231.02C707.82,-231.4 719.05,-231.81 729.65,-232.18"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="729.73,-234.29 735.8,-232.4 729.88,-230.09 729.73,-234.29"/>
 </g>
 
 <g id="edge59" class="edge e&#45;host">
+<title>panel/webview/render/variables&#45;&gt;shared/icons</title>
+<path fill="none" stroke="black" stroke-width="0.9" d="M697.04,-218.1C707.82,-216.02 719.05,-213.85 729.65,-211.81"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="730.31,-213.82 735.8,-210.62 729.51,-209.69 730.31,-213.82"/>
+</g>
+
+<g id="edge60" class="edge e&#45;host">
 <title>panel/webview/render/variables&#45;&gt;shared/ids</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M670.19,-195.97C692.09,-187.84 721.98,-176.74 745.12,-168.14"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="745.96,-170.07 750.85,-166.01 744.5,-166.13 745.96,-170.07"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M658.23,-217.98C683.34,-202.38 729.29,-173.82 757.15,-156.51"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="758.48,-158.15 762.47,-153.2 756.27,-154.59 758.48,-158.15"/>
 </g>
 </g>
 </svg></div><figcaption><code>main.ts</code> installs one delegated click listener (the CSP forbids inline handlers) and dispatches on element ids and <code>data-action</code> attributes. Without a VS Code API (exported HTML opened in a browser) the bus runs in degraded mode and rejects every request.</figcaption></figure>
@@ -2595,29 +2631,29 @@ footer {
 
 <g id="node8" class="node py">
 <title>remote</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M813.16,-186.25C813.16,-186.25 572.84,-186.25 572.84,-186.25 567.67,-186.25 562.5,-181.09 562.5,-175.92 562.5,-175.92 562.5,-165.58 562.5,-165.58 562.5,-160.41 567.67,-155.25 572.84,-155.25 572.84,-155.25 813.16,-155.25 813.16,-155.25 818.33,-155.25 823.5,-160.41 823.5,-165.58 823.5,-165.58 823.5,-175.92 823.5,-175.92 823.5,-181.09 818.33,-186.25 813.16,-186.25"/>
-<text text-anchor="start" x="665.5" y="-173.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">remote.py</text>
-<text text-anchor="start" x="574.5" y="-163.8" font-family="DejaVu Sans Mono" font-size="9.00">RemoteUrl · HTTP Zarr store · download budget</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M811.16,-186.25C811.16,-186.25 544.84,-186.25 544.84,-186.25 539.67,-186.25 534.5,-181.09 534.5,-175.92 534.5,-175.92 534.5,-165.58 534.5,-165.58 534.5,-160.41 539.67,-155.25 544.84,-155.25 544.84,-155.25 811.16,-155.25 811.16,-155.25 816.33,-155.25 821.5,-160.41 821.5,-165.58 821.5,-165.58 821.5,-175.92 821.5,-175.92 821.5,-181.09 816.33,-186.25 811.16,-186.25"/>
+<text text-anchor="start" x="650.5" y="-173.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">remote.py</text>
+<text text-anchor="start" x="546.5" y="-163.8" font-family="DejaVu Sans Mono" font-size="9.00">RemoteUrl · HTTP / S3 store · credentials · budget</text>
 </g>
 
 <g id="edge6" class="edge e&#45;host">
 <title>cli&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1291.83,-465.19C1357.22,-453.78 1425,-434.62 1425,-404.25 1425,-404.25 1425,-404.25 1425,-247.25 1425,-188.11 1042.01,-175.02 830.09,-172.31"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="829.89,-170.21 823.87,-172.23 829.84,-174.41 829.89,-170.21"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1291.83,-465.19C1357.22,-453.78 1425,-434.62 1425,-404.25 1425,-404.25 1425,-404.25 1425,-247.25 1425,-187.81 1045.71,-174.74 827.67,-172.14"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="827.61,-170.04 821.59,-172.07 827.56,-174.24 827.61,-170.04"/>
 <text text-anchor="middle" x="1431.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="node9" class="node py">
 <title>formats</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M360.16,-263.75C360.16,-263.75 177.84,-263.75 177.84,-263.75 172.67,-263.75 167.5,-258.59 167.5,-253.42 167.5,-253.42 167.5,-243.08 167.5,-243.08 167.5,-237.91 172.67,-232.75 177.84,-232.75 177.84,-232.75 360.16,-232.75 360.16,-232.75 365.33,-232.75 370.5,-237.91 370.5,-243.08 370.5,-243.08 370.5,-253.42 370.5,-253.42 370.5,-258.59 365.33,-263.75 360.16,-263.75"/>
-<text text-anchor="start" x="244.5" y="-250.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">formats/</text>
-<text text-anchor="start" x="179.5" y="-241.3" font-family="DejaVu Sans Mono" font-size="9.00">detect · geotiff · kerchunk · zarr</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M336.16,-263.75C336.16,-263.75 153.84,-263.75 153.84,-263.75 148.67,-263.75 143.5,-258.59 143.5,-253.42 143.5,-253.42 143.5,-243.08 143.5,-243.08 143.5,-237.91 148.67,-232.75 153.84,-232.75 153.84,-232.75 336.16,-232.75 336.16,-232.75 341.33,-232.75 346.5,-237.91 346.5,-243.08 346.5,-243.08 346.5,-253.42 346.5,-253.42 346.5,-258.59 341.33,-263.75 336.16,-263.75"/>
+<text text-anchor="start" x="220.5" y="-250.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">formats/</text>
+<text text-anchor="start" x="155.5" y="-241.3" font-family="DejaVu Sans Mono" font-size="9.00">detect · geotiff · kerchunk · zarr</text>
 </g>
 
 <g id="edge3" class="edge e&#45;host">
 <title>cli&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1030.99,-480.27C793.35,-479.63 323.76,-471.48 168,-419 130.5,-406.37 112.64,-404.4 94,-369.5 87.32,-356.99 82.17,-356.27 103,-310 113.95,-285.67 136.6,-270.86 161.75,-261.91"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="162.47,-263.88 167.49,-259.98 161.13,-259.9 162.47,-263.88"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1030.99,-480.27C793.35,-479.63 323.76,-471.48 168,-419 130.5,-406.37 112.64,-404.4 94,-369.5 87.15,-356.67 83.6,-355.52 104,-310 110.36,-295.81 112.13,-290.74 125,-282 134.73,-275.39 145.76,-270.1 157.09,-265.88"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="158.09,-267.76 163.04,-263.77 156.68,-263.8 158.09,-267.76"/>
 <text text-anchor="middle" x="112.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> zarr </text>
 </g>
 
@@ -2651,15 +2687,15 @@ footer {
 
 <g id="edge14" class="edge e&#45;host">
 <title>info&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1125.12,-387.74C1179.16,-374.42 1234.22,-350.47 1209,-310 1168.52,-245.05 965.76,-206.38 826.79,-187.11"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="826.86,-185 820.63,-186.26 826.29,-189.16 826.86,-185"/>
-<text text-anchor="middle" x="1196.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1125.12,-387.74C1179.16,-374.42 1234.22,-350.47 1209,-310 1167.91,-244.08 963.7,-206.05 820.86,-187.12"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="820.75,-184.99 814.53,-186.29 820.21,-189.15 820.75,-184.99"/>
+<text text-anchor="middle" x="1198.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge12" class="edge e&#45;host">
 <title>info&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M866.34,-394.63C755.07,-389.12 607.36,-380.68 477,-369.5 366.92,-360.06 303.59,-423.9 230,-341.5 211.13,-320.37 232.08,-288.77 249.8,-268.58"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="251.52,-269.82 253.98,-263.96 248.4,-267 251.52,-269.82"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M866.34,-394.63C755.07,-389.12 607.36,-380.68 477,-369.5 366.92,-360.06 303.59,-423.9 230,-341.5 212.51,-321.92 223.12,-290.24 233.3,-269.58"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="235.26,-270.36 236.13,-264.06 231.52,-268.44 235.26,-270.36"/>
 <text text-anchor="middle" x="311.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> detect, geotiff, kerchunk </text>
 </g>
 
@@ -2693,29 +2729,29 @@ footer {
 
 <g id="edge25" class="edge e&#45;host">
 <title>plotting&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M546.81,-387.7C601.6,-377.65 661.47,-362.33 679,-341.5 714.67,-299.11 705.63,-227.86 698.22,-192.69"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="700.21,-191.96 696.86,-186.55 696.11,-192.86 700.21,-191.96"/>
-<text text-anchor="middle" x="709.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M550.31,-387.69C604.52,-377.82 662.63,-362.66 679,-341.5 712.78,-297.83 696.58,-227.17 685.47,-192.41"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="687.34,-191.39 683.46,-186.35 683.35,-192.71 687.34,-191.39"/>
+<text text-anchor="middle" x="704.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge22" class="edge e&#45;host">
 <title>plotting&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M238.95,-387.74C182.85,-378.86 133.26,-364.55 118,-341.5 93.52,-304.52 144.68,-279.91 193.95,-265.48"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="194.75,-267.43 199.94,-263.77 193.6,-263.39 194.75,-267.43"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M238.95,-387.74C182.85,-378.86 133.26,-364.55 118,-341.5 95.32,-307.25 143.38,-281.35 186.74,-265.84"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="187.57,-267.78 192.54,-263.82 186.18,-263.81 187.57,-267.78"/>
 <text text-anchor="middle" x="142.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> detect </text>
 </g>
 
 <g id="node10" class="node py">
 <title>environment</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M460.16,-108.75C460.16,-108.75 361.84,-108.75 361.84,-108.75 356.67,-108.75 351.5,-103.59 351.5,-98.42 351.5,-98.42 351.5,-88.08 351.5,-88.08 351.5,-82.91 356.67,-77.75 361.84,-77.75 361.84,-77.75 460.16,-77.75 460.16,-77.75 465.33,-77.75 470.5,-82.91 470.5,-88.08 470.5,-88.08 470.5,-98.42 470.5,-98.42 470.5,-103.59 465.33,-108.75 460.16,-108.75"/>
-<text text-anchor="start" x="374.5" y="-95.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">environment/</text>
-<text text-anchor="start" x="363.5" y="-86.3" font-family="DejaVu Sans Mono" font-size="9.00">engines · packages</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M424.16,-108.75C424.16,-108.75 325.84,-108.75 325.84,-108.75 320.67,-108.75 315.5,-103.59 315.5,-98.42 315.5,-98.42 315.5,-88.08 315.5,-88.08 315.5,-82.91 320.67,-77.75 325.84,-77.75 325.84,-77.75 424.16,-77.75 424.16,-77.75 429.33,-77.75 434.5,-82.91 434.5,-88.08 434.5,-88.08 434.5,-98.42 434.5,-98.42 434.5,-103.59 429.33,-108.75 424.16,-108.75"/>
+<text text-anchor="start" x="338.5" y="-95.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">environment/</text>
+<text text-anchor="start" x="327.5" y="-86.3" font-family="DejaVu Sans Mono" font-size="9.00">engines · packages</text>
 </g>
 
 <g id="edge20" class="edge e&#45;host">
 <title>plotting&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M264,-387.74C140.8,-375.32 0,-354.96 0,-326.75 0,-326.75 0,-326.75 0,-169.75 0,-135.09 228.98,-110.11 345.11,-99.67"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="345.45,-101.75 351.24,-99.12 345.07,-97.56 345.45,-101.75"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M264,-387.74C140.8,-375.32 0,-354.96 0,-326.75 0,-326.75 0,-326.75 0,-169.75 0,-107.49 201.2,-95.93 308.85,-94.2"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="309.2,-96.3 315.17,-94.11 309.14,-92.1 309.2,-96.3"/>
 <text text-anchor="middle" x="30.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> packages </text>
 </g>
 
@@ -2728,52 +2764,52 @@ footer {
 
 <g id="edge18" class="edge e&#45;host">
 <title>opening&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M551.05,-310.08C579.58,-282.28 641.51,-221.93 673.3,-190.95"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="674.93,-192.29 677.76,-186.6 672,-189.28 674.93,-192.29"/>
-<text text-anchor="middle" x="637.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M549.62,-310.08C575.31,-282.39 630.97,-222.43 659.82,-191.33"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="661.67,-192.43 664.22,-186.6 658.6,-189.57 661.67,-192.43"/>
+<text text-anchor="middle" x="628.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge17" class="edge e&#45;host">
 <title>opening&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M431.92,-310.16C407.68,-305.48 382.19,-299.51 359,-292 338.89,-285.49 317.48,-275.45 300.58,-266.74"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="301.32,-264.76 295.03,-263.85 299.38,-268.48 301.32,-264.76"/>
-<text text-anchor="middle" x="407.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> kerchunk, zarr </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M410.77,-311.4C369.4,-305.96 329.09,-299.25 310,-292 294.75,-286.21 279.43,-276.37 267.49,-267.59"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="268.65,-265.84 262.59,-263.91 266.13,-269.19 268.65,-265.84"/>
+<text text-anchor="middle" x="358.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> kerchunk, zarr </text>
 </g>
 
 <g id="edge16" class="edge e&#45;host">
 <title>opening&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M527.99,-309.98C506.34,-270.06 446.62,-159.93 421.91,-114.38"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="423.65,-113.17 418.94,-108.9 419.96,-115.17 423.65,-113.17"/>
-<text text-anchor="middle" x="502.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M520.16,-310.21C498.91,-290.14 460.88,-252.15 435,-214.5 412.49,-181.75 393.37,-139.34 383.1,-114.63"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="385.02,-113.79 380.8,-109.04 381.14,-115.39 385.02,-113.79"/>
+<text text-anchor="middle" x="462.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
 </g>
 
 <g id="edge26" class="edge e&#45;host">
 <title>remote&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M638.63,-155.19C590.64,-142.35 520.8,-123.65 471.16,-110.36"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="471.54,-108.29 465.21,-108.76 470.46,-112.34 471.54,-108.29"/>
-<text text-anchor="middle" x="626.5" y="-129.4" font-family="DejaVu Sans Mono" font-size="9.50"> engines, packages </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M619.58,-155.19C567.92,-142.32 492.67,-123.57 439.31,-110.27"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="439.57,-108.18 433.24,-108.76 438.56,-112.25 439.57,-108.18"/>
+<text text-anchor="middle" x="602.5" y="-129.4" font-family="DejaVu Sans Mono" font-size="9.50"> engines, packages </text>
 </g>
 
 <g id="edge9" class="edge e&#45;host">
 <title>formats&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M370.71,-239.49C423.88,-234.39 489.83,-226.4 548,-214.5 580.77,-207.8 616.84,-197.17 644.81,-188.19"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="645.59,-190.15 650.65,-186.31 644.3,-186.15 645.59,-190.15"/>
-<text text-anchor="middle" x="595.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M346.73,-236.64C393.32,-231.14 449.14,-223.64 499,-214.5 538.96,-207.17 583.38,-196.58 617.97,-187.77"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="618.58,-189.78 623.88,-186.26 617.54,-185.71 618.58,-189.78"/>
+<text text-anchor="middle" x="550.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge8" class="edge e&#45;host">
 <title>formats&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M282.62,-232.58C308.31,-204.89 363.97,-144.93 392.82,-113.83"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="394.67,-114.93 397.22,-109.1 391.6,-112.07 394.67,-114.93"/>
-<text text-anchor="middle" x="382.5" y="-168.15" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M257.46,-232.58C280.99,-204.89 331.94,-144.93 358.36,-113.83"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="360.1,-115.03 362.38,-109.1 356.9,-112.31 360.1,-115.03"/>
+<text text-anchor="middle" x="350.5" y="-168.15" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
 </g>
 
 <g id="node11" class="node f&#45;shared">
 <title>foundation</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M615,-40.25C615,-40.25 207,-40.25 207,-40.25 201,-40.25 195,-34.25 195,-28.25 195,-28.25 195,-12.25 195,-12.25 195,-6.25 201,-0.25 207,-0.25 207,-0.25 615,-0.25 615,-0.25 621,-0.25 627,-6.25 627,-12.25 627,-12.25 627,-28.25 627,-28.25 627,-34.25 621,-40.25 615,-40.25"/>
-<text text-anchor="start" x="326.5" y="-27.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">results · types · _bootstrap</text>
-<text text-anchor="start" x="221.5" y="-17.8" font-family="DejaVu Sans Mono" font-size="9.00">JSON result dataclasses · type aliases · logger + xarray display options</text>
-<text text-anchor="start" x="329.5" y="-8.8" font-family="DejaVu Sans Mono" font-size="9.00">imported by every package above</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M579,-40.25C579,-40.25 171,-40.25 171,-40.25 165,-40.25 159,-34.25 159,-28.25 159,-28.25 159,-12.25 159,-12.25 159,-6.25 165,-0.25 171,-0.25 171,-0.25 579,-0.25 579,-0.25 585,-0.25 591,-6.25 591,-12.25 591,-12.25 591,-28.25 591,-28.25 591,-34.25 585,-40.25 579,-40.25"/>
+<text text-anchor="start" x="290.5" y="-27.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">results · types · _bootstrap</text>
+<text text-anchor="start" x="185.5" y="-17.8" font-family="DejaVu Sans Mono" font-size="9.00">JSON result dataclasses · type aliases · logger + xarray display options</text>
+<text text-anchor="start" x="293.5" y="-8.8" font-family="DejaVu Sans Mono" font-size="9.00">imported by every package above</text>
 </g>
 
 </g>
