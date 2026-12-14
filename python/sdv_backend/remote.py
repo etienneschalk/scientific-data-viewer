@@ -465,12 +465,19 @@ def _s3_store(url: str, credentials: Credentials) -> tuple[Any, str]:
     service (CDSE, MinIO...), path style."""
     try:
         from obstore.store import S3Store
-        from zarr.storage import ObjectStore
     except ImportError as exc:
         raise RemoteOpenError(
             f"Opening {url} with S3 keys needs the Python package obstore.",
             "Install it (pip install obstore), or use the extension's own "
             "environment, which has it.",
+        ) from exc
+    try:
+        from zarr.storage import ObjectStore
+    except ImportError as exc:  # zarr-python before 3.0.7
+        raise RemoteOpenError(
+            f"Opening {url} with S3 keys needs zarr-python 3.0.7 or later.",
+            'Upgrade it (pip install "zarr>=3.0.7"), or use the extension\'s own '
+            "environment.",
         ) from exc
     parts = urllib.parse.urlsplit(url)
     if parts.scheme.lower() == "s3":

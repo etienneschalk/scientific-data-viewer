@@ -14,6 +14,7 @@ import hashlib
 import hmac
 import json
 import re
+import sys
 import threading
 import urllib.parse
 from dataclasses import replace
@@ -705,6 +706,21 @@ def test_s3_keys_sign_the_requests(tmp_path: Path, serve) -> None:
     assert isinstance(plot, CreatePlotResult), plot
     assert isinstance(wrong, FileInfoError)
     assert f"refused the credentials saved for {base} (HTTP 403)" in wrong.error
+
+
+def test_s3_keys_without_their_packages_say_which(monkeypatch) -> None:
+    pytest.importorskip("obstore")
+    import zarr.storage
+
+    keys = Credentials("s3://bucket", "s3", SECRET, user="KEYID", region="eu-west-1")
+    monkeypatch.delattr(zarr.storage, "ObjectStore")  # zarr-python before 3.0.7
+    with pytest.raises(
+        remote.RemoteOpenError, match=re.escape("zarr-python 3.0.7 or later")
+    ):
+        remote._s3_store("s3://bucket/x.zarr", keys)
+    monkeypatch.setitem(sys.modules, "obstore.store", None)
+    with pytest.raises(remote.RemoteOpenError, match="the Python package obstore"):
+        remote._s3_store("s3://bucket/x.zarr", keys)
 
 
 def test_the_cli_reads_the_credentials_of_its_store(

@@ -83,3 +83,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 12. chore(remote): screenshot tour of the P3 features (20 shots), test plan on the v3 copy of its product
 13. docs(remote): the size next to Create Plot takes a new budget at the next load
 14. feat(remote): open stores behind a login: tokens, user and password, S3 keys (P4)
+15. fix(remote): S3 keys with zarr-python before 3.0.7 say so, not that obstore is missing

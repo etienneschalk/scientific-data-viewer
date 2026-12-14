@@ -67,7 +67,7 @@ The budget also stops a known limitation of the automatic layout on remote store
 ## Upgrade notes
 
 - **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec`, `aiohttp` and `obstore` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
-- **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link. S3 keys also need `pip install obstore` (link on the error page too); tokens and passwords do not.
+- **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link. S3 keys also need `pip install obstore` (link on the error page too) and zarr-python 3.0.7 or later; tokens and passwords do not.
 - New settings: `scientificDataViewer.remote.maxDownloadMB` (default 64) and `scientificDataViewer.remote.catalogs` (user settings only; default: EOPF and Copernicus Marine).
 - A new view, **Remote Data (Zarr)**, appears folded at the bottom of the Explorer. It requests nothing until you unfold a catalog. Right-click its title > **Hide** if you do not need it.
 - Nothing changes for local files.
