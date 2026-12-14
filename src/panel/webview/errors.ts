@@ -71,6 +71,13 @@ export function displayGlobalError(
         <p><strong>Message:</strong> <strong>${escapeHtmlMultiline(message)}</strong></p>
         ${details ? /*html*/ `<p><strong>Details:</strong> ${escapeHtmlMultiline(details)}</p>` : ''}
         ${errorType ? /*html*/ `<p><strong>Error Type:</strong> ${escapeHtml(errorType)}</p>` : ''}
+        ${
+            // A store that refused access (or the saved credentials): its suggestion points here
+            errorType === 'RemoteOpenError' &&
+            /add credentials/i.test(details ?? '')
+                ? /*html*/ `<p><a href="#" class="small-button-link" data-action="add-credentials">${ICONS.key} Add credentials</a></p>`
+                : ''
+        }
         <div class="error-help">
             ${renderTroubleshootingSteps()}
             <p class="error-help-note">

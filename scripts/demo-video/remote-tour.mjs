@@ -6,13 +6,15 @@
 //
 // Screenshots: artefacts/remote-tour/shots/NN-name.png. Needs network (public
 // STAC catalogs and Zarr stores: ESA EOPF, Copernicus Marine, Google Cloud ERA5,
-// Microsoft Planetary Computer).
+// Microsoft Planetary Computer), and .venv for the local store behind a login.
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { main, viewer } from './lib/director.mjs';
 
-const SHOTS = path.resolve(import.meta.dirname, '..', '..', 'artefacts', 'remote-tour', 'shots');
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const SHOTS = path.join(ROOT, 'artefacts', 'remote-tour', 'shots');
 const ERA5 = 'gs://gcp-public-data-arco-era5/ar/1959-2022-full_37-1h-0p25deg-chunk-1.zarr-v2';
 const PRIVATE = 's3://veda-data-store/oco2-geos-l3-daily/OCO2_GEOS_L3CO2_day.zarr';
 // Planetary Computer: refuses anonymous reads, opened with its anonymous token
@@ -22,6 +24,11 @@ const DAYMET = 'https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi
 const EOPF_V3 =
     'https://data.eodc.eu/collections/EOPF_ZARR/products/cpm_v300/S02MSIL2A/2026/10/29/' +
     'S2A_MSIL2A_20261029T102051_N0513_R065_T32TLP_20261029T164815.zarr';
+
+// A local store behind a login (scripts/qa/remote/private_store.py); its token is a test value
+const LOGIN_PORT = 8765;
+const LOGIN_STORE = `http://127.0.0.1:${LOGIN_PORT}/ocean.zarr`;
+const LOGIN_TOKEN = 'sdv-local-test-token'; // pragma: allowlist secret
 
 const row = (text, extra = {}) => main('.monaco-list-row', { text, ...extra });
 const quickPick = (text) => main('.quick-input-widget .monaco-list-row', { text });
@@ -126,6 +133,28 @@ async function openUrl(d, url) {
     await d.press('Control+A', { show: false });
     await d.type(url, { delayMs: 10 });
     await d.press('Enter');
+}
+
+/** Start the local store behind a login; resolves once it serves. */
+function startPrivateStore() {
+    const server = spawn(
+        path.join(ROOT, '.venv', 'bin', 'python'),
+        [path.join(ROOT, 'scripts', 'qa', 'remote', 'private_store.py'), '--port', String(LOGIN_PORT)],
+        { stdio: ['ignore', 'pipe', 'ignore'] },
+    );
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('private_store.py did not start')), 60000);
+        server.stdout.on('data', (chunk) => {
+            if (String(chunk).includes('Store:')) {
+                clearTimeout(timer);
+                resolve(server);
+            }
+        });
+        server.on('exit', (code) => {
+            clearTimeout(timer);
+            reject(new Error(`private_store.py exited (${code})`));
+        });
+    });
 }
 
 export async function scenario(d) {
@@ -259,4 +288,38 @@ export async function scenario(d) {
     await openUrl(d, PRIVATE);
     await d.waitFor(viewer('#error:not(.hidden)'), { timeoutMs: 60000 });
     await shot(d, 'private-store');
+
+    // 11. A store behind a login (local server, token): Add credentials on the
+    // error page, the panel reloaded with them, the open report naming them
+    const server = await startPrivateStore();
+    try {
+        await d.press('Control+W', { show: false });
+        await openUrl(d, LOGIN_STORE);
+        await d.waitFor(viewer('#error:not(.hidden)'), { timeoutMs: 60000 });
+        await shot(d, 'login-refused');
+        await d.click(viewer('[data-action="add-credentials"]'));
+        await d.pause(1000);
+        await d.press('Enter');
+        await d.waitFor(quickPick('Token'), { timeoutMs: 10000 });
+        await shot(d, 'login-kind');
+        await d.click(quickPick('Token'));
+        await d.waitFor(main('.quick-input-widget input[type="password"]'), { timeoutMs: 10000 });
+        await d.type(LOGIN_TOKEN, { delayMs: 10 });
+        await d.press('Enter');
+        await d.waitFor(viewer('details.variable-details[data-variable="/sst"]'), { timeoutMs: 60000 });
+        await shot(d, 'login-opened');
+        await openVariable(d, '/sst');
+        await typeSlices(d, '/sst', { time: ['0'] });
+        await d.press('Escape', { show: false });
+        await plotAndShow(d, '/sst');
+        await shot(d, 'login-plot');
+        await showOpenReport(d, true);
+        await shot(d, 'login-open-report');
+        const shown = await d.evalViewer((doc, win, token) => doc.body.innerHTML.includes(token), LOGIN_TOKEN);
+        if (shown) {
+            throw new Error('the token is shown in the viewer');
+        }
+    } finally {
+        server.kill();
+    }
 }

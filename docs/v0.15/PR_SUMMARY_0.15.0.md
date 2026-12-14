@@ -50,7 +50,7 @@ The estimate next to Create Plot (2026-12-12, screenshot tool on Copernicus Mari
 
 EOPF v3 (GeoZarr `multiscales`, 2026-12-13, the test plan's product in `cpm_v300`): `r10m/b04` (253.8 MB) refused in 1.7 s; the refusal offers a 5120 x 6144 window (62.9 MB) and the levels `r60m` (8.4 MB), `r120m` (1.7 MB), `r360m` (186.1 kB), `r720m` (46.2 kB), in that order (they came alphabetically before: `r120m` first). `r720m/b04` plots in 2.1 s. Same figures on tile T27TUE (2026-12-12).
 
-Credentials (2026-12-14) are tested against local servers only: one asking for a token or a user and password, one checking AWS Signature V4 with the saved keys (5 signed requests per open, all verified). A redirect to another host does not carry the token (aiohttp 3.13.2). Not run yet against AWS, CDSE or DestinE stores.
+Credentials (2026-12-14) are tested against local servers only: one asking for a token or a user and password, one checking AWS Signature V4 with the saved keys (5 signed requests per open, all verified). A redirect to another host does not carry the token (aiohttp 3.13.2). Not run yet against AWS, CDSE or DestinE stores: `scripts/qa/remote/live_credentials.py` does it once `~/.config/sdv-dev/test-credentials.env` exists (against the local `private_store.py`, token and user and password: 5 checks passed each). The tour's last 5 shots open the local store with **Add credentials**, in a real VS Code.
 
 ## Testing
 
@@ -63,6 +63,8 @@ env -u ELECTRON_RUN_AS_NODE npm test
 python scripts/generate_readme.py --no-timestamp     # README up to date
 npx vsce ls | wc -l                                   # 91 files
 # Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
+# Private stores, live, with your test credentials (skipped without the file):
+.venv/bin/python scripts/qa/remote/live_credentials.py
 # Screenshots of the feature in a real VS Code (network, about 4 minutes):
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
 ```
@@ -84,3 +86,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 13. docs(remote): the size next to Create Plot takes a new budget at the next load
 14. feat(remote): open stores behind a login: tokens, user and password, S3 keys (P4)
 15. fix(remote): S3 keys with zarr-python before 3.0.7 say so, not that obstore is missing
+16. chore(remote): a local store behind a login, a live check of private stores, Add credentials under the message, 5 tour shots

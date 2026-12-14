@@ -89,7 +89,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 11. In the EOPF product of step 1, next to **Create Plot** of `r10m/b04`: `Reads about 302.0 MB, above the 64.0 MB budget`; of `r60m/b04`: `Reads at most 6.7 MB`. In the **Settings** of `r10m/b04`, type `y` `4096` : `8192`, `x` `2048` : `8192`: the note becomes `Reads at most 50.3 MB`.
 12. Hover **static** (step 9's item): `Dimensions: latitude -80 to 90 (step 0.08333), …` and `Variables (3): deptho (Sea floor depth below geoid, m), …`.
 13. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
-14. A store of yours behind a login: open it, click **Add credentials** on the error page, enter the token or keys: the panel reloads and shows the store; Troubleshooting > How this file was opened says `credentials of <target>`, not the secret. **Remove Credentials for a Remote Store...**, then **Refresh**: refused again.
+14. A store behind a login (yours, or the local one of `scripts/qa/remote/private_store.py`): open it, click **Add credentials** under the message, enter the token or keys: the panel reloads and shows the store; Troubleshooting > How this file was opened says `credentials of <target>`, not the secret. **Remove Credentials for a Remote Store...**, then **Refresh**: refused again.
 
 ## Known limitations
 
@@ -108,18 +108,19 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 
 ## Summary of changes
 
-| Area            | Change                                                                                                                                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`) |
-| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)    |
-| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop      |
-| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group          |
-| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only) |
-| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                               |
-| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed  |
-| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only     |
-| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page    |
-| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                |
-| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`           |
-| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)        |
-| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                   |
+| Area            | Change                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`)        |
+| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)           |
+| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop             |
+| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group                 |
+| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only)        |
+| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                                      |
+| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed         |
+| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only            |
+| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page           |
+| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                       |
+| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                  |
+| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)               |
+| **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`) |
+| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                          |

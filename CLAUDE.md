@@ -31,6 +31,7 @@ python scripts/generate_readme.py --no-timestamp   # regenerate README.md (Node 
 .venv/bin/python scripts/qa/fixtures/make_fixtures.py   # QA: hostile files -> artefacts/qa/fixtures (scripts/qa/README.md)
 .venv/bin/python scripts/qa/backend/diff_info.py        # QA: backend vs baseline checkout (make_baseline.sh <ref>); also diff_plot.py, diff_scen.py
 node scripts/qa/webview/run-all.mjs                     # QA: real webview in headless Chromium, real backend
+.venv/bin/python scripts/qa/remote/private_store.py     # QA: local Zarr store behind a test token (M21, remote tour); live_credentials.py: real stores, ~/.config/sdv-dev/test-credentials.env
 env -u ELECTRON_RUN_AS_NODE node scripts/qa/e2e/runner.cjs all   # QA: suites in a real VS Code
 env -u ELECTRON_RUN_AS_NODE node scripts/qa/e2e/walkthrough.cjs   # QA: Getting Started walkthrough, every path to a first plot in a fresh VS Code (uv, network)
 ./publish.sh [--dry-run] [--pre-release]   # from main: checks, build, tests, release date, package, tag, both marketplaces (docs/PUBLISHING.md)

@@ -206,10 +206,12 @@ Not tested by hand: a public catalog whose links or redirects lead to a private 
 
 ## M21 — A store behind a login, with your credentials
 
-Needs an account on a service with a private Zarr store: an S3 bucket of yours (AWS, or an S3-compatible service such as CDSE or MinIO), or a server that takes a token or a user and password (DestinE Earth Data Hub). Skip the steps you have no credentials for. Never paste a secret in an issue, a chat or a test report.
+Without an account, use the local store behind a test token: run `.venv/bin/python scripts/qa/remote/private_store.py` from the repository folder (it prints `Store: http://127.0.0.1:8765/ocean.zarr` and `Credentials: token sdv-local-test-token`), use that URL, pick **Token** in step 3 and type that token. With `--user edh`, the same token is the password of the user `edh` (**User and password**). Steps 1 to 9 then apply, except S3 (step 10). Stop the server with **Ctrl+C** at the end.
+
+With an account on a service with a private Zarr store: an S3 bucket of yours (AWS, or an S3-compatible service such as CDSE or MinIO), or a server that takes a token or a user and password (DestinE Earth Data Hub). Skip the steps you have no credentials for. Never paste a secret in an issue, a chat or a test report.
 
 1. Open your store with the command. The error page says `<host> refused anonymous access (HTTP 401)` (or 403) `to <URL>`, suggestion `If you have access to it, save credentials for <target>: Add credentials on this page, or Scientific Data Viewer: Add Credentials for a Remote Store... (a token, a user and password, or S3 keys)…`. `<target>` is `s3://<bucket>` or `https://<host>`.
-2. In the troubleshooting list, click **Add credentials**. A box asks for the bucket or server, filled with `<target>`. Press **Enter**.
+2. Click **Add credentials** under the message (the same link is in the troubleshooting list). A box asks for the bucket or server, filled with `<target>`. Press **Enter**.
 3. For an `https://` target, pick **Token**, **User and password** or **S3 access keys** (an S3-compatible service: then the URL is `https://<endpoint>/<bucket>/<path>`). An `s3://` target goes straight to S3 keys. Type the values: the token, password or secret key is masked. The S3 region can stay empty (AWS finds the bucket's region; other services use `us-east-1`).
 4. A notification says `Credentials saved for <target>, in VS Code's secret storage. They are sent to this server only.` (`bucket` for `s3://`). The panel reloads by itself and shows the store.
 5. Troubleshooting > **How this file was opened**: the URL is followed by `# remote store (fsspec HTTP, credentials of <target>)`, or `(obstore S3, credentials of <target>)` for S3 keys. Search the page (**Ctrl+F**) and **Show Extension Logs** for a few characters of the secret: not found.

@@ -148,3 +148,14 @@ How a user action is simulated: a walkthrough button runs its command; **Create 
 `runner.cjs` options used: `--fresh`, `--with-extensions` (no `--disable-extensions`), `--install-extension <id>` (CLI of the test VS Code, in the run's profile; exit 4 when it fails, reported as "could not run"), `--hide-uv` (the extension host's `PATH` without the folders holding `uv`). Needs uv (W1, W2: environment creation, bare venv, installs), network (packages, Python extension; a warm uv cache makes W1 fast) and `$SDV_PYTHON` as the "own interpreter" (Python ≥ 3.10 with xarray, netCDF4, matplotlib). Report: `artefacts/qa/e2e/walkthrough/REPORT.md` (`summary.json`); each run in `artefacts/qa/e2e/runs/walkthrough-<id>/`. `paranoia.sh --full` runs it as the `walkthrough` step.
 
 **No window is left open.** A scenario stops at its first failure (mocha `bail`; the next steps depend on it) and every webview request has a time limit, so VS Code closes as soon as the scenario is over. If a run still goes past its limit (`SDV_WALKTHROUGH_LIMIT_S`, default 1200 s), the driver kills its process group and every process whose command line holds the run's folder (its VS Code, helpers, Python processes), and reports the scenario `TIMEOUT` (a failure). `extension.log` is written every 5 s, so a stopped run keeps its logs.
+
+## Stores behind a login — `remote/`
+
+`private_store.py` serves a small Zarr store (`artefacts/qa/remote/private-store/ocean.zarr`, written at the first run) at `http://127.0.0.1:8765/ocean.zarr`, on this machine only, behind a test token (printed; `--user NAME` for a user and password instead). It lets anyone try **Add Credentials for a Remote Store...** without an account: test plan M21 and the screenshot tour (`scripts/demo-video/remote-tour.mjs`) use it.
+
+```bash
+.venv/bin/python scripts/qa/remote/private_store.py [--port 8765] [--user edh]
+.venv/bin/python scripts/qa/remote/live_credentials.py [--env-file F] [--out DIR]
+```
+
+`live_credentials.py` checks real stores with the maintainer's test credentials, read from `~/.config/sdv-dev/test-credentials.env` (`KEY=value` lines, `chmod 600`, outside the repository; the variables are listed in the script's docstring: `SDV_TEST_S3_*`, `SDV_TEST_HTTP_*`, `SDV_TEST_EARTHDATA_*`). For each store, through the backend CLI as the extension runs it: refused anonymously, opened with the credentials (the open report names their target), refused with a wrong secret, and the secret in no output. Report: `REPORT.md` in `artefacts/qa/remote/live-credentials/<time>/`. Exit 125 (skipped) without the file; never run in CI. `paranoia.sh --full` runs it (step `remote-live`).

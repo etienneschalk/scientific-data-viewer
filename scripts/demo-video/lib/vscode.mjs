@@ -95,6 +95,8 @@ export async function launchVSCode({
         '--skip-welcome',
         '--skip-release-notes',
         '--disable-workspace-trust',
+        // Secrets in the throwaway profile, never in the OS keyring of this machine
+        '--password-store=basic',
         '--new-window',
         workspace,
     ];

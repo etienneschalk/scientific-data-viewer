@@ -126,9 +126,11 @@ Remote Data view on the real catalogs (EOPF search, a product opened at a
 group, Copernicus Marine and the dimensions its catalog declares), plots and
 the download budget on real stores (the cheaper plots of a refusal, the size
 next to Create Plot following the slices, ERA5, the overview levels of an EOPF
-v3 product, Copernicus Marine), a Microsoft Planetary Computer store, Recent
-and a private store. Needs the network; about 3 minutes. It writes 20
-screenshots to `artefacts/remote-tour/shots/`:
+v3 product, Copernicus Marine), a Microsoft Planetary Computer store, Recent,
+a private store, and a local store behind a login opened with **Add
+credentials** (`scripts/qa/remote/private_store.py`, run with `.venv`). Needs
+the network; about 3 minutes. It writes 25 screenshots to
+`artefacts/remote-tour/shots/`:
 
 ```bash
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \

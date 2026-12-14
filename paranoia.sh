@@ -110,6 +110,7 @@ STEPS=(
     "ci|standard|Release|CI status of this commit|300"
     "qa-e2e|full|Regression|End-to-end suites in VS Code (packaged extension)|1500"
     "walkthrough|full|Users|Getting Started walkthrough: every path to a first plot, fresh VS Code|1800"
+    "remote-live|full|Users|Stores behind a login, live, with the test credentials (skipped without them)|900"
     "migration|full|Users|Migration from every release (uv environment, settings, viewer)|3600"
     "upgrade|full|Users|Failed and interrupted environment rebuilds|2400"
     "screenshots|full|Users|Viewer screenshots|1200"
@@ -690,6 +691,24 @@ step_walkthrough() {
         *) fail "${line:-walkthrough.cjs crashed (exit $rc)} ($what)" ;;
     esac
     ARTIFACTS+=("Getting Started walkthrough scenarios: \`$SDV_QA_OUT/e2e/walkthrough/REPORT.md\`")
+}
+
+# Stores behind a login, live (scripts/qa/remote/live_credentials.py), with the
+# maintainer's ~/.config/sdv-dev/test-credentials.env: skipped without it
+step_remote_live() {
+    local out rc line
+    out="$(mktemp)"
+    run "$PY" scripts/qa/remote/live_credentials.py --out "$SDV_QA_OUT/remote-live" | tee "$out"
+    rc=${PIPESTATUS[0]}
+    line="$(sed -n 's/^SUMMARY: //p' "$out" | tail -1)"
+    rm -f "$out"
+    case $rc in
+        0) note "$line" ;;
+        3) warn "$line" ;;
+        125) skip "$line" ;;
+        *) fail "${line:-live_credentials.py crashed (exit $rc)}" ;;
+    esac
+    [ $rc -eq 125 ] || ARTIFACTS+=("Stores behind a login: \`$SDV_QA_OUT/remote-live/REPORT.md\`")
 }
 
 # Releases to migrate from: the last patch of each minor release tagged from

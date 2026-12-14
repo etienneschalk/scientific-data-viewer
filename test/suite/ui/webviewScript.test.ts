@@ -865,6 +865,29 @@ suite('Webview script (jsdom)', () => {
         ]);
     });
 
+    test('a store that refused access offers Add credentials next to its message', () => {
+        const links = () =>
+            harness.document.querySelectorAll(
+                '[data-action="add-credentials"]',
+            );
+        harness.emit('error', { message: 'boom', errorType: 'ValueError' });
+        assert.strictEqual(links().length, 1, 'troubleshooting list only');
+
+        harness.emit('error', {
+            message:
+                'data.example.org refused anonymous access (HTTP 401) to https://data.example.org/x.zarr.',
+            details:
+                'If you have access to it, save credentials for https://data.example.org: Add credentials on this page, or ...',
+            errorType: 'RemoteOpenError',
+        });
+        assert.strictEqual(links().length, 2);
+        harness.click(links()[0]);
+        assert.deepStrictEqual(
+            harness.requests('executeCommand').map((r) => r.payload),
+            [{ command: 'scientificDataViewer.remote.addCredentials' }],
+        );
+    });
+
     test('File Information shows the decoding mode; Reopen raw posts setRawMode, hidden in a browser', async () => {
         const report = {
             engine: 'netcdf4',

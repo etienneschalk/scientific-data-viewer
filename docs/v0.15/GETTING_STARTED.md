@@ -72,10 +72,11 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 402 passing (22 in test/suite/remote/)
-.venv/bin/python -m pytest python/tests -q                  # 443 passed (32 of them in test_remote.py, offline)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 403 passing (22 in test/suite/remote/)
+.venv/bin/python -m pytest python/tests -q                  # 444 passed (33 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files
+.venv/bin/python scripts/qa/remote/live_credentials.py   # private stores, live; skipped without ~/.config/sdv-dev/test-credentials.env
 ```
 
 On the oldest stack where Zarr works (Python 3.11, xarray 2025.6.1, zarr 3.0.8):
