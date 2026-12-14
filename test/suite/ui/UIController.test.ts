@@ -9,6 +9,7 @@ import {
     WEBVIEW_ALLOWED_COMMANDS,
 } from '../../../src/panel/UIController';
 import { ErrorBoundary } from '../../../src/common/ErrorBoundary';
+import { REMOTE_MIN_PLOT_TIMEOUT_MS } from '../../../src/python/DataProcessor';
 
 const PNG_BASE64 =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -118,6 +119,21 @@ suite('UIController Test Suite', () => {
     teardown(() => {
         controller.dispose();
         fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    test('a remote store gets its budget and the remote plot time limit in the webview config', async () => {
+        await controller.loadFile(dataFile);
+        await controller.loadFile(
+            vscode.Uri.parse('https://data.example.org/x.zarr'),
+        );
+
+        const [local, remote] = events('dataLoaded').map(
+            (e) => e.payload.extension.extensionConfig,
+        );
+        assert.strictEqual(local.remoteMaxDownloadMB, undefined);
+        assert.strictEqual(local.plotTimeoutMs, 20000);
+        assert.strictEqual(remote.remoteMaxDownloadMB, 64);
+        assert.strictEqual(remote.plotTimeoutMs, REMOTE_MIN_PLOT_TIMEOUT_MS);
     });
 
     test('loadFile emits dataLoaded with the data info', async () => {

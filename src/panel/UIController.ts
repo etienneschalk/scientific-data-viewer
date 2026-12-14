@@ -7,7 +7,11 @@ import * as os from 'os';
 import * as path from 'path';
 import { MessageBus } from './communication/MessageBus';
 import { ErrorBoundary } from '../common/ErrorBoundary';
-import { DataProcessor, OpenFileOptions } from '../python/DataProcessor';
+import {
+    DataProcessor,
+    OpenFileOptions,
+    REMOTE_MIN_PLOT_TIMEOUT_MS,
+} from '../python/DataProcessor';
 import { Logger } from '../common/Logger';
 import { HTMLGenerator } from './HTMLGenerator';
 import {
@@ -25,6 +29,7 @@ import {
     getWebviewExportTheme,
     getConvertBandsToVariables,
     getOutlineEnabled,
+    getPlotTimeoutMs,
     getRemoteMaxDownloadMB,
     getShowLoadTimeInLocalTime,
 } from '../common/config';
@@ -606,10 +611,16 @@ export class UIController {
                 extension: {
                     extensionConfig: {
                         ...getExtensionConfigForWebview(),
-                        // Remote stores only: the webview shows what a plot reads
-                        remoteMaxDownloadMB: isRemoteUri(fileUri)
-                            ? getRemoteMaxDownloadMB()
-                            : undefined,
+                        // Remote stores only: the webview shows what a plot
+                        // reads, and waits as long as DataProcessor lets the
+                        // download run (its timer aborts the plot)
+                        ...(isRemoteUri(fileUri) && {
+                            remoteMaxDownloadMB: getRemoteMaxDownloadMB(),
+                            plotTimeoutMs: Math.max(
+                                getPlotTimeoutMs(),
+                                REMOTE_MIN_PLOT_TIMEOUT_MS,
+                            ),
+                        }),
                     },
                 },
             });

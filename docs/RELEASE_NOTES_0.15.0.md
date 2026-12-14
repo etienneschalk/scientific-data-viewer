@@ -70,6 +70,7 @@ The budget also stops a known limitation of the automatic layout on remote store
 - **Your own interpreter** needs `pip install fsspec aiohttp` for remote stores only. Without them, opening one shows `Missing dependencies for Zarr (remote) files: fsspec, aiohttp`; the error page has an **Install fsspec and aiohttp** link. S3 keys also need `pip install obstore` (link on the error page too) and zarr-python 3.0.7 or later; tokens and passwords do not.
 - New settings: `scientificDataViewer.remote.maxDownloadMB` (default 64) and `scientificDataViewer.remote.catalogs` (user settings only; default: EOPF and Copernicus Marine).
 - A new view, **Remote Data (Zarr)**, appears folded at the bottom of the Explorer. It requests nothing until you unfold a catalog. Right-click its title > **Hide** if you do not need it.
+- A plot of a remote store gets at least 60 s, whatever `scientificDataViewer.plotTimeoutMs` says: its time includes the download.
 - Nothing changes for local files.
 
 ## Manual verification

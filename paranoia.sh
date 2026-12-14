@@ -111,7 +111,7 @@ STEPS=(
     "ci|standard|Release|CI status of this commit|300"
     "qa-e2e|full|Regression|End-to-end suites in VS Code (packaged extension)|1500"
     "walkthrough|full|Users|Getting Started walkthrough: every path to a first plot, fresh VS Code|1800"
-    "remote-live|full|Users|Stores behind a login, live, with the test credentials (skipped without them)|900"
+    "remote-live|full|Users|Stores behind a login, live, with the test credentials (optional without them)|900"
     "migration|full|Users|Migration from every release (uv environment, settings, viewer)|3600"
     "upgrade|full|Users|Failed and interrupted environment rebuilds|2400"
     "screenshots|full|Users|Viewer screenshots|1200"
@@ -699,7 +699,8 @@ step_walkthrough() {
 }
 
 # Stores behind a login, live (scripts/qa/remote/live_credentials.py), with the
-# maintainer's ~/.config/sdv-dev/test-credentials.env: skipped without it
+# maintainer's ~/.config/sdv-dev/test-credentials.env. Without it the step is
+# optional (EXTRA): a skip would keep every --full run from READY, on CI too
 step_remote_live() {
     local out rc line
     out="$(mktemp)"
@@ -710,7 +711,7 @@ step_remote_live() {
     case $rc in
         0) note "$line" ;;
         3) warn "$line" ;;
-        125) skip "$line" ;;
+        125) STATUS=EXTRA; SUMMARY="$line (optional)" ;;
         *) fail "${line:-live_credentials.py crashed (exit $rc)}" ;;
     esac
     [ $rc -eq 125 ] || ARTIFACTS+=("Stores behind a login: \`$SDV_QA_OUT/remote-live/REPORT.md\`")

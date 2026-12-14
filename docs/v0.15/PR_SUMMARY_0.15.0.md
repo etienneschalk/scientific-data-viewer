@@ -63,7 +63,7 @@ env -u ELECTRON_RUN_AS_NODE npm test
 python scripts/generate_readme.py --no-timestamp     # README up to date
 npx vsce ls | wc -l                                   # 91 files
 # Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
-# Private stores, live, with your test credentials (skipped without the file):
+# Private stores, live, with your test credentials (exit 125 without the file; paranoia lists it as EXTRA):
 .venv/bin/python scripts/qa/remote/live_credentials.py
 # Screenshots of the feature in a real VS Code (network, about 4 minutes):
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
@@ -88,3 +88,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 15. fix(remote): S3 keys with zarr-python before 3.0.7 say so, not that obstore is missing
 16. chore(remote): a local store behind a login, a live check of private stores, Add credentials under the message, 5 tour shots
 17. Merge branch 'eschalk/docs-knowledge-base': user, developer and agent guides (0.14.1)
+18. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
