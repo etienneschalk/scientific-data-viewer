@@ -334,7 +334,12 @@ if [ "$PYTHON_MAJOR" -lt "$REQUIRED_PYTHON_MAJOR" ] || \
 fi
 print_success "Python: ${PYTHON_VERSION} (>= ${REQUIRED_PYTHON_MAJOR}.${REQUIRED_PYTHON_MINOR} ✓): ${PYTHON}"
 
-if command -v vsce &> /dev/null; then
+# The project's vsce first: the version package.json pins, with its overrides
+# (minimatch 11). A global install brings its own minimatch, 10x slower on the
+# files of the project folder (46 s instead of 4.5 s for 0.14.0)
+if [ -x ./node_modules/.bin/vsce ]; then
+    VSCE_CMD="./node_modules/.bin/vsce"
+elif command -v vsce &> /dev/null; then
     VSCE_CMD="vsce"
 elif npx @vscode/vsce --version &> /dev/null; then
     VSCE_CMD="npx @vscode/vsce"

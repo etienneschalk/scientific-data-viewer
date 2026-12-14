@@ -90,6 +90,7 @@ STEPS=(
     "release|quick|Release|Version and release documents|300"
     "readme|quick|Release|README.md matches its generator|300"
     "architecture|quick|Release|Architecture diagrams match the code|300"
+    "docs|quick|Release|Documentation: links, anchors and repository paths resolve|300"
     "uv-env|quick|Users|uv environment change since the last release|300"
     "pre-commit|quick|Code|pre-commit on all files|900"
     "compile|quick|Build|Clean compile|300"
@@ -380,6 +381,10 @@ step_architecture() {
 }
 
 UV_ENV_CHANGED=false
+step_docs() {
+    checks docs
+}
+
 step_uv_env() {
     [ -n "$BASELINE" ] || { skip "no baseline tag"; return; }
     checks env-change "$BASELINE"

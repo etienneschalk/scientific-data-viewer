@@ -65,6 +65,27 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
   - **Files**: `python/sdv_backend/decoding.py` (`format_open_call`)
   - **Tests**: `python/tests/test_decoding.py` (`test_format_open_call_keeps_a_location_comment_after_its_comma`), `python/tests/test_remote.py` (the call of a remote store compiles)
 
+## [0.14.1] - UNRELEASED
+
+### Added
+
+- **Documentation in three parts** (`docs/README.md` hub): a **user guide** (`docs/user/`: getting started, Python setup, opening files, exploring, plotting, troubleshooting, settings, commands, formats, how it works), a **developer guide** (`docs/developer/`: setup, architecture, extension host, webview, Python backend, Python environments, testing, recipes, release, conventions) and a **knowledge base for coding agents** (`docs/agents/`: codebase map, protocols, frontend and backend internals, invariants, tooling, test inventory, pitfalls, history, open threads, glossary). Plain Markdown read on GitHub, no build. Organized by the reader's need (tutorial, how-to, reference, explanation: the Diátaxis framework); the architecture page follows the ARCHITECTURE.md pattern (codemap, invariants, boundaries); `CLAUDE.md` stays short and points to the knowledge base. The knowledge base also holds what past work sessions taught: decisions and their reasons, rejected approaches, pitfalls with their fixes. The existing documents stay where they are and are linked; `docs/QUICKSTART.md` and `docs/TECHNICAL_ARCHITECTURE.md` are marked as superseded in the hub. Places where the older docs or the code disagree with what the new pages describe are listed in `docs/agents/open-threads.md`, not fixed in this release.
+  - **Files**: `docs/README.md`, `docs/user/*.md`, `docs/developer/*.md`, `docs/agents/*.md`, `CLAUDE.md`
+- **Docs check** (development): `python scripts/paranoia/checks.py docs`, paranoia step `docs` (`--quick`), fails when a relative link, a heading anchor or a repository path written in backticks in `docs/README.md`, `docs/user/`, `docs/developer/` or `docs/agents/` does not resolve, so a moved or renamed file cannot leave the docs stale.
+  - **Files**: `scripts/paranoia/checks.py` (`cmd_docs`, `doc_problems`, `heading_anchors`), `paranoia.sh` (step `docs`)
+  - **Tests**: the 35 new pages pass; a test page with a broken link, a wrong anchor and a missing path got the three reported, while pytest node ids (`file.py::test`) and line anchors (`file.ts#L10`) of real files pass
+
+### Removed
+
+- **The v0.13 screenshots** (`media/screenshots/v0.13-*.png`, 4 files): the README shows the v0.14 ones since 0.14.0. They were kept until 0.14.0 replaced the 0.13.1 Marketplace page, whose README still pointed at them.
+  - **Files**: `media/screenshots/`
+
+### Fixed
+
+- **`publish.sh` packaged in 46 s instead of 4.5 s** (development): it ran the global `vsce` when one was installed. The global vsce 4.1.0 brings its own `minimatch` 10.2.6, which spends 43 of the 48 s of a CPU profile turning `.vscodeignore` patterns into regular expressions, once per file of the project folder (160,000 files with `artefacts/`, 540,000 before cleaning it: several minutes). The project's vsce, same version, uses `minimatch` 11 (`overrides` in `package.json`) and takes 4.5 s; paranoia's `package` step already used it (`npm run package`). `publish.sh` now runs `./node_modules/.bin/vsce` first, then a global vsce, then `npx`; the same command checks the Marketplace login and publishes.
+  - **Files**: `publish.sh`, `docs/PUBLISHING.md`
+  - **Tests**: `vsce package` timed with each install; `./node_modules/.bin/vsce verify-pat eschalk0` succeeds; `bash -n publish.sh`
+
 ## [0.14.0] - 2026-12-11
 
 ### Added
