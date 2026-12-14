@@ -1,0 +1,123 @@
+# Commands
+
+This page lists every command of Scientific Data Viewer: its title in the Command Palette, its id, where it appears and when, and the Getting Started walkthrough that runs some of them. It is for users who prefer the keyboard or want to bind their own shortcuts.
+
+The extension contributes **18 commands** (`contributes.commands` in `package.json`). In the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> on macOS) each title is shown after its category: type `Scientific Data Viewer` to list them.
+
+## All commands
+
+"Palette" says when the command is listed in the Command Palette. A command hidden from the palette still runs from the places in the last column.
+
+| Command Palette title                                                    | Command id                                           | Palette                            | Also in                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| Scientific Data Viewer: Open Scientific Data Viewer                      | `scientificDataViewer.openViewer`                    | always                             | Explorer context menu of supported files                    |
+| Scientific Data Viewer: Open Scientific Data Viewer for Selection        | `scientificDataViewer.openViewerMultiple`            | hidden                             | Explorer context menu of supported files                    |
+| Scientific Data Viewer: Open Scientific Data Viewer (Folder)             | `scientificDataViewer.openViewerFolder`              | always                             | Explorer context menu of every folder                       |
+| Scientific Data Viewer: Open as Kerchunk / virtual Zarr                  | `scientificDataViewer.openAsKerchunk`                | always                             | Explorer context menu of `.json`, `.parquet`, `.parq` files |
+| Scientific Data Viewer: Export Webview Content                           | `scientificDataViewer.exportWebview`                 | when a viewer is the active editor | export button of the viewer header                          |
+| Scientific Data Viewer: Expand All                                       | `scientificDataViewer.expandAll`                     | hidden                             | title bar of the **Scientific Data Structure** outline      |
+| Scientific Data Viewer: Open Sample File                                 | `scientificDataViewer.openSampleFile`                | always                             | walkthrough steps 2 and 3                                   |
+| Scientific Data Viewer: Open Getting Started Walkthrough                 | `scientificDataViewer.openWalkthrough`               | always                             |                                                             |
+| Scientific Data Viewer: Set Up Extension-Managed Python Environment (uv) | `scientificDataViewer.setUpExtensionOwnEnvironment`  | always                             | walkthrough step 1                                          |
+| Scientific Data Viewer: Use My Own Python Interpreter                    | `scientificDataViewer.selectPythonInterpreter`       | always                             | walkthrough step 1                                          |
+| Scientific Data Viewer: Manage Extension Virtual Environment             | `scientificDataViewer.manageExtensionOwnEnvironment` | always                             |                                                             |
+| Scientific Data Viewer: Refresh Python Environment                       | `scientificDataViewer.refreshPythonEnvironment`      | always                             |                                                             |
+| Scientific Data Viewer: Install Python Packages                          | `scientificDataViewer.python.installPackages`        | hidden                             | install links of the viewer's error panel and plot errors   |
+| Scientific Data Viewer: Run Healthcheck                                  | `scientificDataViewer.healthcheck`                   | always                             | status bar item `SDV ...`, walkthrough step 1               |
+| Scientific Data Viewer: Show Extension Logs                              | `scientificDataViewer.showLogs`                      | always                             | link in the viewer's error panel                            |
+| Scientific Data Viewer: Show Settings                                    | `scientificDataViewer.showSettings`                  | always                             | link in the viewer's error panel, walkthrough step 4        |
+| Scientific Data Viewer: Open Developer Tools                             | `scientificDataViewer.openDeveloperTools`            | always                             |                                                             |
+| Scientific Data Viewer: Toggle Dev Mode                                  | `scientificDataViewer.toggleDevMode`                 | always                             |                                                             |
+
+No command is placed in the editor title bar or in the editor context menu, and the extension contributes no keyboard shortcut. See [Keyboard shortcuts](#keyboard-shortcuts) to add your own.
+
+## Open files
+
+These commands open a file in a viewer tab. Clicking a supported file in the Explorer also opens it, without any command; every way to open a file is described in [Opening files](opening-files.md).
+
+| Command                                       | What it does                                                                                                                                                                                                    |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Open Scientific Data Viewer**               | From the Command Palette: a file picker opens, filtered on the supported file types; you can select several files, each opens in its own tab. From the Explorer context menu: opens the file you right-clicked. |
+| **Open Scientific Data Viewer for Selection** | Explorer context menu only: opens every selected file or folder, each in its own tab.                                                                                                                           |
+| **Open Scientific Data Viewer (Folder)**      | From the Command Palette: a folder picker (several folders allowed). From the Explorer context menu: the folder you right-clicked. For Zarr stores kept as folders.                                             |
+| **Open as Kerchunk / virtual Zarr**           | Experimental. Opens a Kerchunk reference file (JSON or Parquet) as a virtual Zarr store. From the Command Palette, the picker is filtered on `json`, `parquet`, `parq`. Needs the `kerchunk` Python package.    |
+
+Where the Explorer context menu items appear, in plain words:
+
+- **Open Scientific Data Viewer** and **Open Scientific Data Viewer for Selection**: on files whose extension is `.nc`, `.nc4`, `.netcdf`, `.cdf`, `.h5`, `.hdf5`, `.zarr`, `.zip`, `.grib`, `.grib2`, `.grb`, `.grb2`, `.tif`, `.tiff`, `.geotiff`, `.jp2` or `.jpeg2000`.
+- **Open Scientific Data Viewer (Folder)**: on every folder. A menu cannot look inside a folder, and a Zarr store is recognized by its metadata files (`zarr.json`, `.zgroup`), not by its name.
+- **Open as Kerchunk / virtual Zarr**: on `.json`, `.parquet` and `.parq` files. Ordinary JSON files keep their usual editor.
+
+When a file is already open in a viewer, these commands bring that tab to the front instead of opening a second one, unless the setting [`scientificDataViewer.allowMultipleTabsForSameFile`](settings.md#scientificdataviewerallowmultipletabsforsamefile) is on.
+
+## The viewer and its outline
+
+| Command                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Export Webview Content** | Saves the active viewer as a self-contained HTML file (a save dialog asks where). Listed in the Command Palette only while a viewer is the active editor: a tab of the Scientific Data Viewer, or a file open in one of its eight editors (NetCDF, CDF, HDF5, Zarr, GRIB, GeoTIFF, JPEG-2000, Kerchunk). Same as the export button of the viewer header: see [Export the page](exploring-data.md#export-the-page). |
+| **Expand All**             | Button with the expand icon in the title bar of the **Scientific Data Structure** outline (Explorer side bar). Opens every entry of the outline. Shown only when `scientificDataViewer.outlineEnabled` is on. The title bar also has VS Code's own **Collapse All** button.                                                                                                                                        |
+
+## Python environment
+
+The viewer reads files with xarray in Python. [Python environment](python-environment.md) explains how the interpreter is chosen; these commands act on it.
+
+| Command                                              | What it does                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Set Up Extension-Managed Python Environment (uv)** | Creates the extension's own environment with [uv](https://docs.astral.sh/uv/getting-started/installation/) if there is none (Python 3.13 and every package the viewer uses; it can take a few minutes, with a progress notification), then turns on `scientificDataViewer.python.useExtensionOwnEnvironment`. An existing environment is reused.                                |
+| **Use My Own Python Interpreter**                    | Opens **Python: Select Interpreter** of the Python extension. If `scientificDataViewer.python.overridePythonInterpreter` is set, it opens that setting instead (it wins over any selection). If the extension's own environment was on, it is turned off first (the environment stays on disk). Without the Python extension, it opens the `overridePythonInterpreter` setting. |
+| **Manage Extension Virtual Environment**             | A menu for the extension's own environment. Without one: **Create** or **Cancel**. With one: **Update Packages**, **Recreate** (delete and rebuild from scratch, for a broken environment), **Delete**, **Open in Explorer** (its folder in the system file manager), **Information** (details in a new editor tab), **Cancel**.                                                |
+| **Refresh Python Environment**                       | Looks for the interpreter again, checks its packages, then reloads the viewers that show an error. Ends with the message `Python environment refreshed!`. Useful after installing packages outside VS Code.                                                                                                                                                                     |
+| **Install Python Packages**                          | Not in the Command Palette: it needs a list of packages. The viewer runs it from its install links (for example **Install xarray**, **Install matplotlib**) and installs them in the interpreter in use.                                                                                                                                                                        |
+| **Run Healthcheck**                                  | Checks the Python environment, the packages, the configuration, the open viewers (and those showing an error) and the memory use, and opens the report as an untitled Markdown file (`SDV-Healthcheck-<time>.md`). The status bar item `SDV <source>` (bottom right; a check mark, a cross or a question mark for ready, not ready, not checked yet) runs it on click.          |
+
+## Diagnostics and development
+
+| Command                  | What it does                                                                                                                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Show Extension Logs**  | Opens the **Output** panel on the channel **Scientific Data Viewer**: what the extension and its Python processes did. Lines starting with `[uv]` are about the extension's own environment. Attach these logs to a bug report (see [Troubleshooting](troubleshooting.md)). |
+| **Show Settings**        | Opens the Settings editor filtered on `scientificDataViewer` (see [Settings](settings.md)).                                                                                                                                                                                 |
+| **Open Developer Tools** | Opens the developer tools of the webview (VS Code command `workbench.action.webview.openDeveloperTools`): the console of the viewer page.                                                                                                                                   |
+| **Toggle Dev Mode**      | Switches `scientificDataViewer.devMode` in your user settings and says the new state, for example `Dev Mode enabled. Extension logs and developer tools will open automatically when opening scientific data files.`                                                        |
+
+## Getting Started walkthrough
+
+The walkthrough **Get Started with Scientific Data Viewer** (id `gettingStarted`) leads a new user from Python setup to a first plot with a sample file shipped with the extension. Open it with **Scientific Data Viewer: Open Getting Started Walkthrough**, or with **Help: Welcome** and then the list of walkthroughs. VS Code ticks each step when its goal is reached. The tutorial [Getting started](getting-started.md) follows the same path with more explanations.
+
+| Step                        | Buttons and links                                                                                                                                                                                  | Ticked when                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| 1. **Set up Python**        | **Let the Extension Manage Python (uv)** (runs **Set Up Extension-Managed Python Environment (uv)**), **Use My Own Interpreter** (runs **Use My Own Python Interpreter**), **Run the healthcheck** | the viewer finds a Python interpreter with xarray |
+| 2. **Open the sample file** | **Open Sample File**                                                                                                                                                                               | the command **Open Sample File** runs             |
+| 3. **Explore and plot**     | **Open Sample File**                                                                                                                                                                               | your first plot is drawn                          |
+| 4. **Learn more**           | **Show Settings**, **Open the Documentation** (the README on GitHub)                                                                                                                               | the step is opened                                |
+
+**Open Sample File** copies `sample_climate.nc` (about 40 KB, synthetic CF data: monthly temperature maps of 2020, their global mean and a `stations` group) to the extension's storage folder, then opens the copy in the NetCDF viewer. Plots you save from it are written next to the copy, not in the extension's install folder.
+
+## Keyboard shortcuts
+
+The extension defines no shortcut. To add one, run **Preferences: Open Keyboard Shortcuts**, search for `Scientific Data Viewer`, and set a key on the command. Or add an entry to `keybindings.json` (**Preferences: Open Keyboard Shortcuts (JSON)**), with a `when` clause if the command needs an open viewer:
+
+```json
+[
+  {
+    "key": "ctrl+alt+e",
+    "command": "scientificDataViewer.exportWebview",
+    "when": "activeCustomEditorId == 'netcdfEditor'"
+  },
+  {
+    "key": "ctrl+alt+o",
+    "command": "scientificDataViewer.openViewer"
+  }
+]
+```
+
+The custom editor ids are `netcdfEditor`, `cdfEditor`, `hdf5Editor`, `zarrEditor`, `gribEditor`, `geotiffEditor`, `jp2Editor` and `kerchunkEditor`. A viewer opened by a command (not by a click in the Explorer) is a webview panel instead: its `when` clause is `activeWebviewPanelId == 'scientificDataViewer.defaultWebviewPanel'`.
+
+Keys that work inside a viewer, without any setting:
+
+| Key                          | Where                           | Effect                                                                      |
+| ---------------------------- | ------------------------------- | --------------------------------------------------------------------------- |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | anywhere in the viewer          | find text in the page                                                       |
+| <kbd>Enter</kbd>             | a text box of the plot settings | plot (same as the **Create Plot** or **Plot group** button of the settings) |
+| <kbd>Escape</kbd>            | the plot settings               | close them                                                                  |
+
+The outline uses one more command id, `scientificDataViewer.scrollToHeader`, to scroll the viewer when you click an entry. It is not a contributed command and is not listed in the Command Palette.

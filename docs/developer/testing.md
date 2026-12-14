@@ -1,0 +1,193 @@
+# Testing
+
+This page lists every test layer of the project: what it checks, how to run it, how long it takes and where its outputs go. It ends with the checks to run before a commit, before a pull request and before a release. It assumes the setup of [setup](setup.md) (Node 22 through nvm, the `.venv`, `npm run compile`).
+
+The file-by-file inventory (every test file, every QA script, known flaky cases) is in [testing reference for agents](../agents/testing-reference.md); the environment traps of each command are in [tooling for agents](../agents/tooling.md).
+
+## Overview
+
+| Layer                         | Command                                                           | Duration                        | Needs                               | Outputs                                      |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------------------- | ----------------------------------- | -------------------------------------------- |
+| Python unit tests             | `.venv/bin/python -m pytest python/tests`                         | not measured                    | `.venv`                             | none                                         |
+| Extension tests               | `env -u ELECTRON_RUN_AS_NODE npm test`                            | about 1 min, 371 tests (0.14.0) | compiled `out/`, a display          | `.vscode-test/` (VS Code download)           |
+| Static checks                 | `pre-commit run --all-files`                                      | not measured                    | Node 22, pre-commit                 | fixes written to the files                   |
+| Golden snapshots              | `.venv/bin/python python/tools/golden_snapshots.py check`         | not measured                    | sample data, recorded snapshots     | `artefacts/golden/`                          |
+| Plot gallery                  | `.venv/bin/python python/non_regression_test_plot.py`             | not measured                    | sample data                         | `artefacts/non-regression-plots/v<version>/` |
+| Backend vs last release       | `scripts/qa/backend/diff_info.py`, `diff_plot.py`, `diff_scen.py` | not measured                    | baseline checkout, QA fixtures      | `artefacts/qa/backend/`                      |
+| Webview in headless Chromium  | `node scripts/qa/webview/run-all.mjs`                             | about 5 min                     | compiled `out/`, Chrome or Chromium | `artefacts/qa/webview/`                      |
+| End-to-end suites in VS Code  | `env -u ELECTRON_RUN_AS_NODE node scripts/qa/e2e/runner.cjs all`  | about 10 min                    | compiled `out/`, a display          | `artefacts/qa/e2e/runs/all/`                 |
+| Getting Started walkthrough   | `env -u ELECTRON_RUN_AS_NODE node scripts/qa/e2e/walkthrough.cjs` | about 5 min (warm uv cache)     | uv, network, a display              | `artefacts/qa/e2e/walkthrough/`              |
+| Migration and failed rebuilds | `scripts/upgrade-sandbox.sh`                                      | 93 to 136 s per run             | uv, a display, two `.vsix`          | sandbox folder                               |
+| Screenshots                   | `npm run screenshots`                                             | about 20 s                      | Chrome or Chromium                  | `artefacts/screenshots/v<major.minor>/`      |
+| Demo video                    | `node scripts/demo-video/record.mjs`, then `montage.py`           | about 1 min with `--skip-setup` | uv, network                         | `artefacts/demo-video/`                      |
+| Everything, with a verdict    | `./paranoia.sh --quick` / `--standard` / `--full`                 | about 5 / 20 / 45 min           | all of the above                    | `artefacts/paranoia/<date-time>/`            |
+
+Durations come from the scripts' own notes and past runs on a laptop; "not measured" means no run recorded one.
+
+## Python unit tests
+
+`python/tests/` holds pytest tests of the backend package `python/sdv_backend/` and of the sample generators (`python/sample_data/`): CLI errors and option parsing, format detection (Zarr, COG, Kerchunk), opening and decoding, datetime handling, the plot layout, drawing, log scale, colormaps, CF flags, JSON serialization, and the shipped sample `media/samples/sample_climate.nc`. The tests build their own data in temporary folders: they do not need `artefacts/sample-data/`.
+
+```bash
+.venv/bin/python -m pytest python/tests                      # everything (406 tests at 0.14.1)
+.venv/bin/python -m pytest python/tests/test_flags.py -k hide  # one file, some tests
+```
+
+The configuration is in `python/pyproject.toml`. Tests that need an optional package (rasterio, kerchunk, seaborn, zarr 3) skip when it is missing. Run them after any change under `python/`.
+
+The backend must also run on Python 3.10 with xarray 2024.10. No script checks this: for a change in the backend, run the test files it touches once in such an environment, as the release notes of 0.14.0 record for `test_flags.py`, `test_decoding.py`, `test_plot_norm.py` and `test_colormaps.py`.
+
+## Extension tests (`npm test`)
+
+`test/suite/` holds mocha tests (TDD interface: `suite` / `test`) that run inside a real VS Code started by `@vscode/test-electron`. They cover configuration, the Python manager and the extension's own environment, the data processor and its CLI arguments, the message bus, `UIController`, the HTML generator and export, the outline, onboarding, and the webview script itself, which runs in jsdom (`test/suite/ui/webviewScript.test.ts` loads the compiled `out/webview/webview.js`).
+
+```bash
+source ~/.nvm/nvm.sh && nvm use
+npm run compile
+env -u ELECTRON_RUN_AS_NODE npm test
+```
+
+- `npm test` runs `out/test/runTest.js` and does not compile: always run `npm run compile` first.
+- The runner loads every `**/*.test.js` under `out/test/`. A test file you deleted or renamed in `test/` still runs from its old compiled copy: delete that copy from `out/test/`.
+- From the VS Code integrated terminal, `env -u ELECTRON_RUN_AS_NODE` is required (otherwise: `bad option: --disable-extensions`, exit code 9). Without a display, use `xvfb-run -a`.
+- The launch configuration **Extension Tests** runs the same tests under the debugger.
+
+Run them after any change under `src/` or `test/`.
+
+## Static checks
+
+`pre-commit run --all-files` runs every hook of `.pre-commit-config.yaml`: prettier (TS, JS, JSON, Markdown), eslint, `npm run typecheck` (extension host and webview), ruff and ruff-format (Python), the architecture diagrams' version stamp, file checks (whitespace, YAML, JSON, merge markers, files over 1000 KB) and detect-secrets. The hooks run on the staged files at each `git commit`. Hooks that rewrite files (prettier, eslint `--fix`, ruff) make the commit fail: add the rewritten files and commit again.
+
+Three generated or checked documents have their own commands:
+
+```bash
+.venv/bin/python scripts/architecture/generate.py --check     # docs/architecture/ matches the code
+python scripts/generate_readme.py --no-timestamp              # README.md from package.json + docs/documentation.json
+.venv/bin/python scripts/paranoia/checks.py docs              # links, anchors and repository paths of docs/
+```
+
+The `docs` check reads `docs/README.md`, `docs/user/`, `docs/developer/` and `docs/agents/`: every relative link and anchor must resolve, and every path written in backticks under a tracked top-level folder must exist. Run it after moving or renaming a file, or after editing these pages.
+
+## Golden snapshots
+
+`python/tools/golden_snapshots.py` runs the backend CLI on the files of `artefacts/sample-data/` and stores its normalized JSON output (plot images as SHA-256 hashes) in `artefacts/golden/`. Record on a commit you trust, change the code, then check: any change of output is listed with a diff.
+
+```bash
+.venv/bin/python python/tools/golden_snapshots.py record
+.venv/bin/python python/tools/golden_snapshots.py check            # -k <substring> filters cases; --ignore-png after a matplotlib upgrade
+```
+
+Use it before and after a refactoring of the backend. The snapshots are local (`artefacts/` is git-ignored): on a fresh clone, `paranoia.sh` records them with the backend of the last release instead.
+
+## Plot gallery
+
+`python/non_regression_test_plot.py` draws the plot cases of issue #117 and later plot controls (log scale, `seaborn:` colormaps...) from `artefacts/sample-data/hs-issue-0117.nc` into `artefacts/non-regression-plots/v<version>/`, with `summary.md` showing each image next to its xarray code. Nothing is compared automatically here: open `summary.md` and look. The same cases are compared with the last release by `diff_scen.py` (scenarios `i117_*`).
+
+## Backend compared with the last release
+
+The scripts of `scripts/qa/backend/` run the backend of a baseline checkout (usually the last release tag) and of the working tree with the same interpreter, so every difference comes from the code. They use the sample data and the hostile QA fixtures (HTML in names, odd dtypes, broken files...).
+
+```bash
+.venv/bin/python scripts/qa/fixtures/make_fixtures.py   # -> artefacts/qa/fixtures/
+scripts/qa/backend/make_baseline.sh v0.14.0             # git worktree in artefacts/qa/baseline
+.venv/bin/python scripts/qa/backend/diff_info.py        # structure shown by the viewer, file by file
+.venv/bin/python scripts/qa/backend/diff_plot.py        # every variable plotted by both, images compared
+.venv/bin/python scripts/qa/backend/diff_scen.py        # 101 plot-option scenarios
+scripts/qa/backend/make_baseline.sh --remove
+```
+
+Each case gets a tag: `SAME`, `DIFF` (both plot, images differ), `FIXED?`, `REGRESSION?` (worked before, fails now: the only failing tag), `FLAKY?`, `BOTH-ERR`, `ERR-CHANGED`. Start with the Markdown reports `plots/plots.md` and `scenarios/scenarios.md`, which show old and new images side by side. How to read them: [`scripts/qa/README.md`](../../scripts/qa/README.md).
+
+Run them for a change in the backend's output (plotting, layout, decoding) before a pull request.
+
+## Webview in headless Chromium
+
+`scripts/qa/webview/` serves the real page (HTMLGenerator markup, Content-Security-Policy, compiled bundle, `styles.css`) to headless Chromium with a host shim that runs the real backend. Scenarios type and drag like a user: injection through every hostile fixture, plot settings editor, dimension slices, Reset, Cancel and Cancel All.
+
+```bash
+npm run compile
+node scripts/qa/webview/run-all.mjs        # render, controls, cancel (102 checks at 0.14.0)
+```
+
+Each check prints `PASS` or `FAIL`; screenshots and exported pages go to `artefacts/qa/webview/`. Run it for a change in the webview before a pull request. It finds Chrome through `CHROME_PATH`, else Playwright's Chromium, else an installed Chrome, Chromium or Edge.
+
+## End-to-end suites in VS Code
+
+`scripts/qa/e2e/suite/` holds mocha suites (S1 to S11) that run inside a real VS Code with a scratch profile. They reach the live extension modules, send webview requests through the real message bus, stub the save and open dialogs and check Python processes with `ps`. Most of them record observations in `results.json` instead of asserting: read it when a behaviour changes.
+
+```bash
+env -u ELECTRON_RUN_AS_NODE node scripts/qa/e2e/runner.cjs all
+```
+
+A VS Code window opens on your display. Results: `artefacts/qa/e2e/runs/all/results.json` and `extension.log`.
+
+## Getting Started walkthrough
+
+`scripts/qa/e2e/walkthrough.cjs` plays five ways a new user can reach a first plot (W1 to W5: uv, an interpreter without packages, no uv, the Python extension installed before or during the session), each in a fresh VS Code profile. Unlike the suites above, these scenarios assert, stop at their first failure and are killed after `SDV_WALKTHROUGH_LIMIT_S` (1200 s by default). Report: `artefacts/qa/e2e/walkthrough/REPORT.md`. Run it after a change to the walkthrough, onboarding or Python environment code.
+
+## Migration and failed rebuilds
+
+`scripts/upgrade-sandbox.sh` installs an old `.vsix`, creates its uv environment in a throw-away VS Code profile, updates to a new `.vsix` and checks that the environment is rebuilt or kept as `ENVIRONMENT_REVISION` says, that the viewer still opens the file and that `settings.json` is unchanged. `--scenario offline` and `--scenario interrupted` check that a failed or interrupted rebuild keeps the previous environment. Run it before releasing a change to the uv environment; see [release](release.md) and [Python environments](python-environments.md).
+
+## Screenshots
+
+`npm run screenshots` takes full-page screenshots of the real page in six VS Code themes and eight scenarios into `artefacts/screenshots/v<major.minor>/<theme>/`, with an `index.html` gallery. Compare the folder with the previous version's after a UI change. Details: [`docs/SCREENSHOTS.md`](../SCREENSHOTS.md).
+
+## Demo video
+
+`scripts/demo-video/` films a new user's first minute in a fresh, offscreen VS Code (no display needed) and edits it into `artefacts/demo-video/scientific-data-viewer-demo.mp4`. It checks nothing, but a failed recording shows that a user path broke. Details: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md).
+
+## Paranoia: every check in one run
+
+`./paranoia.sh` runs the layers above in order, each step with a time limit, and writes a readiness report. It publishes, tags and commits nothing.
+
+```bash
+./paranoia.sh --quick              # npm audit, release documents, docs links, pre-commit, build, package, pytest, npm test (~5 min)
+./paranoia.sh                      # + golden snapshots, backend and webview vs the last release, CI status (~20 min)
+./paranoia.sh --full               # + e2e suites, walkthrough, migration, failed rebuilds, screenshots (~45 min)
+./paranoia.sh --full-with-extras   # + the demo video (~50 min)
+./paranoia.sh --list               # step ids; then --only a,b or --skip a,b
+```
+
+The script loads nvm's Node 22 and unsets `ELECTRON_RUN_AS_NODE` itself. Every run writes `artefacts/paranoia/<date-time>/` (`artefacts/paranoia/latest` points to the last one): `REPORT.md`, one log per step in `logs/`, the `.vsix` it built and the QA outputs. The verdict at the top of the report is one of:
+
+| Verdict              | Meaning                                                                                                       |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `NOT READY`          | a check failed                                                                                                |
+| `NOT FULLY VERIFIED` | nothing failed, but the profile is not `--full` (or `--full-with-extras`) or a step was skipped               |
+| `READY AFTER REVIEW` | nothing failed; warnings for a person to judge (plots that look different from the last release, for example) |
+| `READY`              | every check passed                                                                                            |
+
+When pre-commit hooks would rewrite files, the run saves the fix as `pre-commit.patch` in the run folder and leaves your files as they were. Full description of every step: [`docs/DEVELOPMENT.md`](../DEVELOPMENT.md#paranoia-every-check-before-a-release).
+
+## Continuous integration
+
+| Workflow                              | When                                                                                                                                                                                                  | What                                                                                                                                                                                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/pr-validation.yml` | each pull request to `main` or `develop`, each push to them                                                                                                                                           | on Ubuntu and Windows, Node 22, Python 3.13: `pre-commit run --all-files`, pytest (Ubuntu only, pinned `requirements-dev.txt`), `npm run compile`, `npm test` under a virtual display, `npm run package`, `npm audit --audit-level=moderate` (20 min limit) |
+| `.github/workflows/paranoia.yml`      | the label `paranoia` on a pull request (full profile, again at each push), **Actions > Paranoia > Run workflow** (`quick`, `standard` or `full`), and every Monday at 03:00 UTC on the default branch | `./paranoia.sh` on Ubuntu 24.04 with Xvfb and Graphviz; `REPORT.md` on the run's summary page, logs and the `.vsix` in the run's artifact (kept 14 days)                                                                                                    |
+
+On GitHub, the paranoia profiles take longer than locally: about 10 min (`quick`), 35 min (`standard`) and 75 min (`full`).
+
+## What to run when
+
+**Before a commit.** The commit hooks run the static checks on the staged files. Also run the tests of what you changed:
+
+1. Python change: `.venv/bin/python -m pytest python/tests` (or the test files of the module).
+2. TypeScript change: `npm run compile`, then `env -u ELECTRON_RUN_AS_NODE npm test`.
+3. A module added, moved or renamed, a webview message or a function named in a diagram flow: `.venv/bin/python scripts/architecture/generate.py --check`.
+4. A setting or command changed in `package.json`, or `docs/documentation.json` changed: `python scripts/generate_readme.py --no-timestamp`.
+5. A file moved or renamed, or a page of `docs/` edited: `.venv/bin/python scripts/paranoia/checks.py docs`.
+
+**Before a pull request.**
+
+1. `./paranoia.sh --quick` (about 5 min): the same checks as the CI on Linux, plus the release documents and the package contents.
+2. Backend output changed: the default profile (`./paranoia.sh`) compares it with the last release; look at the reports of the `qa-plot` and `qa-scen` steps.
+3. Webview changed: `node scripts/qa/webview/run-all.mjs` (part of the default profile) and `npm run screenshots`.
+4. Check the CI of the pull request, Windows included.
+
+**Before a release.**
+
+1. `./paranoia.sh --full` locally, or the `paranoia` label on the release pull request: only a full run can give `READY`.
+2. Read every warning of the report, and the sections "Not run" and "Not covered by this script".
+3. The manual test plan of the version (`docs/v<major.minor>/`), then the steps of [release](release.md).

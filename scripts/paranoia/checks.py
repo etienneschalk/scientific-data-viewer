@@ -5,6 +5,7 @@ Standard library only. Each check prints its evidence, then a last line
 review by a human). ``report`` writes REPORT.md from the results of a run.
 
     python scripts/paranoia/checks.py release <version> --base main [--published marketplace=0.12.1]
+    python scripts/paranoia/checks.py docs            # links, anchors and paths of docs/user, developer, agents
     python scripts/paranoia/checks.py requirements    # of the extension's own uv environment
     python scripts/paranoia/checks.py env-change <baseline-ref>
     python scripts/paranoia/checks.py vsix <file.vsix> [--previous <old.vsix>]
@@ -198,6 +199,72 @@ def cmd_release(args: argparse.Namespace) -> int:
     check_links(f, pages + sorted((REPO / "docs" / f"v{major_minor}").glob("*.md")))
     return f.finish(
         f"{ver}: version, changelog, release notes, PR summary and links consistent"
+    )
+
+
+# --------------------------------------------------------------------------- #
+# docs: the maintained documentation stays true to the repository
+# --------------------------------------------------------------------------- #
+
+DOC_PAGES = (
+    "docs/README.md",
+    "docs/user/*.md",
+    "docs/developer/*.md",
+    "docs/agents/*.md",
+)
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+
+
+def heading_anchors(md: Path) -> set[str]:
+    """Anchors GitHub gives the headings of `md` (duplicates get -1, -2...)."""
+    text = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8"), flags=re.S)
+    anchors, seen = set(re.findall(r'<a (?:name|id)="([^"]+)"', text)), {}
+    for title in re.findall(r"^#{1,6}\s+(.+?)\s*$", text, re.M):
+        title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
+        slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+        anchors.add(f"{slug}-{seen[slug]}" if slug in seen else slug)
+        seen[slug] = seen.get(slug, 0) + 1
+    return anchors
+
+
+def doc_problems(md: Path, roots: set[str]) -> list[str]:
+    """Broken links and anchors of `md`, and repository paths in backticks that
+    do not exist (a path under a tracked top-level folder or file; old paths
+    are written without backticks)."""
+    text = re.sub(r"```.*?```", "", md.read_text(encoding="utf-8"), flags=re.S)
+    spans = CODE_SPAN.findall(text)
+    problems = []
+    for target in LINK.findall(CODE_SPAN.sub("", text)):
+        if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
+            continue
+        path, _, anchor = target.partition("#")
+        page = (md.parent / path) if path else md
+        if not page.exists():
+            problems.append(f"broken link: {target}")
+        elif anchor and page.suffix == ".md" and anchor not in heading_anchors(page):
+            problems.append(f"no heading for anchor: {target}")
+    for span in spans:
+        path = re.split(r"::|#", span)[0]  # pytest node ids, anchors
+        if re.search(r"[\s*?<>{}\[\]$|]|\.\.\.", path):
+            continue
+        if path.split("/", 1)[0] in roots and not (REPO / path).exists():
+            problems.append(f"no such path: {span}")
+    return [f"{md.relative_to(REPO)}: {p}" for p in problems]
+
+
+def cmd_docs(_args: argparse.Namespace) -> int:
+    f = Findings()
+    pages = sorted(p for pattern in DOC_PAGES for p in REPO.glob(pattern))
+    roots = {p.split("/", 1)[0] for p in git("ls-files").splitlines()}
+    problems = [p for page in pages for p in doc_problems(page, roots)]
+    for p in problems:
+        print(f"     {p}")
+    if problems:
+        f.fail(
+            f"{len(problems)} broken links, anchors or paths in docs/ (moved or renamed?)"
+        )
+    return f.finish(
+        f"links, anchors and repository paths of {len(pages)} pages resolve"
     )
 
 
@@ -648,6 +715,8 @@ def main() -> int:
     p.add_argument("--base", default="main", help="branch the release is merged into")
     p.add_argument("--published", action="append", default=[], help="store=version")
     p.set_defaults(func=cmd_release)
+    p = sub.add_parser("docs")
+    p.set_defaults(func=cmd_docs)
     p = sub.add_parser("requirements")
     p.set_defaults(func=cmd_requirements)
     p = sub.add_parser("env-change")

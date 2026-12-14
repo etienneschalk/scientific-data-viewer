@@ -1,8 +1,18 @@
 # Scientific Data Viewer v0.14.1 Release Notes
 
-**TL;DR** — No change for users. The repository drops the v0.13 screenshots, and `publish.sh` packages the extension in a few seconds again.
+**TL;DR** — No change to the extension. New documentation in three parts: a user guide, a developer guide and a knowledge base for coding agents (`docs/README.md`). The repository drops the v0.13 screenshots, and `publish.sh` packages the extension in a few seconds again.
 
 ## Rationale
+
+### Documentation for users, developers and agents
+
+The README was the only user documentation, and the developer docs had grown by accretion (`docs/DEVELOPMENT.md`, `docs/QUICKSTART.md`, `docs/TECHNICAL_ARCHITECTURE.md`), partly stale. The new docs are plain Markdown read on GitHub, without a documentation build, in three folders:
+
+- `docs/user/`: for scientists using the extension, sorted by need: a tutorial (getting started), how-to guides (Python setup, opening, exploring, plotting, troubleshooting), reference (settings, commands, formats) and an explanation (how it works). This is the Diátaxis split; each page has one purpose.
+- `docs/developer/`: for contributors: setup tutorial, architecture (codemap, boundaries, invariants: the ARCHITECTURE.md pattern), one page per part of the code, testing, recipes for common changes, release, conventions.
+- `docs/agents/`: an exhaustive knowledge base for coding agents: every file, every message, CLI flag and JSON field, the internals, the invariants with their reasons, the tooling traps, the test inventory, and what past work sessions taught (decisions, rejected approaches, pitfalls, open threads). `CLAUDE.md` stays the short file loaded in every session and points to it.
+
+The existing documents stay where they are, because scripts, the changelog and the release notes link to them. To keep the new docs true, a new check (`checks.py docs`, paranoia step `docs`) fails on a broken link, anchor or repository path, and `CLAUDE.md` asks agents to update the knowledge base in the same commit as the change.
 
 ### v0.13 screenshots
 
@@ -25,14 +35,17 @@ None: the extension's code, settings and Python environment (`ENVIRONMENT_REVISI
 1. `ls media/screenshots/`: no `v0.13-*.png` file. `grep -rn "v0.13-" README.md docs/documentation.json` finds nothing.
 2. `./publish.sh --dry-run`: the tools check prints `vsce: 4.1.0 (./node_modules/.bin/vsce)`, and **Creating .vsix package...** takes a few seconds.
 3. After publishing, the README on the Marketplace and Open VSX pages shows every image.
+4. Open `docs/README.md` on GitHub (branch of the release): the three guides and every link render; the diagrams and screenshots show. `.venv/bin/python scripts/paranoia/checks.py docs` prints `SUMMARY: links, anchors and repository paths of ... pages resolve`.
 
 ## Known limitations
 
 - On a fresh clone, `publish.sh` checks the tools before `npm ci`, so it can still fall back to a global `vsce`. Run `npm ci` once first.
+- The older documents (`docs/DEVELOPMENT.md`, `docs/PLOTTING.md`, `CONTRIBUTING.md`, the README, the walkthrough text...) are not updated. Writing the new docs against the code found places where they, and a few parts of the code, disagree: the list is in `docs/agents/open-threads.md` § Found while writing these docs (0.14.1), left for later releases.
 
 ## Summary of changes
 
-| Area            | Change                                                         |
-| --------------- | -------------------------------------------------------------- |
-| **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                      |
-| **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s) |
+| Area            | Change                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Docs**        | User guide, developer guide, agents knowledge base (`docs/user`, `docs/developer`, `docs/agents`); check `docs` |
+| **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                                                                       |
+| **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s)                                                  |
