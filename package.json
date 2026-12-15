@@ -161,6 +161,27 @@
                 "description": "Copies the query of these results as a curl command"
             },
             {
+                "command": "scientificDataViewer.remote.saveSearch",
+                "title": "Save Search...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(save)",
+                "description": "Keeps the query of these results under Saved Searches of the catalog"
+            },
+            {
+                "command": "scientificDataViewer.remote.removeSavedSearch",
+                "title": "Remove Saved Search",
+                "category": "Scientific Data Viewer",
+                "icon": "$(trash)",
+                "description": "Deletes this saved search"
+            },
+            {
+                "command": "scientificDataViewer.remote.filter",
+                "title": "Filter...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(list-filter)",
+                "description": "Shows only the rows of this catalog whose name holds a text"
+            },
+            {
                 "command": "scientificDataViewer.remote.copyUrl",
                 "title": "Copy URL",
                 "category": "Scientific Data Viewer",
@@ -383,6 +404,18 @@
                     "when": "false"
                 },
                 {
+                    "command": "scientificDataViewer.remote.saveSearch",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.removeSavedSearch",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.filter",
+                    "when": "false"
+                },
+                {
                     "command": "scientificDataViewer.remote.copyUrl",
                     "when": "false"
                 },
@@ -458,27 +491,57 @@
                 },
                 {
                     "command": "scientificDataViewer.remote.editSearch",
-                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(SearchResults|SavedSearch)$/",
                     "group": "inline"
                 },
                 {
                     "command": "scientificDataViewer.remote.editSearch",
-                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(SearchResults|SavedSearch)$/",
                     "group": "1_search"
                 },
                 {
                     "command": "scientificDataViewer.remote.copySearchPython",
-                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(SearchResults|SavedSearch)$/",
                     "group": "9_copy"
                 },
                 {
                     "command": "scientificDataViewer.remote.copySearchCurl",
-                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(SearchResults|SavedSearch)$/",
                     "group": "9_copy"
                 },
                 {
+                    "command": "scientificDataViewer.remote.saveSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "inline"
+                },
+                {
+                    "command": "scientificDataViewer.remote.saveSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "1_search"
+                },
+                {
+                    "command": "scientificDataViewer.remote.removeSavedSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSavedSearch",
+                    "group": "inline"
+                },
+                {
+                    "command": "scientificDataViewer.remote.removeSavedSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSavedSearch",
+                    "group": "2_manage"
+                },
+                {
+                    "command": "scientificDataViewer.remote.filter",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCatalog",
+                    "group": "inline"
+                },
+                {
+                    "command": "scientificDataViewer.remote.filter",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCatalog",
+                    "group": "1_search"
+                },
+                {
                     "command": "scientificDataViewer.remote.copyUrl",
-                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(WithUrl|ZarrAsset|CollectionApi)$/",
+                    "when": "view == scientificDataViewer.remoteData && viewItem =~ /^remote(WithUrl|ZarrAsset|CollectionApi|Catalog)$/",
                     "group": "9_copy"
                 }
             ]

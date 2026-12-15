@@ -1,6 +1,6 @@
 # Remote Data search: richer queries — design
 
-Status: **S1 built** (2026-12-15, in 0.15.0, not released; § 9 lists where it differs from this design); S2 and S3 not started. The maintainer's answers are in § 8. Follows the search of P2 in [`REMOTE_ZARR.md`](REMOTE_ZARR.md) (§ 6.1, § 10.3).
+Status: **S1 to S4 built** (2026-12-15, in 0.15.0, not released; § 9 lists where it differs from this design). The maintainer's answers are in § 8. Follows the search of P2 in [`REMOTE_ZARR.md`](REMOTE_ZARR.md) (§ 6.1, § 10.3).
 
 ## 0. TL;DR
 
@@ -12,7 +12,7 @@ The search of 0.15.0 asks three questions in a row: a period preset, a box typed
 - **Sent as a standard STAC request**: `GET /search` with `filter-lang=cql2-text`. **Copy as Python** (pystac-client) and **Copy as curl** give the same query outside VS Code.
 - **Static catalogs** (Copernicus Marine) have no search endpoint: they get a local filter on names, nothing more at first.
 
-Three phases (§ 7): S1 the form and the text (5–6 days), S2 saved searches and the static catalog filter (2 days), S3 the map (2–3 days).
+Three phases (§ 7): S1 the form and the text (5–6 days), S2 saved searches and the static catalog filter (2 days), S3 the map (2–3 days); a fourth, S4, asked after S1, gives the tab the look of the plot settings. All four built on 2026-12-15 (§ 9).
 
 ## 1. What we have
 
@@ -111,7 +111,7 @@ An editor tab, `Search: Sentinel-2 Level-2A`, one per collection. An editor tab 
 
 Copernicus Marine has no search endpoint. Its 364 products are listed when the catalog is unfolded, with their ids as titles, and the ids say a lot: theme or region first (`OMI` indicators 127, `OCEANCOLOUR` 38, `SST` 30, `GLOBAL` 21, `SEAICE` 21, `MEDSEA` 10, `NWSHELF` 8...), then the kind (`ANALYSISFORECAST`, `MULTIYEAR`) and the family (`PHY`, `BGC`, `WAV`). `medsea` matches 26 ids.
 
-- Already there, nothing to build: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> with the view focused opens VS Code's find box for trees. Checked in a real VS Code on 2026-12-15: `medsea` highlights the 26 MEDSEA products among those loaded. Its funnel button (filter mode) hides no row in this view: seen in an automated run and by the maintainer by hand. To do: find why, or rely on the **Filter...** below. Typing without the find box only jumps to the first name that starts with the letters typed.
+- Already there, nothing to build: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> with the view focused opens VS Code's find box for trees. Checked in a real VS Code on 2026-12-15: `medsea` highlights the 26 MEDSEA products among those loaded. Its funnel button (filter mode) hides no row in this view: seen in an automated run and by the maintainer by hand. Not investigated: the **Filter...** below replaces it (S2, built). Typing without the find box only jumps to the first name that starts with the letters typed.
 - S2 adds **Filter...** on a static catalog: a text matched against ids and titles, case ignored, shown as `Filter: medsea (26 products)`.
 - Filtering by period or area would need the 364 `product.stac.json` files (their extents). Possible later with a cache in `globalStorage`; not in this design.
 
@@ -221,6 +221,7 @@ About 250 lines with its tests, estimated.
 | S1    | Search panel (editor tab): period, box with sliders, pasted polygon, property filters from queryables, sort, CQL2 text both ways, GET request, Copy as Python / curl, Edit Search, **Refine in Advanced Search...** in the quick search | 5–6 days |
 | S2    | Saved searches; **Filter...** on static catalogs                                                                                                                                                                                        | 2 days   |
 | S3    | Offline map: draw a box or polygon; preview of the area                                                                                                                                                                                 | 2–3 days |
+| S4    | The look of the plot settings editor: the viewer's stylesheet, blocks and fields; the box as two fields with two-handle sliders, like the Dimension slices (maintainer's review of S1, 2026-12-15)                                      | 1 day    |
 
 ## 8. Decisions (maintainer, 2026-12-15)
 
@@ -229,16 +230,21 @@ About 250 lines with its tests, estimated.
 3. **Map**: the offline outline is enough (§ 3.5).
 4. **Quick search**: kept as it is; its last step also offers **Refine in Advanced Search...**, or runs the simple query (§ 3.1.1).
 
-## 9. As built (S1, 2026-12-15)
+## 9. As built (S1 to S4, 2026-12-15)
 
 Where the code differs from §§ 3–4, after a live check on EOPF:
 
 - **No `BBOX(…)` and no `BETWEEN`**: EOPF returns 0 items for both, without an error (§ 2). A box is written as its five-corner `POLYGON`, and numbers get `=`, `<>`, `<`, `<=`, `>`, `>=`, `in`; strings `=`, `<>`, `like`, `in`; other datetime queryables `=`, `<`, `<=`, `>`, `>=`. Typed by hand, both stay in **Other conditions** (the `AND` of `BETWEEN` is still not a split point).
 - **Period ends are `TIMESTAMP('…T00:00:00Z')` only**, the end date written as `<` the next day; `DATE(…)` is not read back.
 - **`west > east` is refused**, not allowed: the box is written as a polygon, and a polygon from 170 to -170 covers the rest of the world. The message says to draw a polygon or search each side.
-- **Four sliders, one per side** (step 0.1), each kept in step with its number field, instead of one double slider per axis.
+- **Two-handle sliders, one per axis** (S4; S1 had four sliders, one per side): longitude `west : east` and latitude `south : north`, step 0.1°, each handle kept in step with its number field and stopped 0.1° before the other one, since `west >= east` is refused.
 - **The text is sent on one line**: line breaks become spaces (EOPF answers HTTP 500 to a line break). The box keeps them.
 - **Copy as Python passes `method="GET"`**: pystac-client sends a POST by default, and EOPF finds nothing for CQL2 text in a POST body.
 - A pasted polygon with an open ring is closed, not refused.
+- **Box / Polygon / Box keeps both** (maintainer's review of S1): the page keeps the last box and the last polygon while the other kind is chosen; S1 put the box back to the whole world.
+- **Saved searches (S2)** keep the form and the request; when the text is the one the form writes (`fromForm`), the text is written again when the search runs, so `last 30 days` stays relative. A text edited by hand is sent as saved, its dates fixed. Stored in `globalState` under `scientificDataViewer.remote.savedSearches`, one list for all catalogs; the same name in the same catalog replaces.
+- **Filter... (S2)** works on every catalog, not only static ones, on the catalog's first level of rows (collections, products), matching title and id, not the URL (a URL would match every row of its host). Shown in the catalog's description: `filter: medsea · 26 of 364`. Lost at **Refresh**.
+- **The map (S3)**: 1:110m coastlines, one SVG path in tenths of a degree with relative moves, 27.5 kB in the page bundle (the design guessed 100 kB); `scripts/world_outline.py` writes it from the Natural Earth shapefile, with no dependency. Plate carrée, 30° graticule, zoom ×1.25 per wheel notch up to 64×. The tool goes back to **Move** after each drawing, so a stray click does not start another one.
+- **The look (S4)**: the page loads the viewer's `styles.css` (CSP `style-src` of the webview, its folder in `localResourceRoots`) and uses its classes: the header, one `.plot-editor` card, a `.plot-controls-subsection` per part with its `<code>` name and hint, `.plot-field` fields, the kinds of period and area as `.plot-editor-tab` tabs (radio inputs underneath), Search and the copies in `.plot-editor-footer`.
 
-Code: `src/shared/cql2.ts` (query model, text both ways, polygon parsing, GET URL, Python and curl), `src/panel/webview/searchPage.ts` (page, bundled as `out/webview/search.js`), `src/remote/searchPanel.ts` (one editor tab per collection), `src/remote/RemoteDataView.ts` (commands, queryables, results nodes), `src/remote/stac.ts` (`isCql2TextApi`, `queryableTypes`, server messages in HTTP errors).
+Code: `src/shared/cql2.ts` (query model, text both ways, polygon parsing, GET URL, Python and curl), `src/panel/webview/searchPage.ts` (page, bundled as `out/webview/search.js`), `src/panel/webview/searchMap.ts` and `worldOutline.ts` (the map), `src/remote/searchPanel.ts` (one editor tab per collection), `src/remote/RemoteDataView.ts` (commands, queryables, results nodes, saved searches, Filter...), `src/remote/stac.ts` (`isCql2TextApi`, `queryableTypes`, server messages in HTTP errors).

@@ -540,10 +540,12 @@ h4 .sdv-icon {
     height: 12px;
 }
 
-/* Form controls */
+/* Form controls (textarea and date: the Advanced Search page) */
 select,
+textarea,
 input[type='text'],
-input[type='number'] {
+input[type='number'],
+input[type='date'] {
     min-height: var(--sdv-control-height);
     padding: 2px 8px;
     font: inherit;
@@ -562,6 +564,7 @@ select {
 }
 
 select:focus,
+textarea:focus,
 input:focus {
     outline: 1px solid var(--vscode-focusBorder);
     outline-offset: -1px;

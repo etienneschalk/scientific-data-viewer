@@ -98,6 +98,20 @@ suite('Advanced search page Test Suite', () => {
             6.9,
             'and the field its slider',
         );
+        page.set(page.byId('e-range'), '0');
+        assert.strictEqual(
+            page.byId('e').value,
+            '7',
+            'a handle stops short of the other one',
+        );
+        const fill = page.byId('longitude-range').style;
+        assert.deepStrictEqual(
+            ['--slice-from', '--slice-to'].map((name) =>
+                Number(fill.getPropertyValue(name)).toFixed(3),
+            ),
+            ['0.519', '0.519'],
+            'the slider fills between its handles',
+        );
         page.set(page.byId('s'), '43.5');
         page.set(page.byId('e'), '7.3');
         page.set(page.byId('n'), '43.8');
@@ -215,6 +229,129 @@ suite('Advanced search page Test Suite', () => {
                 .endsWith(
                     'S_INTERSECTS(geometry, POLYGON((0 0, 10 0, 5 8, 0 0)))',
                 ),
+        );
+    });
+
+    test('box, polygon, box: each kind of area comes back as it was', () => {
+        const page = openPage();
+        page.check('area', 'box');
+        for (const [id, value] of [
+            ['w', '6.9'],
+            ['s', '43.5'],
+            ['e', '7.3'],
+            ['n', '43.8'],
+        ]) {
+            page.set(page.byId(id), value);
+        }
+        page.check('area', 'polygon');
+        assert.ok(!page.text().includes('S_INTERSECTS'), 'no polygon yet');
+        page.check('area', 'box');
+        assert.deepStrictEqual(
+            ['w', 's', 'e', 'n'].map((id) => page.byId(id).value),
+            ['6.9', '43.5', '7.3', '43.8'],
+        );
+        assert.ok(
+            page
+                .text()
+                .includes(
+                    'POLYGON((6.9 43.5, 7.3 43.5, 7.3 43.8, 6.9 43.8, 6.9 43.5))',
+                ),
+        );
+        page.check('area', 'polygon');
+        page.set(page.byId('polygon'), 'POLYGON((0 0, 10 0, 5 8))');
+        page.check('area', 'world');
+        page.check('area', 'polygon');
+        assert.ok(page.text().endsWith('POLYGON((0 0, 10 0, 5 8, 0 0)))'));
+        assert.strictEqual(page.byId('search').disabled, false);
+    });
+
+    test('the map draws a box and a polygon, zooms, and shows the area of the form', () => {
+        const page = openPage();
+        const svg = page.doc.querySelector('.map-svg');
+        // 1 pixel = 1 degree: the world view is 360 x 180
+        svg.getBoundingClientRect = () => ({
+            left: 0,
+            top: 0,
+            width: 360,
+            height: 180,
+        });
+        const pointer = (type: string, x: number, y: number) =>
+            svg.dispatchEvent(
+                new page.window.PointerEvent(type, {
+                    clientX: x,
+                    clientY: y,
+                    pointerId: 1,
+                    bubbles: true,
+                }),
+            );
+        const tool = (name: string) =>
+            page.click(page.doc.querySelector(`[data-tool="${name}"]`));
+        assert.strictEqual(svg.getAttribute('viewBox'), '-180 -90 360 180');
+
+        tool('box');
+        pointer('pointerdown', 190, 40);
+        pointer('pointermove', 200, 50);
+        pointer('pointerup', 200, 50);
+        assert.ok(
+            page.doc.querySelector('input[name="area"][value="box"]').checked,
+        );
+        assert.deepStrictEqual(
+            ['w', 's', 'e', 'n'].map((id) => page.byId(id).value),
+            ['10', '40', '20', '50'],
+        );
+        assert.ok(
+            page
+                .text()
+                .includes('POLYGON((10 40, 20 40, 20 50, 10 50, 10 40))'),
+        );
+        assert.strictEqual(
+            page.doc.querySelector('.map-area').getAttribute('d'),
+            'M10 -40L20 -40L20 -50L10 -50L10 -40Z',
+        );
+        assert.strictEqual(svg.dataset.tool, 'move', 'back to Move once drawn');
+
+        tool('polygon');
+        for (const [x, y] of [
+            [180, 90],
+            [190, 90],
+            [185, 82],
+        ]) {
+            pointer('pointerdown', x, y);
+            pointer('pointerup', x, y);
+        }
+        svg.dispatchEvent(
+            new page.window.MouseEvent('dblclick', { bubbles: true }),
+        );
+        assert.ok(
+            page.doc.querySelector('input[name="area"][value="polygon"]')
+                .checked,
+        );
+        assert.ok(page.text().endsWith('POLYGON((0 0, 10 0, 5 8, 0 0)))'));
+
+        // The box drawn first comes back with the radio
+        page.check('area', 'box');
+        assert.strictEqual(page.byId('w').value, '10');
+
+        svg.dispatchEvent(
+            new page.window.WheelEvent('wheel', {
+                deltaY: -100,
+                clientX: 180,
+                clientY: 90,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+        assert.strictEqual(svg.getAttribute('viewBox'), '-144 -72 288 144');
+        page.click(page.doc.querySelector('[data-zoom="fit"]'));
+        assert.notStrictEqual(svg.getAttribute('viewBox'), '-144 -72 288 144');
+
+        // A box typed in the fields shows on the map
+        page.set(page.byId('w'), '12');
+        assert.ok(
+            page.doc
+                .querySelector('.map-area')
+                .getAttribute('d')!
+                .startsWith('M12 -40'),
         );
     });
 

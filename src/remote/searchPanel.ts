@@ -8,6 +8,7 @@ import {
     SearchRequest,
     searchUrl,
 } from '../shared/cql2';
+import { WEBVIEW_STYLESHEET } from '../panel/WebviewAssets';
 
 /**
  * The advanced search of a STAC collection, in an editor tab
@@ -71,10 +72,8 @@ export function openSearchPanel(
         }
         return;
     }
-    const scriptRoot = vscode.Uri.joinPath(
-        extensionUri,
-        ...SEARCH_SCRIPT.slice(0, -1),
-    );
+    const asset = (segments: string[]) =>
+        vscode.Uri.joinPath(extensionUri, ...segments);
     const panel = vscode.window.createWebviewPanel(
         PANEL_TYPE,
         `Search: ${target.title}`,
@@ -83,14 +82,16 @@ export function openSearchPanel(
         {
             enableScripts: true,
             retainContextWhenHidden: true,
-            localResourceRoots: [scriptRoot],
+            localResourceRoots: [
+                asset(SEARCH_SCRIPT.slice(0, -1)),
+                asset(WEBVIEW_STYLESHEET.slice(0, -1)),
+            ],
         },
     );
     const webview = panel.webview;
     webview.html = searchPageHtml({
-        src: webview
-            .asWebviewUri(vscode.Uri.joinPath(extensionUri, ...SEARCH_SCRIPT))
-            .toString(),
+        src: webview.asWebviewUri(asset(SEARCH_SCRIPT)).toString(),
+        stylesheet: webview.asWebviewUri(asset(WEBVIEW_STYLESHEET)).toString(),
         cspSource: webview.cspSource,
     });
     const post = (message: unknown) => void webview.postMessage(message);
@@ -164,16 +165,18 @@ export function copyText(
 }
 
 /**
- * The page: its script only, under a Content Security Policy without remote
- * resources (the page builds its markup and inline style). ``inline`` puts
- * the script in the page, for tests.
+ * The page: its script and the viewer's stylesheet, under a Content Security
+ * Policy without remote resources (the page builds its markup and adds an
+ * inline style). ``inline`` puts the script in the page, for tests.
  */
 export function searchPageHtml(
-    script: { src: string; cspSource: string } | { inline: string },
+    script:
+        | { src: string; stylesheet: string; cspSource: string }
+        | { inline: string },
 ): string {
     const head =
         'src' in script
-            ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${script.cspSource};">`
+            ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${script.cspSource} 'unsafe-inline'; script-src ${script.cspSource};"><link rel="stylesheet" href="${script.stylesheet}">`
             : '';
     const body =
         'src' in script

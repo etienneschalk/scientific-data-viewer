@@ -136,6 +136,59 @@ async function openUrl(d, url) {
     await d.press('Enter');
 }
 
+/** Run `fn(doc, ...args)` in the Advanced Search page (the webview whose page has #text). */
+async function evalSearch(d, fn, ...args) {
+    for (const sessionId of d.iframes.keys()) {
+        const found = await d
+            .evaluate(sessionId, () => !!document.getElementById('active-frame')?.contentDocument?.getElementById('text'), [])
+            .catch(() => false);
+        if (found) {
+            return d.evaluateExpression(
+                sessionId,
+                `(() => { const doc = document.getElementById('active-frame').contentDocument; return (${fn.toString()})(doc, ...${JSON.stringify(args)}); })()`,
+            );
+        }
+    }
+    throw new Error('no Advanced Search page open');
+}
+
+/** Scroll the search page to put `css` at its top. */
+const searchScroll = (d, css) => evalSearch(d, (doc, s) => doc.querySelector(s).scrollIntoView({ block: 'start' }), css);
+
+/** Window point of a longitude, latitude on the search map, as it is shown now. */
+async function mapPointer(d) {
+    const frame = await d.evalMain(() => {
+        const r = [...document.querySelectorAll('iframe.webview')].find((f) => f.getBoundingClientRect().width > 0).getBoundingClientRect();
+        return { x: r.x, y: r.y };
+    });
+    const map = await evalSearch(d, (doc) => {
+        const a = document.getElementById('active-frame').getBoundingClientRect();
+        const svg = doc.querySelector('.map-svg');
+        const e = svg.getBoundingClientRect();
+        return { x: a.x + e.x, y: a.y + e.y, width: e.width, height: e.height, viewBox: svg.getAttribute('viewBox') };
+    });
+    const [vx, vy, vw, vh] = map.viewBox.split(' ').map(Number);
+    return (lon, lat) => ({
+        x: frame.x + map.x + ((lon - vx) / vw) * map.width,
+        y: frame.y + map.y + ((-lat - vy) / vh) * map.height,
+    });
+}
+
+/** Raw mouse event of the left button (`extra`: clickCount, buttons...). */
+const mouse = (d, type, { x, y }, extra = {}) =>
+    d.cdp.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', ...extra }, d.session);
+
+/** Drag the mouse from `a` to `b` in 10 steps. */
+async function drag(d, a, b) {
+    await mouse(d, 'mouseMoved', a, { button: 'none' });
+    await mouse(d, 'mousePressed', a, { clickCount: 1 });
+    for (let i = 1; i <= 10; i++) {
+        await mouse(d, 'mouseMoved', { x: a.x + ((b.x - a.x) * i) / 10, y: a.y + ((b.y - a.y) * i) / 10 }, { buttons: 1 });
+        await d.pause(30);
+    }
+    await mouse(d, 'mouseReleased', b, { clickCount: 1 });
+}
+
 /** Start the local store behind a login; resolves once it serves. */
 function startPrivateStore() {
     const server = spawn(
@@ -322,4 +375,133 @@ export async function scenario(d) {
     } finally {
         server.kill();
     }
+
+    // 12. Advanced Search of an EOPF collection: the form and its CQL2 text
+    await d.press('Control+W', { show: false });
+    await d.hover(main('.part.sidebar'));
+    await d.click(main('.part.sidebar .codicon-collapse-all'));
+    await d.pause(1000);
+    await expand(d, 'ESA EOPF Sentinel Zarr Samples', 'Sentinel-2 Level-2A');
+    await expand(d, 'Sentinel-2 Level-2A', 'Load more');
+    await d.click(main('.monaco-list-row.selected .codicon-filter'));
+    await d.waitUntil(async () => (await evalSearch(d, (doc) => doc.getElementById('text').value).catch(() => '')) || false, {
+        timeoutMs: 30000,
+        what: 'Advanced Search tab',
+    });
+    await d.pause(1000);
+    await shot(d, 'search-form');
+
+    // 12b. A box dragged on the map fills the fields and the two sliders
+    await evalSearch(d, (doc) => {
+        doc.querySelector('input[name="area"][value="box"]').click();
+        doc.querySelector('[data-tool="box"]').click();
+    });
+    await searchScroll(d, '#area-section');
+    await d.pause(500);
+    let at = await mapPointer(d);
+    await drag(d, at(-10, 60), at(20, 36));
+    await d.pause(500);
+    const box = await evalSearch(d, (doc) => ['w', 's', 'e', 'n'].map((id) => doc.getElementById(id).value));
+    await shot(d, 'search-box');
+
+    // 12c. A polygon clicked on the zoomed map; the box comes back with Box
+    await evalSearch(d, (doc) => doc.querySelector('[data-tool="polygon"]').click());
+    const centre = at(7, 45.5);
+    for (let i = 0; i < 12; i++) {
+        await d.cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...centre, deltaX: 0, deltaY: -120 }, d.session);
+        await d.pause(80);
+    }
+    await d.pause(300);
+    await searchScroll(d, '#area-section');
+    await d.pause(300);
+    at = await mapPointer(d);
+    const corners = [at(5.5, 44), at(9, 44.3), at(10.2, 46.4), at(7, 47.2)];
+    for (const p of corners) {
+        await mouse(d, 'mouseMoved', p, { button: 'none' });
+        await mouse(d, 'mousePressed', p, { clickCount: 1 });
+        await mouse(d, 'mouseReleased', p, { clickCount: 1 });
+        await d.pause(300);
+    }
+    await mouse(d, 'mousePressed', corners[3], { clickCount: 2 });
+    await mouse(d, 'mouseReleased', corners[3], { clickCount: 2 });
+    await d.pause(500);
+    await searchScroll(d, '#area-section');
+    await shot(d, 'search-polygon');
+    const boxAgain = await evalSearch(d, (doc) => {
+        doc.querySelector('input[name="area"][value="box"]').click();
+        return ['w', 's', 'e', 'n'].map((id) => doc.getElementById(id).value);
+    });
+    if (boxAgain.join() !== box.join()) {
+        throw new Error(`the box drawn first did not come back: ${box} -> ${boxAgain}`);
+    }
+
+    // 12d. Typed in the CQL2 text: a condition the form shows (a filter row)
+    // and one it cannot (OR), kept under Other conditions; sorted least cloudy first
+    await evalSearch(d, (doc) => {
+        const set = (id, value, event) => {
+            doc.getElementById(id).value = value;
+            doc.getElementById(id).dispatchEvent(new Event(event, { bubbles: true }));
+        };
+        set('lastDays', '90', 'input');
+        set('sort-field', 'eo:cloud_cover', 'change');
+        set('sort-dir', 'asc', 'change');
+        const text = doc.getElementById('text');
+        set('text', `${text.value} AND eo:cloud_cover < 20 AND (eo:snow_cover < 1 OR view:sun_elevation > 20)`, 'change');
+    });
+    await searchScroll(d, '#filter-section');
+    await d.pause(500);
+    await shot(d, 'search-text');
+
+    // 12e. Search: the items come first under the collection
+    await evalSearch(d, (doc) => doc.getElementById('search').click());
+    await d.waitUntil(
+        async () => {
+            const status = await evalSearch(d, (doc) => doc.getElementById('status').textContent);
+            return status && !/Searching/i.test(status) ? status : false;
+        },
+        { timeoutMs: 90000, what: 'search status' },
+    );
+    await evalSearch(d, (doc) => window.scrollTo(0, doc.body.scrollHeight));
+    await d.moveTo(1200, 60); // off the funnel, on the workbench: its tooltip goes
+    await d.pause(1000);
+    await shot(d, 'search-results');
+
+    // 12f. Its context menu: Edit Search, Copy Search as Python / curl, Save Search
+    const searchRow = await d.rect(row('Search ·'));
+    const middle = { x: searchRow.x + searchRow.width / 2, y: searchRow.y + searchRow.height / 2 };
+    await mouse(d, 'mouseMoved', middle, { button: 'none' });
+    await mouse(d, 'mousePressed', middle, { button: 'right', clickCount: 1 });
+    await mouse(d, 'mouseReleased', middle, { button: 'right', clickCount: 1 });
+    await d.waitFor(main('.monaco-menu .action-label', { text: 'Copy Search as Python' }), { timeoutMs: 10000 });
+    await shot(d, 'search-menu');
+    await d.press('Escape', { show: false });
+
+    // 12g. Saved under Saved Searches, run again from there
+    await d.click(row('Search ·'));
+    await d.click(main('.monaco-list-row.selected .codicon-save'));
+    await d.waitFor(main('.quick-input-widget input'), { timeoutMs: 10000 });
+    await d.press('Control+A', { show: false });
+    await d.type('Western Europe, little cloud', { delayMs: 20 });
+    await d.press('Enter');
+    await d.waitFor(row('Saved Searches'), { timeoutMs: 10000 });
+    await d.click(row('Sentinel-2 Level-2A'));
+    await d.press('ArrowLeft', { show: false }); // its items are not the saved search's
+    await expand(d, 'Saved Searches', 'Western Europe, little cloud');
+    await expand(d, 'Western Europe, little cloud', 'MSIL2A');
+    await shot(d, 'saved-search');
+
+    // 13. Filter... on a catalog: the products whose name holds "medsea"
+    await d.hover(main('.part.sidebar'));
+    await d.click(main('.part.sidebar .codicon-collapse-all'));
+    await d.pause(1000);
+    await d.hover(row('Copernicus Marine'));
+    await d.click(main('.monaco-list-row:hover .codicon-list-filter'));
+    await d.waitFor(main('.quick-input-widget input'), { timeoutMs: 10000 });
+    await d.type('medsea', { delayMs: 60 });
+    await d.pause(6000);
+    await d.press('Enter');
+    await d.waitFor(row('MEDSEA'), { timeoutMs: 60000 });
+    await d.moveTo(1200, 60); // no tooltip of the Filter button
+    await d.pause(800);
+    await shot(d, 'catalog-filter');
 }

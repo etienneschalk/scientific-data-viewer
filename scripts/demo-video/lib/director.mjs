@@ -19,6 +19,8 @@ const SPECIAL_KEYS = {
     Backspace: { key: 'Backspace', code: 'Backspace', keyCode: 8 },
     ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40 },
     ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
+    ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
+    ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
     Control: { key: 'Control', code: 'ControlLeft', keyCode: 17 },
     Shift: { key: 'Shift', code: 'ShiftLeft', keyCode: 16 },
     Alt: { key: 'Alt', code: 'AltLeft', keyCode: 18 },

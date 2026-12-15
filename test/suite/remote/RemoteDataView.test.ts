@@ -3,10 +3,11 @@ import * as vscode from 'vscode';
 import {
     RemoteDataProvider,
     RemoteNode,
+    savedRequest,
     searchLabel,
 } from '../../../src/remote/RemoteDataView';
 import { copyText } from '../../../src/remote/searchPanel';
-import { DEFAULT_FORM } from '../../../src/shared/cql2';
+import { DEFAULT_FORM, SearchForm, toCql2Text } from '../../../src/shared/cql2';
 import { FetchJson, StacObject, zarrAssets } from '../../../src/remote/stac';
 import { EOPF_ITEM } from './fixtures';
 
@@ -125,6 +126,10 @@ const DOCUMENTS: Record<string, StacObject> = {
             },
         },
 };
+
+// A saved search knows its collection by URL
+DOCUMENTS[`${EOPF}/collections/sentinel-2-l2a`] =
+    DOCUMENTS[`${EOPF}/collections`].collections![0];
 
 function fakeFetch(calls: string[] = []): FetchJson {
     return async (url, body) => {
@@ -524,6 +529,144 @@ suite('Remote Data view Test Suite', () => {
         assert.match(
             copyText(target, request, 'curl'),
             /^curl 'https:\/\/stac\.core\.eopf\.eodc\.eu\/search\?collections=/,
+        );
+    });
+
+    test('a saved search: under Saved Searches of its catalog, run when unfolded, replaced, removed', async () => {
+        const calls: string[] = [];
+        const base = fakeFetch(calls);
+        const provider = new RemoteDataProvider(memento(), async (url, body) =>
+            url.startsWith(`${EOPF}/search?`)
+                ? (calls.push(url),
+                  {
+                      type: 'FeatureCollection',
+                      features: [EOPF_ITEM],
+                      links: [],
+                  })
+                : base(url, body),
+        );
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        const collection = (await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        )) as Extract<RemoteNode, { kind: 'collection' }>;
+        const target = await provider.searchTarget(collection);
+        const form: SearchForm = {
+            ...DEFAULT_FORM,
+            filters: [{ property: 'eo:cloud_cover', op: '<', value: '5' }],
+        };
+        const request = {
+            filterText: toCql2Text(form, target.queryables),
+            sortby: form.sortby,
+            limit: 20,
+        };
+        const results = await provider.searchByUrl(
+            collection,
+            `${EOPF}/search?x=1`,
+            searchLabel(request),
+            {
+                collection,
+                target,
+                request,
+                form,
+            },
+        );
+        assert.ok(results.kind === 'search' && results.saved);
+        await provider.saveSearch(results.saved, 'Clear sky');
+        await provider.saveSearch(results.saved, 'Clear sky');
+
+        const saved = await childByLabel(provider, catalog, 'Saved Searches');
+        assert.strictEqual(
+            (await provider.getChildren(catalog))[0],
+            saved,
+            'first under the catalog',
+        );
+        const entries = await provider.getChildren(saved);
+        assert.strictEqual(entries.length, 1, 'the same name replaces');
+        const entry = entries[0];
+        assert.ok(entry.kind === 'savedSearch');
+        assert.strictEqual(
+            provider.getTreeItem(entry).contextValue,
+            'remoteSavedSearch',
+        );
+        assert.strictEqual(entry.entry.fromForm, true);
+        assert.strictEqual(
+            entry.entry.collectionUrl,
+            `${EOPF}/collections/sentinel-2-l2a`,
+        );
+
+        // Unfolded: the search runs by GET, its period written again
+        const items = await provider.getChildren(entry);
+        assert.strictEqual(items[0].kind, 'item');
+        const run = new URL(
+            calls.filter((call) => call.startsWith(`${EOPF}/search?`)).pop()!,
+        );
+        assert.match(
+            run.searchParams.get('filter')!,
+            /^datetime >= TIMESTAMP\('\d{4}-\d\d-\d\dT00:00:00Z'\) AND eo:cloud_cover < 5$/,
+        );
+        assert.strictEqual(
+            run.searchParams.get('collections'),
+            'sentinel-2-l2a',
+        );
+        // A text that is not the form's is sent as it was saved
+        assert.strictEqual(
+            savedRequest(
+                {
+                    ...entry.entry,
+                    fromForm: false,
+                    request: { ...request, filterText: "id LIKE '%x" },
+                },
+                target.queryables,
+            ).filterText,
+            "id LIKE '%x",
+        );
+
+        await provider.removeSavedSearch(entry.entry);
+        const left = await provider.getChildren(catalog);
+        assert.ok(!left.some((node) => node.kind === 'savedSearches'));
+    });
+
+    test('Filter... shows the rows of a catalog whose name holds the text', async () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'Copernicus Marine',
+        );
+        assert.strictEqual(
+            provider.getTreeItem(catalog).contextValue,
+            'remoteCatalog',
+        );
+        assert.strictEqual((await provider.getChildren(catalog)).length, 2);
+        provider.setFilter(catalog, 'global');
+        assert.deepStrictEqual(
+            (await provider.getChildren(catalog)).map(
+                (node) => provider.getTreeItem(node).label,
+            ),
+            ['GLOBAL_ANALYSISFORECAST_PHY_001_024'],
+        );
+        assert.strictEqual(
+            provider.getTreeItem(catalog).description,
+            'filter: global · 1 of 2',
+        );
+        provider.setFilter(catalog, 'medsea');
+        assert.deepStrictEqual(
+            (await provider.getChildren(catalog)).map(
+                (node) => provider.getTreeItem(node).label,
+            ),
+            ['Nothing matches "medsea"'],
+        );
+        provider.setFilter(catalog, ' ');
+        assert.strictEqual((await provider.getChildren(catalog)).length, 2);
+        assert.strictEqual(
+            provider.getTreeItem(catalog).description,
+            'stac.marine.copernicus.eu',
         );
     });
 

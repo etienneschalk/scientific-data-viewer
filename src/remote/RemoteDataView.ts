@@ -6,7 +6,14 @@ import {
     getRemoteCatalogs,
 } from '../common/config';
 import { promptRemoteDatasetUri, remoteUrlError } from '../common/remote';
-import { Bbox, SearchForm, SearchRequest } from '../shared/cql2';
+import {
+    Bbox,
+    Queryables,
+    SearchForm,
+    SearchRequest,
+    searchUrl,
+    toCql2Text,
+} from '../shared/cql2';
 import { copyText, openSearchPanel, SearchTarget } from './searchPanel';
 import {
     bboxError,
@@ -44,12 +51,16 @@ const CMD_ADVANCED_SEARCH = 'scientificDataViewer.remote.advancedSearch';
 const CMD_EDIT_SEARCH = 'scientificDataViewer.remote.editSearch';
 const CMD_COPY_SEARCH_PYTHON = 'scientificDataViewer.remote.copySearchPython';
 const CMD_COPY_SEARCH_CURL = 'scientificDataViewer.remote.copySearchCurl';
+const CMD_SAVE_SEARCH = 'scientificDataViewer.remote.saveSearch';
+const CMD_REMOVE_SAVED_SEARCH = 'scientificDataViewer.remote.removeSavedSearch';
+const CMD_FILTER = 'scientificDataViewer.remote.filter';
 const REFINE = 'Refine in Advanced Search...';
 const CMD_COPY_URL = 'scientificDataViewer.remote.copyUrl';
 const CMD_OPEN_ASSET = 'scientificDataViewer.remote.openAsset';
 const CMD_LOAD_MORE = 'scientificDataViewer.remote.loadMore';
 const RECENT_KEY = 'scientificDataViewer.remote.recent';
 const RECENT_MAX = 10;
+const SAVED_KEY = 'scientificDataViewer.remote.savedSearches';
 const PAGE_SIZE = 20;
 
 /** The catalog a node comes from: its links to private hosts are followed only when it is private itself. */
@@ -95,9 +106,33 @@ export type RemoteNode =
           // An advanced search: what Edit Search and Copy as ... reopen
           saved?: SavedSearch;
       }
+    | { kind: 'savedSearches'; catalog: CatalogRef }
+    | { kind: 'savedSearch'; catalog: CatalogRef; entry: StoredSearch }
     | { kind: 'message'; text: string };
 
 type CollectionNode = Extract<RemoteNode, { kind: 'collection' }>;
+type CatalogNode = Extract<RemoteNode, { kind: 'catalog' }>;
+
+/** An advanced search kept under Saved Searches (globalState), run again when unfolded. */
+export interface StoredSearch {
+    name: string;
+    catalogUrl: string;
+    collectionUrl: string;
+    form: SearchForm;
+    request: SearchRequest;
+    /** The text is the form's: written again at each run, so `last 30 days` moves with the date */
+    fromForm: boolean;
+}
+
+/** The request of a saved search today. */
+export function savedRequest(
+    entry: StoredSearch,
+    queryables: Queryables,
+): SearchRequest {
+    return entry.fromForm
+        ? { ...entry.request, filterText: toCql2Text(entry.form, queryables) }
+        : entry.request;
+}
 
 /** The advanced search behind a results node. */
 interface SavedSearch {
@@ -116,6 +151,8 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
     private parents = new Map<RemoteNode, RemoteNode | undefined>();
     private landings = new Map<string, StacObject>();
     private queryables = new Map<string, SearchTarget['queryables']>();
+    // Filter... of a catalog: its rows whose name holds the text, case ignored
+    private filters = new Map<RemoteNode, string>();
 
     constructor(
         private readonly memento: vscode.Memento,
@@ -127,6 +164,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
         this.parents.clear();
         this.landings.clear();
         this.queryables.clear();
+        this.filters.clear();
         this.changed.fire(undefined);
     }
 
@@ -160,6 +198,10 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
     }
 
     async getChildren(node?: RemoteNode): Promise<RemoteNode[]> {
+        return this.filtered(node, await this.allChildren(node));
+    }
+
+    private async allChildren(node?: RemoteNode): Promise<RemoteNode[]> {
         const cached = this.children.get(node);
         if (cached) {
             return cached;
@@ -174,6 +216,155 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
         }
         this.setChildren(node, nodes);
         return nodes;
+    }
+
+    /** Show only the rows of ``node`` whose name holds its filter (Filter...). */
+    setFilter(node: RemoteNode, text: string): void {
+        if (text.trim()) {
+            this.filters.set(node, text.trim());
+        } else {
+            this.filters.delete(node);
+        }
+        this.changed.fire(node);
+    }
+
+    filterOf(node: RemoteNode): string {
+        return this.filters.get(node) ?? '';
+    }
+
+    private filtered(
+        node: RemoteNode | undefined,
+        nodes: RemoteNode[],
+    ): RemoteNode[] {
+        const text = node && this.filters.get(node)?.toLowerCase();
+        if (!text) {
+            return nodes;
+        }
+        const kept = nodes.filter((child) => {
+            const name = nodeName(child);
+            return name === undefined || name.toLowerCase().includes(text);
+        });
+        return kept.some((child) => nodeName(child) !== undefined)
+            ? kept
+            : [...kept, { kind: 'message', text: `Nothing matches "${text}"` }];
+    }
+
+    /** "filter: medsea · 26 of 364" for a filtered node, else undefined. */
+    private filterSummary(node: RemoteNode): string | undefined {
+        const text = this.filters.get(node);
+        const all = this.children.get(node);
+        if (!text || !all) {
+            return undefined;
+        }
+        const named = all.filter((child) => nodeName(child) !== undefined);
+        const shown = this.filtered(node, named).filter(
+            (child) => nodeName(child) !== undefined,
+        );
+        return `filter: ${text} · ${shown.length} of ${named.length}`;
+    }
+
+    savedSearches(catalogUrl: string): StoredSearch[] {
+        return this.memento
+            .get<StoredSearch[]>(SAVED_KEY, [])
+            .filter((entry) => entry.catalogUrl === catalogUrl);
+    }
+
+    /** Keep the advanced search behind a results node; a search of the same name is replaced. */
+    async saveSearch(saved: SavedSearch, name: string): Promise<void> {
+        const entry: StoredSearch = {
+            name,
+            catalogUrl: saved.collection.catalog.url,
+            collectionUrl: saved.collection.url,
+            form: saved.form,
+            request: saved.request,
+            fromForm:
+                toCql2Text(saved.form, saved.target.queryables) ===
+                saved.request.filterText,
+        };
+        const others = this.memento
+            .get<StoredSearch[]>(SAVED_KEY, [])
+            .filter(
+                (other) =>
+                    other.catalogUrl !== entry.catalogUrl ||
+                    other.name !== name,
+            );
+        await this.memento.update(SAVED_KEY, [entry, ...others]);
+        this.savedChanged(entry.catalogUrl);
+    }
+
+    async removeSavedSearch(entry: StoredSearch): Promise<void> {
+        await this.memento.update(
+            SAVED_KEY,
+            this.memento
+                .get<StoredSearch[]>(SAVED_KEY, [])
+                .filter(
+                    (other) =>
+                        other.catalogUrl !== entry.catalogUrl ||
+                        other.name !== entry.name,
+                ),
+        );
+        this.savedChanged(entry.catalogUrl);
+    }
+
+    /** Redraw the Saved Searches node of a catalog already unfolded. */
+    private savedChanged(catalogUrl: string): void {
+        const catalog = this.children
+            .get(undefined)
+            ?.find(
+                (node): node is CatalogNode =>
+                    node.kind === 'catalog' && node.catalog.url === catalogUrl,
+            );
+        const children = catalog && this.children.get(catalog);
+        if (!catalog || !children) {
+            return;
+        }
+        const node = children.find((child) => child.kind === 'savedSearches');
+        const others = children.filter((child) => child !== node);
+        if (node && this.savedSearches(catalogUrl).length > 0) {
+            this.children.delete(node);
+            this.changed.fire(node);
+            return;
+        }
+        this.setChildren(
+            catalog,
+            this.savedSearches(catalogUrl).length > 0
+                ? [
+                      { kind: 'savedSearches', catalog: catalog.catalog },
+                      ...others,
+                  ]
+                : others,
+        );
+        this.changed.fire(catalog);
+    }
+
+    /** The API collection at ``url`` (a saved search knows its URL only). */
+    async collectionAt(
+        catalog: CatalogRef,
+        url: string,
+    ): Promise<CollectionNode> {
+        return {
+            kind: 'collection',
+            catalog,
+            doc: await this.get(catalog, url),
+            url,
+            api: true,
+        };
+    }
+
+    private async runSaved(
+        node: Extract<RemoteNode, { kind: 'savedSearch' }>,
+    ): Promise<RemoteNode[]> {
+        const collection = await this.collectionAt(
+            node.catalog,
+            node.entry.collectionUrl,
+        );
+        const target = await this.searchTarget(collection);
+        const url = searchUrl(
+            target.searchHref,
+            target.collectionId,
+            savedRequest(node.entry, target.queryables),
+        );
+        return this.items(node.catalog, await this.get(node.catalog, url), url);
     }
 
     private setChildren(node: RemoteNode | undefined, nodes: RemoteNode[]) {
@@ -204,8 +395,21 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                     kind: 'recentEntry',
                     url,
                 }));
-            case 'catalog':
-                return this.loadCatalog(node.catalog);
+            case 'catalog': {
+                const saved: RemoteNode[] =
+                    this.savedSearches(node.catalog.url).length > 0
+                        ? [{ kind: 'savedSearches', catalog: node.catalog }]
+                        : [];
+                return [...saved, ...(await this.loadCatalog(node.catalog))];
+            }
+            case 'savedSearches':
+                return this.savedSearches(node.catalog.url).map((entry) => ({
+                    kind: 'savedSearch',
+                    catalog: node.catalog,
+                    entry,
+                }));
+            case 'savedSearch':
+                return this.runSaved(node);
             case 'collection':
                 return node.api
                     ? this.loadApiCollection(node)
@@ -539,7 +743,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
             results,
             this.items(node.catalog, page, pageUrl, body),
         );
-        const siblings = (await this.getChildren(node)).filter(
+        const siblings = (await this.allChildren(node)).filter(
             (child) => child.kind !== 'search',
         );
         this.setChildren(node, [results, ...siblings]);
@@ -595,11 +799,35 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                     node.catalog.name,
                     collapsed,
                     'library',
-                    'remoteWithUrl',
+                    'remoteCatalog',
                 );
-                catalog.description = new URL(node.catalog.url).host;
+                catalog.description =
+                    this.filterSummary(node) ?? new URL(node.catalog.url).host;
                 catalog.tooltip = node.catalog.url;
                 return catalog;
+            }
+            case 'savedSearches':
+                return item('Saved Searches', collapsed, 'bookmark');
+            case 'savedSearch': {
+                const { entry } = node;
+                const saved = item(
+                    entry.name,
+                    collapsed,
+                    'search',
+                    'remoteSavedSearch',
+                );
+                saved.description = entry.collectionUrl
+                    .split('/')
+                    .filter(Boolean)
+                    .pop();
+                saved.tooltip = searchTooltip(entry.request).appendText(
+                    entry.fromForm &&
+                        entry.form.period &&
+                        'lastDays' in entry.form.period
+                        ? `\n\nThe last ${entry.form.period.lastDays} days at each run. Unfold to run it; Refresh to run it again.`
+                        : '\n\nUnfold to run it; Refresh to run it again.',
+                );
+                return saved;
             }
             case 'collection': {
                 const collection = item(
@@ -662,14 +890,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                     node.saved ? 'remoteSearchResults' : undefined,
                 );
                 if (node.saved) {
-                    results.tooltip = new vscode.MarkdownString()
-                        .appendCodeblock(
-                            node.saved.request.filterText || '(no filter)',
-                            'sql',
-                        )
-                        .appendText(
-                            `Sorted by ${node.saved.request.sortby.field}, ${node.saved.request.sortby.direction === 'asc' ? 'ascending' : 'descending'}; ${node.saved.request.limit} per page`,
-                        );
+                    results.tooltip = searchTooltip(node.saved.request);
                 }
                 return results;
             }
@@ -680,6 +901,34 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                     'info',
                 );
         }
+    }
+}
+
+/** The filter of a search as code, then its order and page size. */
+function searchTooltip(request: SearchRequest): vscode.MarkdownString {
+    return new vscode.MarkdownString()
+        .appendCodeblock(request.filterText || '(no filter)', 'sql')
+        .appendText(
+            `Sorted by ${request.sortby.field}, ${request.sortby.direction === 'asc' ? 'ascending' : 'descending'}; ${request.limit} per page`,
+        );
+}
+
+/** The name Filter... matches: title and id; undefined for rows it never hides. */
+function nodeName(node: RemoteNode): string | undefined {
+    switch (node.kind) {
+        case 'collection':
+        case 'item':
+            return `${node.doc.title ?? ''} ${node.doc.id ?? ''}`;
+        case 'link':
+            // As the row shows it: a URL would match every row of its host
+            return (
+                node.link.title ??
+                node.url.split('/').filter(Boolean).slice(-2).join('/')
+            );
+        case 'asset':
+            return `${node.key} ${node.asset.title ?? ''}`;
+        default:
+            return undefined;
     }
 }
 
@@ -802,6 +1051,25 @@ export function registerRemoteDataView(
     const openRemote = async (uri: vscode.Uri) => {
         await provider.addRecent(uri.with({ fragment: '' }).toString(true));
         await openPanel(uri);
+    };
+
+    /** Run ``action`` on the collection of a saved search (one request for its document). */
+    const withCollection = async (
+        node: Extract<RemoteNode, { kind: 'savedSearch' }>,
+        action: (collection: CollectionNode) => Promise<void>,
+    ) => {
+        try {
+            await action(
+                await provider.collectionAt(
+                    node.catalog,
+                    node.entry.collectionUrl,
+                ),
+            );
+        } catch (error) {
+            void vscode.window.showErrorMessage(
+                `${node.entry.name}: ${error instanceof Error ? error.message : error}`,
+            );
+        }
     };
 
     /** The search tab of a collection; ``form`` replaces the one shown. */
@@ -1017,10 +1285,17 @@ export function registerRemoteDataView(
             (node: RemoteNode) =>
                 node?.kind === 'collection' ? openAdvanced(node) : undefined,
         ),
-        vscode.commands.registerCommand(CMD_EDIT_SEARCH, (node: RemoteNode) =>
-            node?.kind === 'search' && node.saved
-                ? openAdvanced(node.saved.collection, node.saved.form)
-                : undefined,
+        vscode.commands.registerCommand(
+            CMD_EDIT_SEARCH,
+            async (node: RemoteNode) => {
+                if (node?.kind === 'search' && node.saved) {
+                    await openAdvanced(node.saved.collection, node.saved.form);
+                } else if (node?.kind === 'savedSearch') {
+                    await withCollection(node, (collection) =>
+                        openAdvanced(collection, node.entry.form),
+                    );
+                }
+            },
         ),
         ...(
             [
@@ -1031,17 +1306,103 @@ export function registerRemoteDataView(
             vscode.commands.registerCommand(
                 command,
                 async (node: RemoteNode) => {
-                    if (node?.kind === 'search' && node.saved) {
-                        const { target, request } = node.saved;
+                    const copy = async (
+                        target: SearchTarget,
+                        request: SearchRequest,
+                    ) => {
                         await vscode.env.clipboard.writeText(
                             copyText(target, request, format),
                         );
                         void vscode.window.showInformationMessage(
                             `Copied the search as ${format === 'python' ? 'Python (pystac-client)' : 'curl'}.`,
                         );
+                    };
+                    if (node?.kind === 'search' && node.saved) {
+                        await copy(node.saved.target, node.saved.request);
+                    } else if (node?.kind === 'savedSearch') {
+                        await withCollection(node, async (collection) => {
+                            const target =
+                                await provider.searchTarget(collection);
+                            await copy(
+                                target,
+                                savedRequest(node.entry, target.queryables),
+                            );
+                        });
                     }
                 },
             ),
+        ),
+        vscode.commands.registerCommand(
+            CMD_SAVE_SEARCH,
+            async (node: RemoteNode) => {
+                if (node?.kind !== 'search' || !node.saved) {
+                    return;
+                }
+                const name = await vscode.window.showInputBox({
+                    title: 'Save Search',
+                    prompt: `Name under Saved Searches of ${node.catalog.name} (the same name replaces a saved search)`,
+                    value: node.saved.request.filterText
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .slice(0, 60),
+                    ignoreFocusOut: true,
+                    validateInput: (text) =>
+                        text.trim() ? undefined : 'Enter a name',
+                });
+                if (name) {
+                    await provider.saveSearch(node.saved, name.trim());
+                    void vscode.window.showInformationMessage(
+                        `Saved "${name.trim()}" under Saved Searches of ${node.catalog.name}.`,
+                    );
+                }
+            },
+        ),
+        vscode.commands.registerCommand(
+            CMD_REMOVE_SAVED_SEARCH,
+            async (node: RemoteNode) => {
+                if (node?.kind !== 'savedSearch') {
+                    return;
+                }
+                const remove = await vscode.window.showWarningMessage(
+                    `Remove the saved search "${node.entry.name}"?`,
+                    { modal: true },
+                    'Remove',
+                );
+                if (remove) {
+                    await provider.removeSavedSearch(node.entry);
+                }
+            },
+        ),
+        vscode.commands.registerCommand(
+            CMD_FILTER,
+            async (node: RemoteNode) => {
+                if (node?.kind !== 'catalog') {
+                    return;
+                }
+                // Rows follow the text as it is typed; Escape puts the previous filter back
+                const before = provider.filterOf(node);
+                const input = vscode.window.createInputBox();
+                input.title = `Filter ${node.catalog.name}`;
+                input.prompt =
+                    'Rows whose name holds this text, case ignored (empty: all rows)';
+                input.value = before;
+                let accepted = false;
+                input.onDidChangeValue((text) =>
+                    provider.setFilter(node, text),
+                );
+                input.onDidAccept(() => {
+                    accepted = true;
+                    input.hide();
+                });
+                input.onDidHide(() => {
+                    if (!accepted) {
+                        provider.setFilter(node, before);
+                    }
+                    input.dispose();
+                });
+                input.show();
+                await view.reveal(node, { expand: true });
+            },
         ),
         vscode.workspace.onDidChangeConfiguration((event) => {
             if (

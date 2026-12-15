@@ -4,7 +4,7 @@
  * and the CQL2 text follow each other: a form change writes the text, a text
  * change is read back into the form (src/shared/cql2.ts). Bundled on its own
  * into out/webview/search.js. Catalog data (names, titles, messages) is set
- * with textContent only.
+ * with textContent only. The map (searchMap.ts) shows the area and draws one.
  */
 import {
     Bbox,
@@ -21,6 +21,8 @@ import {
     toCql2Text,
     unknownProperties,
 } from '../../shared/cql2';
+import { ICONS } from '../../shared/icons';
+import { createMap } from './searchMap';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 
@@ -43,18 +45,39 @@ const OPS_BY_TYPE: Record<QueryableType, FilterOp[]> = {
     other: ['=', '<>', 'like', 'in'],
 };
 const WORLD: Bbox = [-180, -90, 180, 90];
-const BOX_SIDES = [
-    ['w', 'West', -180, 180],
-    ['s', 'South', -90, 90],
-    ['e', 'East', -180, 180],
-    ['n', 'North', -90, 90],
+/** The box fields in bbox order */
+const BOX_IDS = ['w', 's', 'e', 'n'] as const;
+/** Each axis of the box: a west : east (south : north) field with a two-handle slider */
+const BOX_AXES = [
+    {
+        name: 'longitude',
+        low: 'w',
+        high: 'e',
+        min: -180,
+        max: 180,
+        ends: 'west : east',
+    },
+    {
+        name: 'latitude',
+        low: 's',
+        high: 'n',
+        min: -90,
+        max: 90,
+        ends: 'south : north',
+    },
 ] as const;
+/** Degrees: slider step, and the least distance its handles keep */
+const HANDLE_STEP = 0.1;
 const TEXT_PAUSE_MS = 300;
 
 const vscode = acquireVsCodeApi();
 let queryables: Queryables = {};
 let form: SearchForm = copy(DEFAULT_FORM);
 let areaProblem: string | undefined;
+// Kept while another kind of area is chosen, so coming back restores them
+let lastBox: Bbox = [...WORLD];
+let lastPolygon: [number, number][] | null = null;
+let map: ReturnType<typeof createMap>;
 let textTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** A deep copy (forms are plain JSON). */
@@ -81,55 +104,103 @@ function buildPage(): void {
     const style = document.createElement('style');
     style.textContent = STYLE;
     document.head.append(style);
-    const boxRows = BOX_SIDES.map(
-        ([id, label, min, max]) => /*html*/ `
-            <label class="box-row">${label}
-                <input type="range" id="${id}-range" min="${min}" max="${max}" step="0.1">
-                <input type="number" id="${id}" min="${min}" max="${max}" step="any">
-            </label>`,
-    ).join('');
+    const field = (id: string, name: string, hint: string, control: string) =>
+        /*html*/ `<div class="plot-field"><label for="${id}" class="plot-field-label"><span class="plot-field-name">${name}</span><span class="plot-field-hint">${hint}</span></label>${control}</div>`;
+    const choices = (name: string, label: string, options: string[][]) =>
+        /*html*/ `<div class="plot-editor-tabs search-choices" role="radiogroup" aria-label="${label}">${options
+            .map(
+                ([value, text]) =>
+                    `<label class="search-choice"><input type="radio" name="${name}" value="${value}"><span class="plot-editor-tab">${text}</span></label>`,
+            )
+            .join('')}</div>`;
+    const heading = (title: string, code: string, button = '') =>
+        /*html*/ `<div class="plot-controls-heading"><span class="plot-controls-subsection-title">${title} <code>${code}</code></span>${button}</div>`;
+    const boxFields = BOX_AXES.map(({ name, low, high, min, max, ends }) => {
+        const box = (id: string, label: string) =>
+            `<input type="number" id="${id}" class="slice-part" min="${min}" max="${max}" step="any" aria-label="${label}">`;
+        const handle = (id: string, label: string) =>
+            `<input type="range" id="${id}-range" class="slice-range-handle" min="${min}" max="${max}" step="${HANDLE_STEP}" aria-label="${label}">`;
+        const [lowName, highName] = ends.split(' : ');
+        return /*html*/ `
+            <div class="plot-field">
+                <label for="${low}" class="plot-field-label"><span class="plot-field-name">${name}</span><span class="plot-field-hint">${ends}, ${min} to ${max}</span></label>
+                <div class="slice-boxes" role="group" aria-label="${name}">${box(low, lowName)}<span class="slice-colon" aria-hidden="true">:</span>${box(high, highName)}</div>
+                <div class="slice-range" id="${name}-range">${handle(low, lowName)}${handle(high, highName)}</div>
+            </div>`;
+    }).join('');
     // Static markup: catalog data goes in with textContent below
     document.body.innerHTML = /*html*/ `
-        <header><h1 id="title"></h1><span id="catalog" class="muted"></span></header>
-        <section id="period-section"><h2>Period</h2>
-            <label><input type="radio" name="period" value="last"> Last
-                <input type="number" id="lastDays" min="1" step="1"> days</label>
-            <label><input type="radio" name="period" value="range"> From
-                <input type="date" id="from"> to <input type="date" id="to"> (UTC days, each end optional)</label>
-            <label><input type="radio" name="period" value="any"> Any date</label>
-        </section>
-        <section id="area-section"><h2>Area</h2>
-            <label><input type="radio" name="area" value="world"> Whole world</label>
-            <label><input type="radio" name="area" value="box"> Box</label>
-            <label><input type="radio" name="area" value="polygon"> Polygon</label>
-            <div id="box">${boxRows}</div>
-            <div id="polygon-box"><textarea id="polygon" rows="3" spellcheck="false"
-                placeholder="Paste a GeoJSON Polygon (or Feature) or a WKT POLYGON((lon lat, ...))"></textarea></div>
-            <div id="area-problem" class="problem"></div>
-        </section>
-        <section id="filter-section"><h2>Filters</h2>
-            <div id="filters"></div>
-            <button type="button" id="add-filter" class="secondary">+ Add filter</button>
-            <span id="no-queryables" class="muted"></span>
-        </section>
-        <section id="sort-section"><h2>Sort</h2>
-            <select id="sort-field"></select>
-            <select id="sort-dir"><option value="desc">descending</option><option value="asc">ascending</option></select>
-            <label>Page size <input type="number" id="limit" min="1" max="100" step="1"></label>
-        </section>
-        <section><h2>CQL2 filter</h2>
-            <p class="muted">Edit freely: the form above shows what it can; the rest stays here, under Other conditions.</p>
-            <textarea id="text" rows="7" spellcheck="false"></textarea>
-            <div id="other"></div>
-            <div id="text-problem" class="problem"></div>
-        </section>
-        <div class="actions">
-            <button type="button" id="search">Search</button>
-            <button type="button" id="copy-python" class="secondary">Copy as Python</button>
-            <button type="button" id="copy-curl" class="secondary">Copy as curl</button>
-            <span id="status"></span>
+        <div class="header"><div class="title" id="title"></div><div class="controls"><span id="catalog" class="timestamp"></span></div></div>
+        <div class="plot-editor search-editor">
+            <p class="plot-editor-hint">Set a period, an area and filters: the <strong>CQL2 filter</strong> below follows, and the form reads back what you type there. <strong>Search</strong> lists the items in the Remote Data view.</p>
+            <section id="period-section" class="plot-controls-subsection">
+                ${heading('Period', 'datetime')}
+                <div class="dimension-slices-hint">Days in UTC; each end of a range is optional.</div>
+                ${choices('period', 'Period', [
+                    ['last', 'Last days'],
+                    ['range', 'From, to'],
+                    ['any', 'Any date'],
+                ])}
+                <div id="period-last" class="plot-fields">${field('lastDays', 'days', 'up to now', '<input type="number" id="lastDays" min="1" step="1">')}</div>
+                <div id="period-range" class="plot-fields">${field('from', 'from', 'first day', '<input type="date" id="from">')}${field('to', 'to', 'last day, included', '<input type="date" id="to">')}</div>
+            </section>
+            <section id="area-section" class="plot-controls-subsection">
+                ${heading('Area', 'geometry')}
+                <div class="dimension-slices-hint">Draw it on the map, type the box or paste a polygon. A box is sent as a polygon.</div>
+                ${choices('area', 'Area', [
+                    ['world', 'Whole world'],
+                    ['box', 'Box'],
+                    ['polygon', 'Polygon'],
+                ])}
+                <div id="box" class="plot-fields plot-fields--slices">${boxFields}</div>
+                <div id="polygon-box" class="plot-field"><label for="polygon" class="plot-field-label"><span class="plot-field-name">polygon</span><span class="plot-field-hint">GeoJSON Polygon or Feature, or WKT</span></label><textarea id="polygon" rows="3" spellcheck="false"
+                    placeholder="Paste a GeoJSON Polygon (or Feature) or a WKT POLYGON((lon lat, ...))"></textarea></div>
+                <div id="area-problem" class="problem"></div>
+                <div id="map" class="map"></div>
+            </section>
+            <section id="filter-section" class="plot-controls-subsection">
+                ${heading('Filters', 'queryables', '<button type="button" id="add-filter" class="plot-reset-button">Add filter</button>')}
+                <div class="dimension-slices-hint">Properties the collection can be searched by. Every condition must hold.</div>
+                <div id="filters"></div>
+                <div id="no-queryables" class="dimension-slices-hint"></div>
+            </section>
+            <section id="sort-section" class="plot-controls-subsection">
+                ${heading('Sort', 'sortby')}
+                <div class="plot-fields">
+                    ${field('sort-field', 'sort by', 'property', '<select id="sort-field"></select>')}
+                    ${field('sort-dir', 'order', '', '<select id="sort-dir"><option value="desc">descending</option><option value="asc">ascending</option></select>')}
+                    ${field('limit', 'page size', '1 to 100 items', '<input type="number" id="limit" min="1" max="100" step="1">')}
+                </div>
+            </section>
+            <section class="plot-controls-subsection">
+                ${heading('CQL2 filter', 'filter-lang=cql2-text')}
+                <div class="dimension-slices-hint">Edit freely: the form above shows what it can; the rest stays here, under Other conditions.</div>
+                <textarea id="text" rows="6" spellcheck="false"></textarea>
+                <div id="other"></div>
+                <div id="text-problem" class="problem"></div>
+            </section>
+            <div class="plot-editor-footer">
+                <button type="button" id="search">Search</button>
+                <button type="button" id="copy-python" class="plot-action-button">Copy as Python</button>
+                <button type="button" id="copy-curl" class="plot-action-button">Copy as curl</button>
+                <span id="status" class="plot-editor-tip"></span>
+            </div>
         </div>`;
 
+    map = createMap($('map'), {
+        onBox: (bbox) => {
+            form.area = { bbox };
+            areaProblem = bboxProblem(bbox);
+            renderArea();
+            writeText();
+        },
+        onPolygon: (polygon) => {
+            form.area = { polygon };
+            areaProblem = undefined;
+            renderArea();
+            writeText();
+        },
+    });
     for (const id of [
         'period-section',
         'area-section',
@@ -150,8 +221,7 @@ function buildPage(): void {
         renderFilters();
     });
     $('search').addEventListener('click', () => {
-        $('status').textContent = 'Searching…';
-        $('status').className = '';
+        setStatus('Searching…');
         $<HTMLButtonElement>('search').disabled = true;
         vscode.postMessage({ type: 'search', request: request(), form });
     });
@@ -183,16 +253,19 @@ function request(): SearchRequest {
 
 function onFormInput(event: Event): void {
     const target = event.target as HTMLInputElement;
-    // A slider moves its number field, and the other way round
-    const side = target.id.replace(/-range$/, '');
-    if (BOX_SIDES.some(([id]) => id === side)) {
-        const other = target.id.endsWith('-range')
-            ? $(side)
-            : $(`${side}-range`);
-        other.value = target.value;
+    if (target.classList.contains('slice-range-handle')) {
+        moveHandle(target);
     }
-    if (target.name === 'area' && target.value === 'box' && !form.area) {
-        form.area = { bbox: [...WORLD] };
+    // Another kind of area: the last box or polygon comes back
+    if (target.name === 'area' && target.value === 'box') {
+        form.area = { bbox: [...lastBox] };
+        renderArea();
+    } else if (
+        target.name === 'area' &&
+        target.value === 'polygon' &&
+        lastPolygon
+    ) {
+        form.area = { polygon: lastPolygon };
         renderArea();
     }
     readForm();
@@ -218,26 +291,27 @@ function readForm(): void {
     areaProblem = undefined;
     const area = checkedValue('area');
     if (area === 'box') {
-        const bbox = BOX_SIDES.map(([id]) => Number($(id).value)) as Bbox;
+        const bbox = BOX_IDS.map((id) => Number($(id).value)) as Bbox;
         areaProblem = bboxProblem(bbox);
         form.area = { bbox };
+        lastBox = bbox;
     } else if (area === 'polygon') {
         const text = $<HTMLTextAreaElement>('polygon').value;
         const parsed = text.trim()
             ? parsePolygon(text)
-            : { error: 'paste a polygon' };
+            : { error: 'paste a polygon, or draw it on the map' };
         if ('polygon' in parsed) {
             form.area = parsed;
+            lastPolygon = parsed.polygon;
         } else {
             // Search waits for a valid polygon; the text keeps the last one
             areaProblem = parsed.error;
-            form.area = form.area && 'polygon' in form.area ? form.area : null;
+            form.area = lastPolygon ? { polygon: lastPolygon } : null;
         }
     } else {
         form.area = null;
     }
-    $('box').hidden = area !== 'box';
-    $('polygon-box').hidden = area !== 'polygon';
+    showChosen();
     form.filters = [...$('filters').querySelectorAll('.filter-row')].map(
         (row) => {
             const [property, op, value] =
@@ -262,6 +336,7 @@ function readForm(): void {
 
 function writeText(): void {
     $<HTMLTextAreaElement>('text').value = toCql2Text(form, queryables);
+    map.show(form.area);
     check();
 }
 
@@ -311,17 +386,58 @@ function renderArea(): void {
         'area',
         area === null ? 'world' : 'bbox' in area ? 'box' : 'polygon',
     );
-    const bbox = area && 'bbox' in area ? area.bbox : WORLD;
-    BOX_SIDES.forEach(([id], i) => {
-        $(id).value = String(bbox[i]);
-        $(`${id}-range`).value = String(bbox[i]);
+    if (area && 'bbox' in area) {
+        lastBox = area.bbox;
+    } else if (area) {
+        lastPolygon = area.polygon;
+    }
+    BOX_IDS.forEach((id, i) => {
+        $(id).value = String(lastBox[i]);
     });
     if (area && 'polygon' in area) {
         $<HTMLTextAreaElement>('polygon').value =
             `POLYGON((${area.polygon.map(([x, y]) => `${x} ${y}`).join(', ')}))`;
     }
-    $('box').hidden = !(area && 'bbox' in area);
-    $('polygon-box').hidden = !(area && 'polygon' in area);
+    showChosen();
+    map.show(area);
+}
+
+/** The fields of the period and area kinds chosen; the sliders follow the box fields. */
+function showChosen(): void {
+    const period = checkedValue('period');
+    const area = checkedValue('area');
+    $('period-last').hidden = period !== 'last';
+    $('period-range').hidden = period !== 'range';
+    $('box').hidden = area !== 'box';
+    $('polygon-box').hidden = area !== 'polygon';
+    for (const { name, low, high, min, max } of BOX_AXES) {
+        const [from, to] = [low, high].map((id) => {
+            $(`${id}-range`).value = $(id).value;
+            return (clamp(Number($(id).value), min, max) - min) / (max - min);
+        });
+        const range = $(`${name}-range`);
+        range.style.setProperty('--slice-from', String(Math.min(from, to)));
+        range.style.setProperty('--slice-to', String(Math.max(from, to)));
+    }
+}
+
+/** A slider handle sets its box field; it stops short of the other handle. */
+function moveHandle(handle: HTMLInputElement): void {
+    const id = handle.id.replace(/-range$/, '');
+    const axis = BOX_AXES.find(({ low, high }) => id === low || id === high);
+    if (!axis) {
+        return;
+    }
+    const value = Number(handle.value);
+    const kept =
+        id === axis.low
+            ? Math.min(value, Number($(axis.high).value) - HANDLE_STEP)
+            : Math.max(value, Number($(axis.low).value) + HANDLE_STEP);
+    $(id).value = String(Math.round(kept * 10) / 10);
+}
+
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
 }
 
 function filterProperties(): string[] {
@@ -354,16 +470,12 @@ function renderFilters(): void {
         );
         op.value = filter.op;
         const value = el('input', {
+            type: 'text',
             value: filter.value,
             placeholder:
                 filter.op === 'in' ? 'values, separated by commas' : 'value',
         });
-        const remove = el('button', {
-            type: 'button',
-            className: 'secondary',
-            textContent: '×',
-            title: 'Remove this filter',
-        });
+        const remove = removeButton('Remove this filter');
         remove.addEventListener('click', () => {
             form.filters.splice(index, 1);
             renderFilters();
@@ -395,12 +507,7 @@ function renderFilters(): void {
 
 function renderOther(): void {
     const rows = form.other.map((term, index) => {
-        const remove = el('button', {
-            type: 'button',
-            className: 'secondary',
-            textContent: '×',
-            title: 'Remove this condition',
-        });
+        const remove = removeButton('Remove this condition');
         remove.addEventListener('click', () => {
             form.other.splice(index, 1);
             renderOther();
@@ -415,13 +522,29 @@ function renderOther(): void {
         ...(rows.length
             ? [
                   el('div', {
-                      className: 'muted',
-                      textContent: 'Other conditions (text only):',
+                      className: 'plot-field-hint',
+                      textContent: 'Other conditions (text only)',
                   }),
               ]
             : []),
         ...rows,
     );
+}
+
+function removeButton(title: string): HTMLButtonElement {
+    const button = el('button', {
+        type: 'button',
+        className: 'plot-editor-close',
+        title,
+        innerHTML: ICONS.close,
+    });
+    button.setAttribute('aria-label', title);
+    return button;
+}
+
+function setStatus(text: string, error = false): void {
+    $('status').textContent = text;
+    $('status').classList.toggle('problem', error);
 }
 
 function renderSortFields(): void {
@@ -483,36 +606,56 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
         form = copy(message.form);
         renderForm();
         writeText();
+        map.fit();
     }
     if (message.type === 'status') {
-        $('status').textContent = message.text;
-        $('status').className = message.error ? 'problem' : '';
+        setStatus(message.text, message.error);
         $<HTMLButtonElement>('search').disabled = areaProblem !== undefined;
     }
 });
 
+// The viewer's stylesheet (styles.css) gives the look; this adds the parts of this page only
 const STYLE = /*css*/ `
-    body { font-family: var(--vscode-font-family); font-size: var(--vscode-font-size);
-        color: var(--vscode-foreground); padding: 0 20px 20px; max-width: 900px; }
-    header { display: flex; align-items: baseline; gap: 12px; }
-    h1 { font-size: 1.3em; } h2 { font-size: 1em; margin: 0 0 6px; }
-    section { margin: 14px 0; padding-bottom: 10px; border-bottom: 1px solid var(--vscode-panel-border); }
-    section > label { display: block; margin: 4px 0; }
-    .muted { color: var(--vscode-descriptionForeground); }
-    .problem { color: var(--vscode-errorForeground); margin-top: 4px; }
-    input, select, textarea { background: var(--vscode-input-background); color: var(--vscode-input-foreground);
-        border: 1px solid var(--vscode-input-border, transparent); font-family: inherit; font-size: inherit; }
-    input[type="number"] { width: 7em; } input[type="range"] { width: 260px; vertical-align: middle; }
-    textarea { width: 100%; box-sizing: border-box; font-family: var(--vscode-editor-font-family); }
-    .box-row { display: block; margin: 2px 0 2px 20px; } .box-row input[type="range"] { margin: 0 8px; }
-    .filter-row, .other-row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
-    .other-row code { font-family: var(--vscode-editor-font-family); }
-    button { background: var(--vscode-button-background); color: var(--vscode-button-foreground);
-        border: none; padding: 4px 12px; cursor: pointer; }
-    button.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
-    button:disabled { opacity: 0.5; cursor: default; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-    .actions button { white-space: nowrap; }
+    [hidden] { display: none !important; }
+    .search-editor { margin-top: 12px; }
+    .search-choices { margin: 2px 0 12px; border-bottom: 1px solid var(--sdv-border); }
+    .search-choice { position: relative; display: flex; }
+    .search-choice > input { position: absolute; opacity: 0; pointer-events: none; }
+    .search-choice > .plot-editor-tab { display: inline-flex; cursor: pointer; }
+    .search-choice > input:checked + .plot-editor-tab { color: var(--vscode-foreground);
+        border-bottom-color: var(--vscode-panelTitle-activeBorder, var(--vscode-focusBorder)); }
+    .search-choice > input:focus-visible + .plot-editor-tab { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+    #polygon-box, #text { margin-top: 4px; }
+    textarea { display: block; width: 100%; font-family: var(--sdv-mono); font-size: 12px; resize: vertical; }
+    .problem { margin-top: 6px; font-size: 12px; color: var(--vscode-errorForeground); }
+    .problem:empty { display: none; }
+    .plot-editor-tip.problem { margin-top: 0; }
+    .filter-row { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(64px, 1fr) minmax(120px, 3fr) 26px;
+        gap: 8px; align-items: center; margin-bottom: 8px; }
+    .filter-row > select, .filter-row > input { width: 100%; min-width: 0; }
+    #other { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+    #other:empty { display: none; }
+    #other > .plot-field-hint { flex-basis: 100%; }
+    .other-row { display: inline-flex; align-items: center; gap: 2px; padding-left: 8px;
+        border: 1px solid var(--sdv-border); border-radius: var(--sdv-radius-sm); }
+    .other-row code { font-size: 12px; }
+    .other-row .plot-editor-close { width: 22px; height: 22px; }
+    .map { margin-top: 12px; }
+    .map-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; }
+    .map-tools .settings-chip[aria-pressed="true"] { border-color: var(--vscode-focusBorder); background-color: var(--sdv-highlight); }
+    .map-spacer { flex: 1; }
+    .map-cursor { margin-right: 8px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--vscode-descriptionForeground); }
+    .map-svg { display: block; width: 100%; aspect-ratio: 2 / 1; border: 1px solid var(--sdv-border);
+        border-radius: var(--sdv-radius); cursor: grab; touch-action: none; }
+    .map-svg[data-tool="box"], .map-svg[data-tool="polygon"] { cursor: crosshair; }
+    .map-svg:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+    .map-sea { fill: var(--sdv-surface); }
+    .map-graticule { fill: none; stroke: var(--sdv-border); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+    .map-coast { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+    .map-area { fill: var(--vscode-focusBorder); fill-opacity: 0.2; stroke: var(--vscode-focusBorder);
+        stroke-width: 2px; vector-effect: non-scaling-stroke; }
+    .map-draft { fill: none; stroke: var(--vscode-focusBorder); stroke-width: 1.5px; stroke-dasharray: 4 3;
+        vector-effect: non-scaling-stroke; }
 `;
 
 buildPage();
