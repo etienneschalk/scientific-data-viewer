@@ -370,6 +370,13 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                 : undefined;
         let page: StacObject;
         try {
+            // A page names its next one: a body it wrote goes to the catalog's host only
+            const host = new URL(node.next.href);
+            if (body && host.origin !== new URL(node.catalog.url).origin) {
+                throw new Error(
+                    `a search of ${node.catalog.name} is sent to its own host, not to ${host.host}`,
+                );
+            }
             page = await this.get(node.catalog, node.next.href, body);
         } catch (error) {
             void vscode.window.showErrorMessage(
@@ -680,6 +687,12 @@ export function registerRemoteDataView(
             CMD_OPEN_ASSET,
             async (target: RemoteNode | string) => {
                 try {
+                    // A URL from Recent passes the checks of the URL box again
+                    const refused =
+                        typeof target === 'string' && remoteUrlError(target);
+                    if (refused) {
+                        throw new Error(refused);
+                    }
                     const uri =
                         typeof target === 'string'
                             ? vscode.Uri.parse(target, true)

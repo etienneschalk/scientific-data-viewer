@@ -88,6 +88,23 @@ All notable changes to the Scientific Data Viewer VSCode extension will be docum
   - **Files**: `publish.sh`, `docs/PUBLISHING.md`
   - **Tests**: `vsce package` timed with each install; `./node_modules/.bin/vsce verify-pat eschalk0` succeeds; `bash -n publish.sh`
 
+### Security
+
+Found by a security review of the remote stores and their credentials before the release (2026-12-15).
+
+- **Saved credentials stay out of plot errors and logs**: when a chunk read failed during a plot (HTTP 401, 429, 5xx, too many redirects), the plot error and the log line printed `repr()` of aiohttp's error, which holds the request headers: the `Authorization` header of a saved token or user and password went to the Output channel, the error shown under the plot (with its Copy button) and an exported page. `RemoteStore.get` now turns that error into `RemoteReadError` (status and URL only, so no Planetary Computer signature either). As a backstop, the Python process replaces the secrets of the run (`keep_secret`) in every log line and in its error JSON (`redact`), and reads `SDV_REMOTE_CREDENTIALS` once, then removes it from its environment.
+  - **Files**: `python/sdv_backend/remote.py`, `python/sdv_backend/_bootstrap.py`, `python/sdv_backend/cli.py`
+  - **Tests**: `python/tests/test_remote.py` (`test_a_failed_chunk_read_keeps_the_credentials_out_of_the_error`, `test_secrets_are_redacted_from_messages_and_json`, the variable removed after reading); end to end, the CLI plotting a store behind a token whose chunks answer 503: the token is in neither stdout nor stderr
+- **`~/.netrc` passwords are not sent**: proxy support set aiohttp's `trust_env`, which also makes it send the user and password of `~/.netrc` to the hosts named there, after every redirect and over `http://` too (with a `default` entry, to any store). The backend now points `NETRC` to an empty file before reading a store, so only the credentials saved in the extension are sent.
+  - **Files**: `python/sdv_backend/remote.py`
+  - **Tests**: `test_netrc_passwords_are_not_sent` (a redirect between two local servers, a netrc `default` entry: no `Authorization` received)
+- **A token or a password goes over `http://` to this machine only**: they would cross the network in clear text. For an `http://` server on another machine, **Add Credentials** offers S3 keys only (they sign the requests; the secret key is not sent), and the backend ignores a token or a password saved before for such a server.
+  - **Files**: `src/remote/credentials.ts` (`cleartextAllowed`, `kindsFor`), `python/sdv_backend/remote.py` (`cleartext_allowed`)
+  - **Tests**: `test/suite/remote/credentials.test.ts`, `test_a_token_or_password_goes_over_http_to_this_machine_only`
+- **The Remote Data view's address checks**: a public catalog could still make VS Code request a local address written as IPv6 (`http://[::ffff:127.0.0.1]/`, which `URL` writes `[::ffff:7f00:1]`) or `[::]`; both now count as private. A catalog's search body (a POST) is sent to the catalog's own host only: `loadMore` refuses a `next` link with a body on another host, and `fetchJson` no longer follows a redirect of a POST to another host. A URL from **Recent** goes through the checks of the URL box again. Host names that resolve to a private address are still not detected (no DNS lookup).
+  - **Files**: `src/remote/stac.ts` (`isPrivateHost`, `fetchJson`), `src/remote/RemoteDataView.ts` (`loadMore`, `remote.openAsset`)
+  - **Tests**: `test/suite/remote/stac.test.ts` (IPv6 forms; a local server that redirects a search: the other host receives nothing), `test/suite/remote/RemoteDataView.test.ts`
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

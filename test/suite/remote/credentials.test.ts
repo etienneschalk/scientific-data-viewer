@@ -1,9 +1,11 @@
 import * as assert from 'assert';
 import * as vscode from 'vscode';
 import {
+    cleartextAllowed,
     credentialTarget,
     CredentialStore,
     CREDENTIALS_ENV,
+    kindsFor,
 } from '../../../src/remote/credentials';
 
 // Fake secrets
@@ -126,5 +128,22 @@ suite('Remote credentials Test Suite', () => {
             await store.environmentFor('https://data.example.org/x.zarr'),
             {},
         );
+    });
+
+    test('a token or a password goes over http:// to this machine only', () => {
+        assert.ok(cleartextAllowed('https://data.example.org'));
+        assert.ok(cleartextAllowed('http://127.0.0.1:8765'));
+        assert.ok(cleartextAllowed('http://localhost:8765'));
+        assert.ok(cleartextAllowed('http://[::1]:8765'));
+        assert.ok(!cleartextAllowed('http://data.example.org'));
+        // S3 keys only sign the requests: the one kind offered there
+        assert.deepStrictEqual(kindsFor('http://data.example.org:9000'), [
+            's3',
+        ]);
+        assert.deepStrictEqual(kindsFor('http://127.0.0.1:9000'), [
+            'token',
+            'basic',
+            's3',
+        ]);
     });
 });

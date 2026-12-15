@@ -45,6 +45,8 @@ Much of the data worth looking at needs a login: a team's own bucket, CDSE's S3 
 
 A store that refuses anonymous access now says which target to save credentials for; refused credentials are named as such, with how to replace them.
 
+A security review of these paths before the release (2026-12-15) led to four changes. A failed chunk read during a plot no longer puts the token or the password in the plot error and the log: aiohttp's error holds the request headers, and the plot error printed it whole. Every log line and error message of the Python process now goes through a redaction of the secrets of the run, whatever path they take. aiohttp no longer sends the passwords of `~/.netrc` (it did, because proxy support turned on its `trust_env`). A token or a password goes over `http://` to this machine only. And a catalog can no longer reach a local address written as IPv6 (`[::ffff:127.0.0.1]`), nor send a search body to another host than its own.
+
 ### How it reads them
 
 Anonymous `s3://` and `gs://` objects are plain HTTPS, so every store is read through fsspec's HTTP file system: no AWS or Google SDK. Only stores with saved S3 keys go through `obstore`. What changes from a local file, each measured on real stores:
@@ -101,6 +103,7 @@ The project's `vsce` is the same version (4.1.0) but runs with `minimatch` 11, f
 - New settings: `scientificDataViewer.remote.maxDownloadMB` (default 64) and `scientificDataViewer.remote.catalogs` (user settings only; default: EOPF and Copernicus Marine).
 - A new view, **Remote Data (Zarr)**, appears folded at the bottom of the Explorer. It requests nothing until you unfold a catalog. Right-click its title > **Hide** if you do not need it.
 - A plot of a remote store gets at least 60 s, whatever `scientificDataViewer.plotTimeoutMs` says: its time includes the download.
+- A token or a password is sent over `http://` to this machine only (`localhost`, `127.x.x.x`, `::1`). For another `http://` server, only S3 keys can be saved; credentials already saved for such a server are ignored, with a warning in the log. Use `https://`.
 - Nothing changes for local files.
 
 ## Manual verification
@@ -147,24 +150,25 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 
 ## Summary of changes
 
-| Area            | Change                                                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`)                          |
-| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)                             |
-| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop                               |
-| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group                                   |
-| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only)                          |
-| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                                                        |
-| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed                           |
-| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only                              |
-| **Added**       | `CHANGELOG.md` in the `.vsix` (Changelog tab)                                                                                                                      |
-| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                             |
-| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                                         |
-| **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                                                                                                                          |
-| **Fixed**       | A plot of a remote store is no longer stopped by the viewer page after 20 s: the page waits 60 s, like the host                                                    |
-| **Docs**        | User guide, developer guide, agents knowledge base (`docs/user`, `docs/developer`, `docs/agents`), with the remote data (`docs/user/remote-data.md`); check `docs` |
-| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                                            |
-| **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s)                                                                                                     |
-| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                                    |
-| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)                                 |
-| **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`)                   |
+| Area            | Change                                                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`)                                                                     |
+| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)                                                                        |
+| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop                                                                          |
+| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group                                                                              |
+| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only)                                                                     |
+| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                                                                                                   |
+| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed                                                                      |
+| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only                                                                         |
+| **Added**       | `CHANGELOG.md` in the `.vsix` (Changelog tab)                                                                                                                                                                 |
+| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                                                                        |
+| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                                                                                    |
+| **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                                                                                                                                                                     |
+| **Fixed**       | A plot of a remote store is no longer stopped by the viewer page after 20 s: the page waits 60 s, like the host                                                                                               |
+| **Security**    | Secrets kept out of plot errors and logs (`RemoteReadError`, redaction); no `~/.netrc` passwords; tokens and passwords over `http://` to this machine only; catalog address check and search bodies tightened |
+| **Docs**        | User guide, developer guide, agents knowledge base (`docs/user`, `docs/developer`, `docs/agents`), with the remote data (`docs/user/remote-data.md`); check `docs`                                            |
+| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                                                                                       |
+| **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s)                                                                                                                                                |
+| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                                                                               |
+| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)                                                                            |
+| **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`)                                                              |

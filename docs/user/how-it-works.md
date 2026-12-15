@@ -76,8 +76,8 @@ Stores behind a login use credentials you save by hand, one set per bucket (`s3:
 
 - **Where they are kept.** In the secret storage of VS Code, which uses the keychain of your operating system. Never in `settings.json`, in **Recent**, in the logs, in the open report or in an exported page.
 - **How Python gets them.** The extension adds the credentials of one target, the target of the store being read, to the environment of that Python process (the variable `SDV_REMOTE_CREDENTIALS`), never to its command line. A process for a local file, or for a store of another target, gets none. Python checks the target again and ignores credentials of another target.
-- **Where they are sent.** A token goes in the header `Authorization: Bearer`, a user and password in HTTP Basic authentication, to the server of the store only: aiohttp drops the header when the store redirects to another host. S3 keys sign the requests (AWS Signature V4, through obstore): the secret key itself is not sent. An `http://` server gets them in clear text.
-- **What is not read.** The extension never reads the files of other tools (`~/.aws/credentials`, `.netrc`, `gcloud` logins), and catalogs never bring credentials.
+- **Where they are sent.** A token goes in the header `Authorization: Bearer`, a user and password in HTTP Basic authentication, to the server of the store only: aiohttp drops the header when the store redirects to another host. S3 keys sign the requests (AWS Signature V4, through obstore): the secret key itself is not sent. A token or a password goes over `http://` to this machine only; another `http://` server can get S3 keys only.
+- **What is not read.** The extension never reads the files of other tools (`~/.aws/credentials`, `.netrc`, `gcloud` logins), and catalogs never bring credentials. The Python process turns off aiohttp's own reading of `~/.netrc`.
 - **What is shown.** **How this file was opened** names the target (`credentials of https://host`), never the secret. A token, password or secret key is masked while you type it.
 
 ## Security choices

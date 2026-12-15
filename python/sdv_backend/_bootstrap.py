@@ -8,13 +8,34 @@ from logging import Logger
 import numpy as np
 import xarray as xr
 
+# Secrets of this run (saved credentials, a Planetary Computer token): replaced
+# in every log line and error message, whatever exception carried them there
+_SECRETS: set[str] = set()
+
+
+def keep_secret(value: str) -> None:
+    """Have ``redact`` replace ``value``, as written and as escaped in JSON."""
+    if value:
+        _SECRETS.update({value, json.dumps(value)[1:-1]})
+
+
+def redact(text: str) -> str:
+    """``text`` without the secrets of this run (``keep_secret``)."""
+    for secret in sorted(_SECRETS, key=len, reverse=True):
+        text = text.replace(secret, "<secret>")
+    return text
+
+
+class _RedactingFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
+
+
 # Set up logging
 # Redirect logging to stderr so it doesn't interfere with the base64 output
-logging.basicConfig(
-    stream=sys.stderr,
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-)
+_handler = logging.StreamHandler(sys.stderr)
+_handler.setFormatter(_RedactingFormatter("%(asctime)s - %(levelname)s - %(message)s"))
+logging.basicConfig(level=logging.INFO, handlers=[_handler])
 
 
 logger: Logger = logging.getLogger(__name__)

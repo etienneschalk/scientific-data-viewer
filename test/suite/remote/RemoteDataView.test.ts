@@ -395,4 +395,27 @@ suite('Remote Data view Test Suite', () => {
             results,
         );
     });
+
+    test("a page's search body goes to its catalog's host only", async () => {
+        const calls: string[] = [];
+        const provider = new RemoteDataProvider(memento(), fakeFetch(calls));
+        const more: Extract<RemoteNode, { kind: 'more' }> = {
+            kind: 'more',
+            catalog: {
+                name: 'Some API',
+                url: 'https://stac.example.com',
+                privateOk: false,
+            },
+            next: {
+                rel: 'next',
+                href: 'https://other.example.org/api',
+                method: 'POST',
+                body: { anything: true },
+            },
+        };
+
+        await provider.loadMore(more);
+
+        assert.deepStrictEqual(calls, []);
+    });
 });

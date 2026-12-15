@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from sdv_backend._bootstrap import logger
+from sdv_backend._bootstrap import keep_secret, logger
 from sdv_backend.environment.engines import get_available_engines, get_missing_packages
 from sdv_backend.environment.packages import check_package_is_usable
 from sdv_backend.results import FileFormatInfo
@@ -92,6 +92,19 @@ class RemoteOpenError(Exception):
         self.suggestion = suggestion
 
 
+class RemoteReadError(Exception):
+    """A failed request of a remote store, with its status and URL only.
+
+    aiohttp's error holds the request headers (the Authorization of saved
+    credentials) in its repr, and the query (a Planetary Computer token) in its
+    message: neither may reach a log line or the plot error.
+    """
+
+    def __init__(self, status: int | None, url: str) -> None:
+        super().__init__(f"HTTP {status} for {url}")
+        self.status = status
+
+
 class DownloadBudgetExceeded(Exception):
     """A plot needs more data than the download budget allows."""
 
@@ -125,8 +138,11 @@ def credential_target(url: str) -> str:
 
 def credentials_for(url: str) -> Credentials | None:
     """The credentials the extension passed for ``url`` (``CREDENTIALS_ENV``),
-    or None. It passes those of the URL's target only; others are ignored."""
-    text = os.environ.get(CREDENTIALS_ENV)
+    or None. It passes those of the URL's target only; others are ignored.
+
+    Read once, then removed from the environment: no process this one starts
+    inherits them."""
+    text = os.environ.pop(CREDENTIALS_ENV, None)
     if not text:
         return None
     try:
@@ -141,6 +157,8 @@ def credentials_for(url: str) -> Credentials | None:
     except (ValueError, KeyError, TypeError, AttributeError):
         logger.warning("Saved credentials ignored: not in the expected form")
         return None
+    keep_secret(credentials.secret)
+    keep_secret(_basic_value(credentials.user, credentials.secret))
     if (
         credentials.kind not in CREDENTIAL_KINDS
         or credentials.target != credential_target(url)
@@ -150,7 +168,23 @@ def credentials_for(url: str) -> Credentials | None:
             f"for {url}"
         )
         return None
+    if not cleartext_allowed(credentials):
+        logger.warning(
+            f"Credentials for {credentials.target} ({credentials.kind}) ignored: "
+            "a token or a password goes over http:// to this machine only"
+        )
+        return None
     return credentials
+
+
+def cleartext_allowed(credentials: Credentials) -> bool:
+    """False for a token or a password to send over ``http://`` to another
+    machine: it would cross the network in clear text (S3 keys only sign the
+    requests). Same rule as ``cleartextAllowed`` in the extension."""
+    if credentials.kind == "s3" or not credentials.target.startswith("http://"):
+        return True
+    host = urllib.parse.urlsplit(credentials.target).hostname or ""
+    return host in ("localhost", "::1") or host.startswith("127.")
 
 
 def public_https_url(url: str) -> str:
@@ -424,6 +458,10 @@ def remote_open_location(location: RemoteUrl) -> tuple[Any, dict[str, Any], str]
         url = public_https_url(store_root_url(location.url))
         # A store opened with credentials is not one of Planetary Computer
         params = {} if credentials else planetary_computer_params(url)
+        # trust_env (below) would also make aiohttp send the passwords of
+        # ~/.netrc to the hosts named there, after a redirect too: the viewer
+        # sends only the credentials saved in it
+        os.environ["NETRC"] = os.devnull
         inner = FsspecStore.from_url(
             url,
             read_only=True,
@@ -454,8 +492,14 @@ def _authorization(credentials: Credentials | None) -> dict[str, str]:
         return {}
     if credentials.kind == "token":
         return {"Authorization": f"Bearer {credentials.secret}"}
-    pair = f"{credentials.user}:{credentials.secret}".encode()
-    return {"Authorization": f"Basic {base64.b64encode(pair).decode()}"}
+    return {
+        "Authorization": f"Basic {_basic_value(credentials.user, credentials.secret)}"
+    }
+
+
+def _basic_value(user: str, password: str) -> str:
+    """The value of an HTTP Basic Authorization header, after ``Basic``."""
+    return base64.b64encode(f"{user}:{password}".encode()).decode()
 
 
 def _s3_store(url: str, credentials: Credentials) -> tuple[Any, str]:
@@ -541,7 +585,12 @@ def planetary_computer_params(https_url: str) -> dict[str, str]:
         logger.warning(f"No Planetary Computer token from {url}: {exc!r}")
         return {}
     logger.info(f"Requests to {account}{AZURE_BLOB_HOST} signed (Planetary Computer)")
-    return dict(urllib.parse.parse_qsl(token))
+    params = dict(urllib.parse.parse_qsl(token))
+    # The signature, as written and as in the URL of a request (the other
+    # parameters are its version, rights and dates)
+    keep_secret(params.get("sig", ""))
+    keep_secret(urllib.parse.quote(params.get("sig", ""), safe="/"))
+    return params
 
 
 def _azure_container(https_url: str) -> tuple[str, str] | None:
@@ -671,9 +720,12 @@ def _remote_store(inner: Any, https_url: str, max_download_bytes: int | None) ->
             try:
                 buffer = await self._store.get(key, prototype, byte_range)
             except Exception as exc:
-                if _http_status(exc) == 403:
+                status = _http_status(exc)
+                if status == 403:
                     self.forbidden.add(key)
                     return None
+                if hasattr(exc, "request_info"):  # aiohttp: see RemoteReadError
+                    raise RemoteReadError(status, f"{self.https_url}/{key}") from None
                 raise
             if buffer is None:
                 return None

@@ -94,7 +94,9 @@ function request(
                     const refusal =
                         redirects >= MAX_REDIRECTS
                             ? `Too many redirects: ${url}`
-                            : redirectRefusal(target, next);
+                            : payload && next.origin !== target.origin
+                              ? `${url} redirects a search to another host (${next.host}): not followed`
+                              : redirectRefusal(target, next);
                     if (refusal) {
                         reject(new Error(refusal));
                         return;
@@ -405,8 +407,26 @@ export function searchBody(
  */
 export function isPrivateHost(hostname: string): boolean {
     const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
-    if (host === 'localhost' || host.endsWith('.localhost') || host === '::1') {
+    if (
+        host === 'localhost' ||
+        host.endsWith('.localhost') ||
+        host === '::1' ||
+        host === '::'
+    ) {
         return true;
+    }
+    // An IPv4 address written as IPv6: ::ffff:127.0.0.1, which URL turns into ::ffff:7f00:1
+    const mapped =
+        /^::ffff:(?:(\d+\.\d+\.\d+\.\d+)|([0-9a-f]{1,4}):([0-9a-f]{1,4}))$/.exec(
+            host,
+        );
+    if (mapped) {
+        const [high, low] = [mapped[2], mapped[3]].map((part) =>
+            parseInt(part, 16),
+        );
+        return isPrivateHost(
+            mapped[1] ?? `${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`,
+        );
     }
     if (/^(fc|fd)[0-9a-f]{2}:|^fe80:/.test(host)) {
         return true;

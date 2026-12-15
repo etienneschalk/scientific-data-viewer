@@ -118,7 +118,7 @@ To debug, set breakpoints in `src/**/*.ts` before F5: they are hit in the first 
 .venv/bin/python -m pytest python/tests
 ```
 
-Expected: about 440 tests pass (444 collected at version 0.15.0). A few tests are skipped when an optional package is missing; with `requirements-dev.txt` nothing should be skipped for that reason. The pytest configuration is in `python/pyproject.toml` (`testpaths`, `pythonpath`), which is why the command works from the repository root. These tests do not need `artefacts/sample-data/`: they write their own files in temporary folders.
+Expected: about 440 tests pass (448 collected at version 0.15.0). A few tests are skipped when an optional package is missing; with `requirements-dev.txt` nothing should be skipped for that reason. The pytest configuration is in `python/pyproject.toml` (`testpaths`, `pythonpath`), which is why the command works from the repository root. These tests do not need `artefacts/sample-data/`: they write their own files in temporary folders.
 
 ## 10. Run the extension tests
 
@@ -128,7 +128,7 @@ npm run compile
 env -u ELECTRON_RUN_AS_NODE npm test
 ```
 
-Expected: a VS Code window opens and closes by itself, and the terminal ends with about 400 passing tests (404 recorded for version 0.15.0) and no failing one. The first run downloads VS Code into `.vscode-test/` (git-ignored); a run takes about 1 minute after that.
+Expected: a VS Code window opens and closes by itself, and the terminal ends with about 400 passing tests (407 recorded for version 0.15.0) and no failing one. The first run downloads VS Code into `.vscode-test/` (git-ignored); a run takes about 1 minute after that.
 
 Three things to know:
 

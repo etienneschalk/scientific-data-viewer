@@ -1,7 +1,10 @@
 import * as assert from 'assert';
+import * as http from 'http';
+import { AddressInfo } from 'net';
 import {
     bboxError,
     datacubeLines,
+    fetchJson,
     isPrivateHost,
     isStacApi,
     isZarrMediaType,
@@ -203,6 +206,11 @@ suite('STAC helpers Test Suite', () => {
             '169.254.169.254',
             '[::1]',
             'fd12:3456::1',
+            // IPv4 written as IPv6, as URL normalises it, and the unspecified address
+            new URL('http://[::ffff:127.0.0.1]/').hostname,
+            '::ffff:192.168.1.1',
+            '[::ffff:a00:1]',
+            '[::]',
         ]) {
             assert.ok(isPrivateHost(host), host);
         }
@@ -211,6 +219,7 @@ suite('STAC helpers Test Suite', () => {
             '8.8.8.8',
             '172.32.0.1',
             'example.com',
+            '[::ffff:808:808]',
         ]) {
             assert.ok(!isPrivateHost(host), host);
         }
@@ -234,5 +243,39 @@ suite('STAC helpers Test Suite', () => {
             ),
             undefined,
         );
+    });
+
+    test('a search is not sent again to the host a redirect names', async () => {
+        const received: string[] = [];
+        const other = http.createServer((request, response) => {
+            received.push(`${request.method} ${request.url}`);
+            response.end('{}');
+        });
+        const catalog = http.createServer((request, response) => {
+            const port = (other.address() as AddressInfo).port;
+            response.writeHead(307, {
+                Location: `http://localhost:${port}/search`,
+            });
+            response.end();
+        });
+        await Promise.all(
+            [other, catalog].map(
+                (server) =>
+                    new Promise<void>((done) =>
+                        server.listen(0, '127.0.0.1', done),
+                    ),
+            ),
+        );
+        try {
+            const port = (catalog.address() as AddressInfo).port;
+            await assert.rejects(
+                fetchJson(`http://127.0.0.1:${port}/search`, { limit: 20 }),
+                /redirects a search to another host \(localhost:\d+\): not followed/,
+            );
+            assert.deepStrictEqual(received, []);
+        } finally {
+            other.close();
+            catalog.close();
+        }
     });
 });

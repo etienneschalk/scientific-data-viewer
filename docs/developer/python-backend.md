@@ -260,6 +260,9 @@ Microsoft Planetary Computer keeps its data in Azure Blob Storage accounts that 
 - A token or a user and password becomes the `Authorization` header of the fsspec file system (`_authorization`). aiohttp drops it when the store redirects to another host (`test_a_token_is_not_sent_to_the_host_a_store_redirects_to`).
 - S3 keys sign the requests through `_s3_store`.
 - `Credentials.secret` is `field(repr=False)`. The report says whose credentials were used, never their value.
+- `credentials_for` reads the variable once and removes it from the environment, and ignores a token or a password for `http://` to another machine (`cleartext_allowed`).
+- A failed chunk read becomes a `RemoteReadError` (status and URL) in `RemoteStore.get`: aiohttp's `ClientResponseError` holds the request headers, `Authorization` included, in its repr. As a backstop, `keep_secret` registers the secret (and the Planetary Computer `sig`) and `redact` (`_bootstrap.py`) replaces it in every log line and in the error JSON of the CLI.
+- `NETRC` is set to `os.devnull` before the fsspec store is built: `trust_env` (for `HTTPS_PROXY`) would also make aiohttp send the passwords of `~/.netrc`, redirects included.
 
 ### Errors
 
@@ -314,4 +317,4 @@ Checks to run (commands in [testing](testing.md)):
 pre-commit run --files python/sdv_backend/<changed files>
 ```
 
-`pytest` covers parsing, opening, decoding, layout, flags, remote stores and errors (444 tests collected from 32 files in 0.15.0, 33 of them in `python/tests/test_remote.py`). The golden snapshots compare the JSON of 84 CLI runs on the sample files with a recording made before the change (record first with `record`).
+`pytest` covers parsing, opening, decoding, layout, flags, remote stores and errors (448 tests collected from 32 files in 0.15.0, 37 of them in `python/tests/test_remote.py`). The golden snapshots compare the JSON of 84 CLI runs on the sample files with a recording made before the change (record first with `record`).

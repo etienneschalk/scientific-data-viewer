@@ -6,7 +6,7 @@ import sys
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from sdv_backend._bootstrap import logger
+from sdv_backend._bootstrap import logger, redact
 from sdv_backend.decoding import (
     DecodingOptions,
     parse_decode_coords,
@@ -45,7 +45,7 @@ def main() -> int:
         return _run(args)
     except Exception as exc:
         logger.exception(f"Unexpected error in {args.mode} mode")
-        print(to_json_best_effort({"error": f"{type(exc).__name__}: {exc}"}))
+        print(redact(to_json_best_effort({"error": f"{type(exc).__name__}: {exc}"})))
         return 1
 
 
@@ -115,7 +115,9 @@ def _run(args: argparse.Namespace) -> int:
         ok = isinstance(result, CreatePlotResult)
 
     logger.info(f"{args.mode} Result: {result}")
-    print(to_json_best_effort({"result" if ok else "error": asdict(result)}))
+    text = to_json_best_effort({"result" if ok else "error": asdict(result)})
+    # Results hold no secret (and a plot's image, which must stay as it is)
+    print(text if ok else redact(text))
     return 0
 
 

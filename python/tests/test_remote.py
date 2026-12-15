@@ -13,6 +13,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
 import sys
 import threading
@@ -28,6 +29,7 @@ import pytest
 import xarray as xr
 
 from sdv_backend import remote
+from sdv_backend._bootstrap import keep_secret, redact
 from sdv_backend.cli import _run, parse_cli_args, parse_location
 from sdv_backend.info.extract import get_file_info
 from sdv_backend.opening import OpenedData
@@ -37,6 +39,7 @@ from sdv_backend.remote import (
     Credentials,
     DownloadBudgetExceeded,
     RemoteUrl,
+    cleartext_allowed,
     credential_target,
     credentials_for,
     download_budget_refusal,
@@ -73,6 +76,9 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
     redirect_to = ""
     # Authorization header of each request, when a list is given
     seen: list | None = None
+    # Answer fail_status for the keys whose path contains fail_path
+    fail_path = ""
+    fail_status = 503
 
     def send_head(self):
         if self.seen is not None:
@@ -93,6 +99,9 @@ class _ObjectStoreHandler(SimpleHTTPRequestHandler):
             return None
         if self.refuse_all:
             self.send_error(403)
+            return None
+        if self.fail_path and self.fail_path in self.path:
+            self.send_error(self.fail_status)
             return None
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         if self.required_sig and query.get("sig") != [self.required_sig]:
@@ -620,6 +629,8 @@ def test_credentials_are_read_for_their_target_only(monkeypatch) -> None:
 
     assert credentials == Credentials("https://data.example.org", "token", SECRET)
     assert SECRET not in repr(credentials)
+    assert remote.CREDENTIALS_ENV not in os.environ  # no child process inherits it
+    monkeypatch.setenv(remote.CREDENTIALS_ENV, json.dumps(saved))
     assert credentials_for("https://other.example.org/x.zarr") is None
     monkeypatch.setenv(remote.CREDENTIALS_ENV, "{not json")
     assert credentials_for("https://data.example.org/x.zarr") is None
@@ -676,6 +687,63 @@ def test_a_token_is_not_sent_to_the_host_a_store_redirects_to(
     base = serve(redirect_to=other_host)
 
     result = get_file_info(RemoteUrl(f"{base}/{store}", credentials=_saved(base)))
+
+    assert isinstance(result, FileInfoResult), result
+    assert seen and set(seen) == {None}
+
+
+def test_a_token_or_password_goes_over_http_to_this_machine_only() -> None:
+    for target, kind, allowed in [
+        ("https://data.example.org", "token", True),
+        ("http://data.example.org", "token", False),
+        ("http://data.example.org", "basic", False),
+        ("http://data.example.org:9000", "s3", True),  # a signature, not the key
+        ("http://127.0.0.1:8765", "token", True),
+        ("http://localhost:8765", "basic", True),
+        ("http://[::1]:8765", "token", True),
+    ]:
+        assert cleartext_allowed(Credentials(target, kind, SECRET)) is allowed, target
+
+
+def test_a_failed_chunk_read_keeps_the_credentials_out_of_the_error(
+    tmp_path: Path, serve, caplog
+) -> None:
+    store = _write_store(tmp_path)
+    # A store that throttles chunk reads (or a token that expires mid-plot)
+    base = serve(required_authorization=f"Bearer {SECRET}", fail_path="/temperature/0.")
+    location = RemoteUrl(
+        f"{base}/{store}", max_download_bytes=2000, credentials=_saved(base)
+    )
+
+    result = create_plot(
+        location, "/temperature", PlotOptions(dimension_slices={"time": 0})
+    )
+
+    assert isinstance(result, CreatePlotError), result
+    assert "HTTP 503" in result.error
+    assert SECRET not in result.error
+    assert SECRET not in caplog.text
+
+
+def test_secrets_are_redacted_from_messages_and_json() -> None:
+    secret = 'pa"ss-' + SECRET
+    keep_secret(secret)
+
+    assert redact(f"Bearer {secret} sent") == "Bearer <secret> sent"
+    assert secret not in redact(json.dumps({"error": f"x {secret} y"}))
+
+
+@pytest.mark.filterwarnings("ignore:Consolidated metadata")
+def test_netrc_passwords_are_not_sent(tmp_path: Path, serve, monkeypatch) -> None:
+    store = _write_store(tmp_path)
+    netrc = tmp_path / "netrc"
+    netrc.write_text("default login me password netrc-password\n")
+    monkeypatch.setenv("NETRC", str(netrc))
+    seen: list = []
+    other_host = serve(seen=seen).replace("127.0.0.1", "localhost")
+    base = serve(redirect_to=other_host, seen=seen)
+
+    result = get_file_info(RemoteUrl(f"{base}/{store}"))
 
     assert isinstance(result, FileInfoResult), result
     assert seen and set(seen) == {None}

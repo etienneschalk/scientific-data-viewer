@@ -223,11 +223,11 @@ Some stores need a login: a bucket of your team, an S3-compatible service, a ser
 
 Credentials belong to a **target**, taken from the URL of the store. The target is lowercased and has no path: one set of credentials per bucket or server. Saving again for the same target replaces the previous set.
 
-| Store URL                                | Target                | Kinds offered                                                                           |
-| ---------------------------------------- | --------------------- | --------------------------------------------------------------------------------------- |
-| `s3://bucket/path`                       | `s3://bucket`         | S3 access keys (AWS)                                                                    |
-| `gs://bucket/path`                       | `gs://bucket`         | token (an OAuth access token of Google Cloud)                                           |
-| `https://host[:port]/path`, or `http://` | `https://host[:port]` | token, user and password, or S3 access keys of an S3-compatible service at this address |
+| Store URL                                | Target                | Kinds offered                                                                                                                            |
+| ---------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `s3://bucket/path`                       | `s3://bucket`         | S3 access keys (AWS)                                                                                                                     |
+| `gs://bucket/path`                       | `gs://bucket`         | token (an OAuth access token of Google Cloud)                                                                                            |
+| `https://host[:port]/path`, or `http://` | `https://host[:port]` | token, user and password, or S3 access keys of an S3-compatible service at this address; over `http://` to another machine, S3 keys only |
 
 | Kind                  | You type                                                                          | Sent as                                                                                     |
 | --------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -263,7 +263,8 @@ You can also save credentials before you open the store: run **Scientific Data V
 - A token or a password goes to its server only: when the store redirects to another host, the header is dropped.
 - The extension never reads the files of other tools (`~/.aws/credentials`, `.netrc`, `gcloud` logins): it sends only what you typed.
 - Catalogs are always requested without credentials: a private STAC catalog cannot be browsed.
-- An `http://` target gets its credentials in clear text. Use `https://`, except for a local test server.
+- A token or a password goes over `http://` to this machine only (`localhost`, `127.x.x.x`, `::1`): it would cross the network in clear text. For another `http://` server, only S3 keys can be saved (they sign the requests; the secret key is not sent). Use `https://`.
+- If a request fails while a plot reads a store behind a login, the plot error and the logs name the status and the URL only, never the token or the password.
 
 ### Packages for S3 keys
 

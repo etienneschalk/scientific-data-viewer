@@ -99,9 +99,22 @@ export class CredentialStore {
     }
 }
 
+/**
+ * False for an `http://` server on another machine: a token or a password
+ * would cross the network in clear text (S3 keys only sign the requests).
+ * Same rule as `cleartext_allowed` in the backend.
+ */
+export function cleartextAllowed(target: string): boolean {
+    if (!target.startsWith('http://')) {
+        return true;
+    }
+    const host = new URL(target).hostname.replace(/^\[|\]$/g, '');
+    return host === 'localhost' || host === '::1' || host.startsWith('127.');
+}
+
 /** The kinds that make sense for a target: S3 keys for a bucket, a token for Google Cloud. */
-function kindsFor(target: string): CredentialKind[] {
-    if (target.startsWith('s3://')) {
+export function kindsFor(target: string): CredentialKind[] {
+    if (target.startsWith('s3://') || !cleartextAllowed(target)) {
         return ['s3'];
     }
     if (target.startsWith('gs://')) {
@@ -148,6 +161,11 @@ export async function promptAddCredentials(
     const target = text ? credentialTarget(text) : undefined;
     if (!target) {
         return false;
+    }
+    if (!cleartextAllowed(target)) {
+        void vscode.window.showWarningMessage(
+            `Over http://, only S3 keys can be saved for ${target}: a token or a password would cross the network in clear text. Use https:// for them.`,
+        );
     }
     const kinds = kindsFor(target);
     const kind =

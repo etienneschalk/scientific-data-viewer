@@ -72,8 +72,8 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 404 passing (22 in test/suite/remote/)
-.venv/bin/python -m pytest python/tests -q                  # 444 passed (33 of them in test_remote.py, offline)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 407 passing (25 in test/suite/remote/)
+.venv/bin/python -m pytest python/tests -q                  # 448 passed (37 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files
 .venv/bin/python scripts/qa/remote/live_credentials.py   # private stores, live; exit 125 (paranoia: EXTRA) without ~/.config/sdv-dev/test-credentials.env

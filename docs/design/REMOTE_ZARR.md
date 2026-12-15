@@ -682,7 +682,7 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 - **Profiles and files of other tools**: `~/.aws/credentials` profiles, Earthdata `.netrc`, `gcloud` application default credentials. Each is a few lines in `credentials_for`, but they read secrets the user did not give to the extension: a decision for the maintainer (§ 12).
 - **Tokens that expire**: DestinE / CDSE access tokens last minutes to hours; the user pastes a new one (the refusal says the saved credentials were refused). No refresh flow.
 - **Catalog searches with credentials**: the Remote Data view still calls catalogs anonymously. A private STAC API is not listed.
-- **`http://` targets get credentials too**: the user typed that scheme; a token then travels in clear. Local test servers need it.
+- **`http://` targets get credentials too**: the user typed that scheme; a token then travels in clear. Local test servers need it. Changed on 2026-12-15 (security review): a token or a password goes over `http://` to this machine only; another `http://` server can get S3 keys only, which sign the requests.
 
 **Tested offline only** (`python/tests/test_remote.py`): a local server that asks for a token or a user and password, and one that checks AWS Signature V4 with the saved keys (the signature is computed again on the server side, so a wrong key or a wrong signing rule fails). **Not tested**: real AWS, CDSE or DestinE stores, obstore behind a corporate proxy, the macOS / Windows keychains.
 

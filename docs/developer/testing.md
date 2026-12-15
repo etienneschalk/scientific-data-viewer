@@ -10,7 +10,7 @@ The file-by-file inventory (every test file, every QA script, known flaky cases)
 | ------------------------------ | ----------------------------------------------------------------- | ------------------------------- | ----------------------------------- | -------------------------------------------- |
 | Python unit tests              | `.venv/bin/python -m pytest python/tests`                         | not measured                    | `.venv`                             | none                                         |
 | Remote stores, offline         | `.venv/bin/python -m pytest python/tests/test_remote.py`          | not measured                    | `.venv` (fsspec, aiohttp, obstore)  | none                                         |
-| Extension tests                | `env -u ELECTRON_RUN_AS_NODE npm test`                            | about 1 min, 404 tests (0.15.0) | compiled `out/`, a display          | `.vscode-test/` (VS Code download)           |
+| Extension tests                | `env -u ELECTRON_RUN_AS_NODE npm test`                            | about 1 min, 407 tests (0.15.0) | compiled `out/`, a display          | `.vscode-test/` (VS Code download)           |
 | Static checks                  | `pre-commit run --all-files`                                      | not measured                    | Node 22, pre-commit                 | fixes written to the files                   |
 | Golden snapshots               | `.venv/bin/python python/tools/golden_snapshots.py check`         | not measured                    | sample data, recorded snapshots     | `artefacts/golden/`                          |
 | Plot gallery                   | `.venv/bin/python python/non_regression_test_plot.py`             | not measured                    | sample data                         | `artefacts/non-regression-plots/v<version>/` |
@@ -32,7 +32,7 @@ Durations come from the scripts' own notes and past runs on a laptop; "not measu
 `python/tests/` holds pytest tests of the backend package `python/sdv_backend/` and of the sample generators (`python/sample_data/`): CLI errors and option parsing, format detection (Zarr, COG, Kerchunk), opening and decoding, datetime handling, the plot layout, drawing, log scale, colormaps, CF flags, JSON serialization, remote stores served by a local HTTP server ([Remote stores](#remote-stores)), and the shipped sample `media/samples/sample_climate.nc`. The tests build their own data in temporary folders: they do not need `artefacts/sample-data/`.
 
 ```bash
-.venv/bin/python -m pytest python/tests                      # everything (444 tests at 0.15.0)
+.venv/bin/python -m pytest python/tests                      # everything (448 tests at 0.15.0)
 .venv/bin/python -m pytest python/tests/test_flags.py -k hide  # one file, some tests
 ```
 
@@ -144,7 +144,7 @@ A VS Code window opens on your display. Results: `artefacts/qa/e2e/runs/all/resu
 
 Remote data (0.15.0) is tested offline first; the network is only needed for the live checks at the end.
 
-**Python, offline.** `python/tests/test_remote.py` (33 tests) serves Zarr stores written in `tmp_path` from a local HTTP server in a thread (fixture `serve`). Its handler, `_ObjectStoreHandler`, behaves like an object store: no directory listing, and options to answer 403 instead of 404 for a missing key (S3-compatible stores), refuse every key (a private store), ask for a Planetary Computer `sig` (HTTP 409 without it), ask for an `Authorization` header (401 without it), check an AWS Signature V4 computed again on the server side (403 with a wrong key), or redirect every request to another server. The tests cover Zarr v2 and v3, metadata document URLs, 403 as absent, the error messages, the estimate and the budget (refusal before reading, cheaper plots, overview levels, read backstop), Planetary Computer signing, credentials read for their target only, a token not sent to the host a redirect goes to, S3 keys with and without obstore, and the CLI. The whole file is skipped without `fsspec` and `aiohttp`; the two S3 tests without `obstore`.
+**Python, offline.** `python/tests/test_remote.py` (37 tests) serves Zarr stores written in `tmp_path` from a local HTTP server in a thread (fixture `serve`). Its handler, `_ObjectStoreHandler`, behaves like an object store: no directory listing, and options to answer 403 instead of 404 for a missing key (S3-compatible stores), refuse every key (a private store), ask for a Planetary Computer `sig` (HTTP 409 without it), ask for an `Authorization` header (401 without it), check an AWS Signature V4 computed again on the server side (403 with a wrong key), or redirect every request to another server. The tests cover Zarr v2 and v3, metadata document URLs, 403 as absent, the error messages, the estimate and the budget (refusal before reading, cheaper plots, overview levels, read backstop), Planetary Computer signing, credentials read for their target only, a token not sent to the host a redirect goes to, S3 keys with and without obstore, and the CLI. The whole file is skipped without `fsspec` and `aiohttp`; the two S3 tests without `obstore`.
 
 The oldest stack where Zarr works, for a change in `remote.py` (Python 3.11, xarray 2025.6.1, zarr 3.0.8):
 

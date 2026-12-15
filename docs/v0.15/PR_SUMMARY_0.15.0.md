@@ -33,6 +33,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | v0.13 screenshots            | `media/screenshots/v0.13-*.png` removed (4 files); nothing references them                                                                                                                                                                                 |
 | `publish.sh`                 | `VSCE_CMD` is `./node_modules/.bin/vsce` when present, then a global `vsce`, then `npx @vscode/vsce`: 4.5 s to package, not 46 s                                                                                                                           |
 | Demo video                   | Made again before the remote data (artefact, not committed): 84.5 s, 8.8 MB; GIF of 40–60 s, 2.8 MB                                                                                                                                                        |
+| Security review              | Secrets out of plot errors and logs (`RemoteReadError`, `redact`), `NETRC` off, tokens and passwords over `http://` to this machine only, IPv6 forms of local addresses and catalog search bodies checked                                                  |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -105,3 +106,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 24. Merge branch 'eschalk/v0.14.1' into eschalk/v0.15.0: the changelog ships in the .vsix
 25. docs(demo-video): the demo video lasts about 1 min 25 s (made again from the 0.14.1 package)
 26. docs(release): 0.14.1 is folded into 0.15.0: one changelog section, release notes and PR summary
+27. fix(security): credentials out of plot errors and logs, no .netrc passwords, tokens over http:// to this machine only, tighter catalog address checks
