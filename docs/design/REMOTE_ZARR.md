@@ -4,7 +4,7 @@
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Status**      | P1, P2 and part of P3 implemented in 0.15.0 (§ 10.2-10.4); the rest of P3, P4 and the questions of § 12 open         |
 | **Date**        | 2026-11-19                                                                                                           |
-| **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.14.0)                                                                  |
+| **Branch**      | `eschalk/remote-zarr-design`, from `main` (v0.14.0); merged into `eschalk/v0.15.0` on 2026-12-15                     |
 | **Prototype**   | [`scripts/prototypes/remote_zarr.py`](../../scripts/prototypes/remote_zarr.py) → `artefacts/prototypes/remote_zarr/` |
 | **Growth plan** | §5.3 "Remote data (no download)", and §5.2 "ESA EOPF Sentinel Zarr", which it serves                                 |
 | **Scope**       | Anonymous (public) data only. Authentication is a later phase (§ 10, P4)                                             |

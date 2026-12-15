@@ -1,6 +1,6 @@
 # Backend internals
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 The Python backend `python/sdv_backend/` module by module: inputs, outputs, fallbacks and their order, exact messages, limits, the CF flags algorithms, the layout rules, the sample data generators and the golden snapshots tool. For coding agents who change backend code. CLI flags and JSON fields are in [protocols](protocols.md), the file list in [the codebase map](codebase-map.md#pythonsdv_backend-backend-package), the explanation for humans in [python backend](../developer/python-backend.md).
 

@@ -1,6 +1,6 @@
 # Frontend internals
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Reference for changing the TypeScript side: the extension host (`src/`, except `src/python/`) and the webview (`src/panel/webview/`). Every claim names its file and symbol. Messages and their payloads are in [protocols](protocols.md), the file list in [codebase map](codebase-map.md), interpreter selection and the uv environment in [Python environments](../developer/python-environments.md), the backend in [backend internals](backend-internals.md). The guided tour for humans is [extension host](../developer/extension-host.md) and [webview](../developer/webview.md).
 

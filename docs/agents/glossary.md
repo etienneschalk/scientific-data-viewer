@@ -1,6 +1,6 @@
 # Glossary
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Terms used in the code, the docs and past discussions, with the place where each one lives. Domain terms (scientific data) first, then remote data terms, then project terms.
 
@@ -32,7 +32,7 @@ Terms used in the code, the docs and past discussions, with the place where each
 
 ## Remote data terms (0.15.0)
 
-Terms of the remote Zarr stores and the Remote Data view, on the branch `eschalk/remote-zarr-design` (not released). Design: `docs/design/REMOTE_ZARR.md`.
+Terms of the remote Zarr stores and the Remote Data view, on the branch `eschalk/v0.15.0` (not released). Design: `docs/design/REMOTE_ZARR.md`.
 
 | Term                              | Meaning here                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

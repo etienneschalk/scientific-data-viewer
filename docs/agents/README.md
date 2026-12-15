@@ -1,6 +1,6 @@
 # Knowledge base for coding agents
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Exhaustive reference for agents (Claude Code and others) working on this repository: what is where, how the pieces talk, which rules hold, what went wrong before and why things are the way they are. It is written for lookup, not for reading end to end. `CLAUDE.md` at the repository root stays the short, always-loaded summary; this folder holds the detail. Humans should start with the [developer guide](../developer/README.md).
 

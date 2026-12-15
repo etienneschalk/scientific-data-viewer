@@ -1,6 +1,6 @@
 # Codebase map
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Every file tracked by git outside `docs/` (294 files at 0.14.1, 309 with the 15 files of 0.15.0), grouped by folder in `git ls-files` order, with its purpose and its main symbols, imports or outputs. For the message, CLI and JSON contracts between the three processes, see [protocols](protocols.md). For internals in depth, see [frontend internals](frontend-internals.md) and [backend internals](backend-internals.md).
 
@@ -20,7 +20,7 @@ Every file tracked by git outside `docs/` (294 files at 0.14.1, 309 with the 15 
 
 Git-ignored folders created by tools: `out/` (tsc and esbuild output), `node_modules/`, `.vscode-test/` (VS Code downloaded for tests), `.venv/` (development Python), `artefacts/` (every output of a development script).
 
-`.vscodeignore` is an allow-list: `**` excludes everything, then 14 `!` patterns name the runtime files. At 0.14.1 they match 86 files: `package.json`, `README.md`, `LICENSE`, 3 icons, 4 walkthrough pages, the sample file, 34 compiled host modules, the webview bundle, `styles.css`, 2 Python entry scripts and 37 modules of `python/sdv_backend/` (counted from the sources; `npx vsce ls` not run). 0.15.0 adds 5 files through the existing globs, no new pattern: 4 host modules (`src/common/remote.ts`, `src/remote/*.ts`) and `python/sdv_backend/remote.py`, 91 files (`docs/v0.15/PR_SUMMARY_0.15.0.md` counts 91 with `npx vsce ls`).
+`.vscodeignore` is an allow-list: `**` excludes everything, then 15 `!` patterns name the runtime files. At 0.14.1 they match 87 files: `package.json`, `README.md`, `CHANGELOG.md` (since `f7fb76d`), `LICENSE`, 3 icons, 4 walkthrough pages, the sample file, 34 compiled host modules, the webview bundle, `styles.css`, 2 Python entry scripts and 37 modules of `python/sdv_backend/` (counted from the sources; `npx vsce ls` not run). 0.15.0 adds 5 files through the existing globs, no new pattern: 4 host modules (`src/common/remote.ts`, `src/remote/*.ts`) and `python/sdv_backend/remote.py`, 92 files (`npx vsce ls`, 2026-12-15).
 
 ## Where is the thing that does X
 

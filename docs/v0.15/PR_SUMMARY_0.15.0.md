@@ -1,6 +1,6 @@
 # v0.15.0 — Remote Zarr stores: STAC catalogs and URLs
 
-Branch `eschalk/remote-zarr-design`, based on `main` (v0.14.0, released 2026-12-11).
+Branch `eschalk/v0.15.0`, based on `main` (v0.14.0, released 2026-12-11). It holds `eschalk/remote-zarr-design` (commits 1 to 19: the remote data, and merge 17 of `eschalk/docs-knowledge-base`, the 0.14.1 guides) and `eschalk/v0.14.1` (merge 20).
 
 Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phases P1-P4; § 10.2 for what P1 and P2 built). Hub: [GETTING_STARTED.md](./GETTING_STARTED.md). Test plan: [MANUAL_TEST_PLAN_0.15.0.md](./MANUAL_TEST_PLAN_0.15.0.md).
 
@@ -61,7 +61,7 @@ env -u ELECTRON_RUN_AS_NODE npm test
 .venv/bin/python -m pytest python/tests -q
 .venv/bin/python scripts/architecture/generate.py --check
 python scripts/generate_readme.py --no-timestamp     # README up to date
-npx vsce ls | wc -l                                   # 91 files
+npx vsce ls | wc -l                                   # 92 files
 # Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
 # Private stores, live, with your test credentials (exit 125 without the file; paranoia lists it as EXTRA):
 .venv/bin/python scripts/qa/remote/live_credentials.py
@@ -90,3 +90,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 17. Merge branch 'eschalk/docs-knowledge-base': user, developer and agent guides (0.14.1)
 18. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
 19. docs(remote): remote data in the user, developer and agent guides
+20. Merge branch 'eschalk/v0.14.1' into eschalk/v0.15.0: the changelog ships in the .vsix

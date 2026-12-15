@@ -92,7 +92,7 @@ Deleting `artefacts/` loses only the golden snapshots (record them again on a kn
 
 ## Package contents: `.vscodeignore`
 
-The `.vsix` holds the strict minimum. `.vscodeignore` excludes everything (`**`), then names each runtime file with a `!` pattern: `package.json`, `README.md`, `LICENSE`, three icons, `out/src/**/*.js` (no source maps), `out/webview/webview.js`, `src/panel/webview/styles.css` (read from `src/` at runtime), `python/get_data_info.py`, `python/check_package_availability.py`, `python/sdv_backend/**/*.py`, `media/walkthrough/*.md` and `media/samples/sample_climate.nc`. That is 86 files in 0.14.1, 91 in 0.15.0 (the compiled `src/common/remote.ts` and `src/remote/*.ts`, and `python/sdv_backend/remote.py`).
+The `.vsix` holds the strict minimum. `.vscodeignore` excludes everything (`**`), then names each runtime file with a `!` pattern: `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE`, three icons, `out/src/**/*.js` (no source maps), `out/webview/webview.js`, `src/panel/webview/styles.css` (read from `src/` at runtime), `python/get_data_info.py`, `python/check_package_availability.py`, `python/sdv_backend/**/*.py`, `media/walkthrough/*.md` and `media/samples/sample_climate.nc`. That is 87 files in 0.14.1 (86 before `CHANGELOG.md`), 92 in 0.15.0 (the compiled `src/common/remote.ts` and `src/remote/*.ts`, and `python/sdv_backend/remote.py`).
 
 - A new file read at runtime must be added there. F5 runs from the repository and still works; only the packaged extension breaks. Anything not listed is never packaged.
 - vsce applies `!` patterns whatever their order.

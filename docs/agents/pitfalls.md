@@ -1,6 +1,6 @@
 # Pitfalls: symptom, cause, fix
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Problems met during past work on this repository (October to December 2026), so that the next agent recognizes them at once. Each entry: what you see, why it happens, what to do. Commands and their preconditions are in [tooling.md](tooling.md); the rules that came out of some of these incidents are in [invariants.md](invariants.md).
 

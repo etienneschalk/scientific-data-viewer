@@ -1,6 +1,6 @@
 # Testing reference: every test file and QA script
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 Inventory of the automated checks: each test file with what it covers (main test names), each QA, screenshot and demo script with inputs, outputs and run time, and the known flaky or environment-dependent cases. Commands and environment traps: [tooling.md](tooling.md). When to run what: [developer testing](../developer/testing.md).
 

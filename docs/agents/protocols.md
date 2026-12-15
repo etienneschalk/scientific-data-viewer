@@ -1,6 +1,6 @@
 # Protocols
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/remote-zarr-design`) added 2026-12-14.
+Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
 
 The three contracts between the parts of the extension: the messages between the webview and the extension host, the command line the host gives to the Python backend, and the JSON line the backend prints back. The last section maps every setting to the place its value goes. To find a file named here, see [codebase-map.md](codebase-map.md).
 
