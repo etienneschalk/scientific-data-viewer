@@ -93,7 +93,7 @@ env -u ELECTRON_RUN_AS_NODE npm test              # 371 tests
 .venv/bin/python python/create_sample_data.py --overwrite
 .venv/bin/python scripts/architecture/generate.py --check
 .venv/bin/python scripts/prototypes/cf_flags.py
-npx vsce ls | wc -l                               # 87 files
+npx vsce ls | wc -l                               # 86 files
 SDV_PYTHON=$PWD/.venv/bin/python node scripts/qa/webview/run-all.mjs    # 102 checks (render, controls, cancel)
 .venv/bin/python python/tools/golden_snapshots.py check -k plot__   # 30 plot cases
 ./paranoia.sh --quick                             # readiness report

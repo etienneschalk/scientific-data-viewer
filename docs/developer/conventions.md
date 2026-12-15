@@ -59,7 +59,7 @@ The planning documents of `docs/v0.13/` (`README.md`, `TO_IMPLEMENT.md`, `TO_REM
 
 ### CHANGELOG entries
 
-Sections follow Keep a Changelog: `Added`, `Changed`, `Removed`, `Fixed`, `Security`, `Documentation` (0.13.0 also has `Upgrade / breaking notes` and `Not shipped`). Each entry is a bold title, an explanation (what the user sees, numbers, the rationale), then two nested bullets, **Files** and **Tests**. They let a reviewer find where a change was made and how it was checked. From 0.14.1:
+Sections follow Keep a Changelog: `Added`, `Changed`, `Removed`, `Fixed`, `Security`, `Documentation` (0.13.0 also has `Upgrade / breaking notes` and `Not shipped`). Each entry is a bold title, an explanation (what the user sees, numbers, the rationale), then two nested bullets, **Files** and **Tests**. They let a reviewer find where a change was made and how it was checked. From 0.15.0:
 
 ```markdown
 - **`publish.sh` packaged in 46 s instead of 4.5 s** (development): it ran the global `vsce` when one was installed. [...]
@@ -92,7 +92,7 @@ Deleting `artefacts/` loses only the golden snapshots (record them again on a kn
 
 ## Package contents: `.vscodeignore`
 
-The `.vsix` holds the strict minimum. `.vscodeignore` excludes everything (`**`), then names each runtime file with a `!` pattern: `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE`, three icons, `out/src/**/*.js` (no source maps), `out/webview/webview.js`, `src/panel/webview/styles.css` (read from `src/` at runtime), `python/get_data_info.py`, `python/check_package_availability.py`, `python/sdv_backend/**/*.py`, `media/walkthrough/*.md` and `media/samples/sample_climate.nc`. That is 87 files in 0.14.1 (86 before `CHANGELOG.md`), 92 in 0.15.0 (the compiled `src/common/remote.ts` and `src/remote/*.ts`, and `python/sdv_backend/remote.py`).
+The `.vsix` holds the strict minimum. `.vscodeignore` excludes everything (`**`), then names each runtime file with a `!` pattern: `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE`, three icons, `out/src/**/*.js` (no source maps), `out/webview/webview.js`, `src/panel/webview/styles.css` (read from `src/` at runtime), `python/get_data_info.py`, `python/check_package_availability.py`, `python/sdv_backend/**/*.py`, `media/walkthrough/*.md` and `media/samples/sample_climate.nc`. That is 86 files in 0.14.0, 92 in 0.15.0 (`CHANGELOG.md`, the compiled `src/common/remote.ts` and `src/remote/*.ts`, and `python/sdv_backend/remote.py`).
 
 - A new file read at runtime must be added there. F5 runs from the repository and still works; only the packaged extension breaks. Anything not listed is never packaged.
 - vsce applies `!` patterns whatever their order.

@@ -1,33 +1,38 @@
-# v0.15.0 — Remote Zarr stores: STAC catalogs and URLs
+# v0.15.0 — Remote Zarr stores: STAC catalogs and URLs; user, developer and agent guides
 
-Branch `eschalk/v0.15.0`, based on `main` (v0.14.0, released 2026-12-11). It holds `eschalk/remote-zarr-design` (commits 1 to 19: the remote data, and merge 17 of `eschalk/docs-knowledge-base`, the 0.14.1 guides) and `eschalk/v0.14.1` (merge 20).
+Branch `eschalk/v0.15.0`, based on `main` (v0.14.0, released 2026-12-11): the remote data, the user, developer and agent guides, the changelog in the `.vsix` and faster packaging in `publish.sh`.
 
 Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phases P1-P4; § 10.2 for what P1 and P2 built). Hub: [GETTING_STARTED.md](./GETTING_STARTED.md). Test plan: [MANUAL_TEST_PLAN_0.15.0.md](./MANUAL_TEST_PLAN_0.15.0.md).
 
 ## Summary
 
-| Change                       | Effect                                                                                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remote Data view             | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets                          |
-| Open at a group              | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                                   |
-| Search                       | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                                         |
-| Recent, Copy URL             | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                                            |
-| What VS Code requests        | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed                                  |
-| Command                      | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing                     |
-| Backend `remote.py`          | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do                             |
-| Download budget              | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                                       |
-| Cheaper plots                | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in sibling groups (largest first) |
-| Planetary Computer           | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                                 |
-| Datacube in tooltips         | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                                 |
-| Estimate next to Create Plot | What each plot of a remote store reads, from the chunk grid in the encoding, updated as the slices are typed; above the budget in the warning color             |
-| Credentials                  | Token, user and password or S3 keys per bucket / server, in VS Code secret storage; one target's set in `SDV_REMOTE_CREDENTIALS` per run; S3 keys via obstore   |
-| Info of a remote store       | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                                  |
-| Saved plots and exports      | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                                   |
-| Python packages              | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                          |
-| Design and prototype         | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                               |
-| Zarr floor                   | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated                         |
-| Screenshot tool              | `--file <URL>` for a remote store                                                                                                                               |
-| Tour of the feature          | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)                                   |
+| Change                       | Effect                                                                                                                                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remote Data view             | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets                                                                                                                     |
+| Open at a group              | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                                                                                                                              |
+| Search                       | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                                                                                                                                    |
+| Recent, Copy URL             | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                                                                                                                                       |
+| What VS Code requests        | `remote.catalogs` machine-scoped, user settings only; a public catalog's links and redirects to private addresses not followed                                                                                                                             |
+| Command                      | **Open Remote Dataset (Zarr URL)...**: `https://`, `http://`, `s3://`, `gs://`; input box filled from the clipboard, validated while typing                                                                                                                |
+| Backend `remote.py`          | Store over fsspec HTTP (`s3://` / `gs://` as public HTTPS, bucket region), no default indexes, 403 = absent, errors with what to do                                                                                                                        |
+| Download budget              | Plot refused before reading when its chunks pass `remote.maxDownloadMB` (64 MB), with size and chunk shape; read backstop                                                                                                                                  |
+| Cheaper plots                | A refusal lists the plots that fit: one map, one series per leading dimension, a centred window of whole chunks, the variable in sibling groups (largest first)                                                                                            |
+| Planetary Computer           | An Azure store refusing anonymous reads gets a read token from Planetary Computer's anonymous endpoint, sent to that store only                                                                                                                            |
+| Datacube in tooltips         | Collections, items and Zarr assets show the dimensions and variables the catalog declares (`cube:dimensions`, `cube:variables`)                                                                                                                            |
+| Estimate next to Create Plot | What each plot of a remote store reads, from the chunk grid in the encoding, updated as the slices are typed; above the budget in the warning color                                                                                                        |
+| Credentials                  | Token, user and password or S3 keys per bucket / server, in VS Code secret storage; one target's set in `SDV_REMOTE_CREDENTIALS` per run; S3 keys via obstore                                                                                              |
+| Info of a remote store       | URL as File Path, "Zarr (remote)", no size, no min / max of datetime variables                                                                                                                                                                             |
+| Saved plots and exports      | First workspace folder (else home), `sdv-plots/<store name>/`                                                                                                                                                                                              |
+| Python packages              | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                                                                                                                     |
+| Design and prototype         | `docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py` (output in `artefacts/prototypes/remote_zarr/`)                                                                                                                                          |
+| Zarr floor                   | xarray before 2025.3 reported as missing for Zarr (`xarray>=2025.3`) instead of an AttributeError; Python 3.11 and zarr-python 3 stated                                                                                                                    |
+| Screenshot tool              | `--file <URL>` for a remote store                                                                                                                                                                                                                          |
+| Tour of the feature          | `record.mjs --scenario remote-tour.mjs`: screenshots in a real VS Code, on the real catalogs (`artefacts/remote-tour/shots/`)                                                                                                                              |
+| Guides                       | `docs/README.md` hub: user guide (`docs/user/`, 12 pages with `remote-data.md`), developer guide (`docs/developer/`, 11), agent knowledge base (`docs/agents/`, 12); `checks.py docs` (paranoia step `docs`) for their links, anchors and repository paths |
+| Changelog in the package     | `.vscodeignore`: `!CHANGELOG.md`, so Open VSX, the Marketplace and VS Code show a Changelog tab (92 files)                                                                                                                                                 |
+| v0.13 screenshots            | `media/screenshots/v0.13-*.png` removed (4 files); nothing references them                                                                                                                                                                                 |
+| `publish.sh`                 | `VSCE_CMD` is `./node_modules/.bin/vsce` when present, then a global `vsce`, then `npx @vscode/vsce`: 4.5 s to package, not 46 s                                                                                                                           |
+| Demo video                   | Made again before the remote data (artefact, not committed): 84.5 s, 8.8 MB; GIF of 40–60 s, 2.8 MB                                                                                                                                                        |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -61,7 +66,10 @@ env -u ELECTRON_RUN_AS_NODE npm test
 .venv/bin/python -m pytest python/tests -q
 .venv/bin/python scripts/architecture/generate.py --check
 python scripts/generate_readme.py --no-timestamp     # README up to date
-npx vsce ls | wc -l                                   # 92 files
+npx vsce ls | wc -l                                   # 92 files, CHANGELOG.md included
+.venv/bin/python scripts/paranoia/checks.py docs      # links, anchors, repository paths of docs/
+bash -n publish.sh
+./node_modules/.bin/vsce verify-pat eschalk0          # the project's vsce reads the saved login
 # Real stores, by hand: docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md
 # Private stores, live, with your test credentials (exit 125 without the file; paranoia lists it as EXTRA):
 .venv/bin/python scripts/qa/remote/live_credentials.py
@@ -87,8 +95,13 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 14. feat(remote): open stores behind a login: tokens, user and password, S3 keys (P4)
 15. fix(remote): S3 keys with zarr-python before 3.0.7 say so, not that obstore is missing
 16. chore(remote): a local store behind a login, a live check of private stores, Add credentials under the message, 5 tour shots
-17. Merge branch 'eschalk/docs-knowledge-base': user, developer and agent guides (0.14.1)
-18. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
-19. docs(remote): remote data in the user, developer and agent guides
-20. Merge branch 'eschalk/v0.14.1' into eschalk/v0.15.0: the changelog ships in the .vsix
-21. docs(demo-video): the demo video lasts about 1 min 25 s (made again from the 0.14.1 package)
+17. chore(release): 0.14.1: remove the v0.13 screenshots, publish.sh uses the project's vsce (46 s -> 4.5 s)
+18. docs(readme): regenerate for 0.14.1
+19. chore(package): ship CHANGELOG.md in the .vsix (Changelog tab of Open VSX, the Marketplace and VS Code)
+20. docs: user guide, developer guide and agent knowledge base, with a docs check
+21. Merge branch 'eschalk/docs-knowledge-base': user, developer and agent guides (0.14.1)
+22. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
+23. docs(remote): remote data in the user, developer and agent guides
+24. Merge branch 'eschalk/v0.14.1' into eschalk/v0.15.0: the changelog ships in the .vsix
+25. docs(demo-video): the demo video lasts about 1 min 25 s (made again from the 0.14.1 package)
+26. docs(release): 0.14.1 is folded into 0.15.0: one changelog section, release notes and PR summary

@@ -1,6 +1,6 @@
 # Backend internals
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
+Checked against branch `eschalk/v0.15.0` (0.15.0, unreleased): the code of 2026-12-12, and the remote data added 2026-12-14.
 
 The Python backend `python/sdv_backend/` module by module: inputs, outputs, fallbacks and their order, exact messages, limits, the CF flags algorithms, the layout rules, the sample data generators and the golden snapshots tool. For coding agents who change backend code. CLI flags and JSON fields are in [protocols](protocols.md), the file list in [the codebase map](codebase-map.md#pythonsdv_backend-backend-package), the explanation for humans in [python backend](../developer/python-backend.md).
 
@@ -19,7 +19,7 @@ The Python backend `python/sdv_backend/` module by module: inputs, outputs, fall
 
 ## Package layout and imports
 
-Dependency rule: `cli` -> `info` / `plotting` -> `opening` -> `formats` -> `remote` -> `environment`. Checked on the import graph of 0.14.1 (AST of every module): no module imports a layer above it. 0.15.0 adds `remote` (checked with grep, 2026-12-14): `cli`, `info.extract`, `plotting.api`, `opening` and `formats.detect` import it; it imports `environment.engines`, `environment.packages`, `results` and `_bootstrap` only.
+Dependency rule: `cli` -> `info` / `plotting` -> `opening` -> `formats` -> `remote` -> `environment`. Checked on the import graph of 0.14.0 (AST of every module): no module imports a layer above it. 0.15.0 adds `remote` (checked with grep, 2026-12-14): `cli`, `info.extract`, `plotting.api`, `opening` and `formats.detect` import it; it imports `environment.engines`, `environment.packages`, `results` and `_bootstrap` only.
 
 - Sideways edge: `plotting` imports `info` (`plotting/api.py` and `plotting/selection.py` use `info.datatree.datatree_inherit_mode`; `plotting/selection.py` uses `info.variables.check_monotonicity`). Already listed in `docs/architecture/README.md` § 11.
 - Downward skips (allowed): `plotting.api` -> `formats.detect`, `environment.packages`; `info.extract` -> `formats.*`; `cli` -> `formats.zarr.resolve_store_path`.
@@ -542,7 +542,7 @@ Pytest checks that `media/samples/sample_climate.nc` matches its generator (`pyt
 | `--golden-dir <dir>` | snapshot folder                                                    |
 | `-j N`               | parallel runs (default: CPU count)                                 |
 
-- 84 cases in 0.14.1: 47 info files, 7 info variants, 30 plot cases. No remote case: remote stores are tested by `python/tests/test_remote.py` against local servers. `INFO_DEFAULT_FLAGS` mirror the flags `DataProcessor` passes.
+- 84 cases in 0.14.0: 47 info files, 7 info variants, 30 plot cases. No remote case: remote stores are tested by `python/tests/test_remote.py` against local servers. `INFO_DEFAULT_FLAGS` mirror the flags `DataProcessor` passes.
 - Each case runs through `python/tools/_frozen_clock_entry.py` (`datetime.now` frozen to 2000-01-01 UTC, so the suptitle is stable), with `MPLBACKEND=Agg`, `PYTHONHASHSEED=0`, cwd = repository root, timeout `CASE_TIMEOUT_S = 300`.
 - Normalization: `plot_data` -> `sha256:<hex>` of the PNG bytes (or `<png>`); sample folder -> `<SAMPLES>`; repository roots -> `<REPO>`; HTML ids -> `<uuid>`; memory addresses -> `<addr>`.
 - An older backend that rejects default flags it does not know is run again without them (`reference_dropped_arguments`); when the unknown flag is what the case tests, the case is `N/A`.
@@ -552,4 +552,4 @@ Pytest checks that `media/samples/sample_climate.nc` matches its generator (`pyt
 
 - `python/non_regression_test_plot.py`: plot gallery of issue #117 (cases 00-06, combinations 10-18, plot controls 20-25) on `artefacts/sample-data/hs-issue-0117.nc`. Writes PNGs, `summary.txt` and `summary.md` to `artefacts/non-regression-plots/v<version>/`. Options `--data-file`, `--out-dir`, `--variable-path`, `--style`, `--full-grid` (apply the issue's absolute `rlat` / `rlon` slices to a full-domain file).
 - `python/generate_xarray_plot_design_doc.py --input <path or URL of xarray dataarray_plot.py> --output <md>`: parses xarray's plot methods with `ast` and writes a Markdown matrix of their keyword arguments (design aid for the plot controls; downloads the source when given a URL).
-- Tests: 306 test functions in 31 files under `python/tests/` at 0.14.1; 340 in 32 files on the 0.15.0 branch (`python/tests/test_remote.py` 31). Largest: `python/tests/test_flags.py` 64, `python/tests/test_datetime_edge_cases.py` 28, `python/tests/test_plot_layout.py` 21). Run `.venv/bin/python -m pytest python/tests`.
+- Tests: 306 test functions in 31 files under `python/tests/` at 0.14.0; 340 in 32 files on the 0.15.0 branch (`python/tests/test_remote.py` 31). Largest: `python/tests/test_flags.py` 64, `python/tests/test_datetime_edge_cases.py` 28, `python/tests/test_plot_layout.py` 21). Run `.venv/bin/python -m pytest python/tests`.

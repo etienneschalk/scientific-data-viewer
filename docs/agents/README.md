@@ -1,6 +1,6 @@
 # Knowledge base for coding agents
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
+Checked against branch `eschalk/v0.15.0` (0.15.0, unreleased): the code of 2026-12-12, and the remote data added 2026-12-14.
 
 Exhaustive reference for agents (Claude Code and others) working on this repository: what is where, how the pieces talk, which rules hold, what went wrong before and why things are the way they are. It is written for lookup, not for reading end to end. `CLAUDE.md` at the repository root stays the short, always-loaded summary; this folder holds the detail. Humans should start with the [developer guide](../developer/README.md).
 
@@ -78,4 +78,4 @@ Format of the pages: plain GitHub Markdown, read on github.com without any build
 
 ## Sources of this knowledge base
 
-Written in December 2026 from the code of 0.14.1, the existing docs (`CLAUDE.md`, `docs/`, `CHANGELOG.md`, release notes, the `docs/v0.13/` and `docs/v0.14/` working docs) and about thirty work sessions between the maintainer and coding agents (October to December 2026), filtered for durable project knowledge. The remote data of 0.15.0 was added on 2026-12-14 from the branch `eschalk/remote-zarr-design`: its code, `docs/design/REMOTE_ZARR.md`, the 0.15.0 entry of `CHANGELOG.md`, `docs/RELEASE_NOTES_0.15.0.md` and the `docs/v0.15/` working docs.
+Written in December 2026 from the code of 0.14.0 and the work after it, the existing docs (`CLAUDE.md`, `docs/`, `CHANGELOG.md`, release notes, the `docs/v0.13/` and `docs/v0.14/` working docs) and about thirty work sessions between the maintainer and coding agents (October to December 2026), filtered for durable project knowledge. The remote data of 0.15.0 was added on 2026-12-14 from the branch `eschalk/remote-zarr-design`: its code, `docs/design/REMOTE_ZARR.md`, the 0.15.0 entry of `CHANGELOG.md`, `docs/RELEASE_NOTES_0.15.0.md` and the `docs/v0.15/` working docs.

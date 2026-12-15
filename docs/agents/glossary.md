@@ -1,6 +1,6 @@
 # Glossary
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
+Checked against branch `eschalk/v0.15.0` (0.15.0, unreleased): the code of 2026-12-12, and the remote data added 2026-12-14.
 
 Terms used in the code, the docs and past discussions, with the place where each one lives. Domain terms (scientific data) first, then remote data terms, then project terms.
 

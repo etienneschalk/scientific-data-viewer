@@ -1,6 +1,6 @@
 # Release procedure
 
-How a maintainer publishes a version, in order: version bump, release documents, readiness checks, merge into `main`, `publish.sh --dry-run`, the real run and the GitHub release. It describes what `publish.sh`, `paranoia.sh` and the pre-commit hooks do in version 0.15.0 (unreleased; `publish.sh` and the hooks are those of 0.14.1, `paranoia.sh` adds the step `remote-live`). Marketplace accounts, tokens and the retirement of global Azure DevOps tokens are in [PUBLISHING.md](../PUBLISHING.md#marketplace-authentication-check-before-each-release), not repeated here.
+How a maintainer publishes a version, in order: version bump, release documents, readiness checks, merge into `main`, `publish.sh --dry-run`, the real run and the GitHub release. It describes what `publish.sh`, `paranoia.sh` and the pre-commit hooks do in version 0.15.0 (unreleased; `publish.sh` uses the project's `vsce` first, `paranoia.sh` adds the steps `docs` and `remote-live`). Marketplace accounts, tokens and the retirement of global Azure DevOps tokens are in [PUBLISHING.md](../PUBLISHING.md#marketplace-authentication-check-before-each-release), not repeated here.
 
 ## The procedure at a glance
 
@@ -27,7 +27,7 @@ How a maintainer publishes a version, in order: version bump, release documents,
 2. Run `npm install`, so that `package-lock.json` gets the same version. The `release` step of `paranoia.sh` fails when the two differ.
 3. Commit. The pre-commit hook `architecture-version` runs `scripts/architecture/generate.py --if-version-changed`: the diagrams in `docs/architecture/` are stamped with the version, so it regenerates them (Graphviz needed) and the commit stops on the modified files. Run `git add docs/architecture` and commit again.
 
-In 0.14.1 the bump commit ("chore(release): 0.14.1: remove the v0.13 screenshots, publish.sh uses the project's vsce (46 s -> 4.5 s)") changed `package.json`, `package-lock.json` (4 lines), `docs/architecture/README.md` and `docs/architecture/architecture.html` (the version stamp), next to the release documents.
+A bump commit ("chore(release): <version>: ...") changes `package.json`, `package-lock.json` (4 lines), `docs/architecture/README.md` and `docs/architecture/architecture.html` (the version stamp), next to the release documents.
 
 ## 2. Write the release documents
 
@@ -39,9 +39,9 @@ In 0.14.1 the bump commit ("chore(release): 0.14.1: remove the v0.13 screenshots
 | `docs/v<major.minor>/GETTING_STARTED.md`        | Hub of a minor release: reading order, risk table "What could break users", review order, automated checks                                                                                                                     | The paranoia report points to its risk table                                                                                  |
 | `docs/v<major.minor>/MANUAL_TEST_PLAN_<ver>.md` | Click-by-click steps, each with what you should see, and a results sheet                                                                                                                                                       | The paranoia report links it, or says there is none                                                                           |
 
-A patch release can stay small: 0.14.1 has release notes of 38 lines and a PR summary of 35 lines, no hub and no test plan. For a minor release, use `docs/RELEASE_NOTES_0.14.0.md`, `docs/v0.14/PR_SUMMARY_0.14.0.md`, `docs/v0.14/GETTING_STARTED.md` and `docs/v0.14/MANUAL_TEST_PLAN_0.14.0.md` as models. The planning documents of `docs/v0.13/` and the entries of past releases are historical records: do not update them.
+A patch release can stay small: release notes and a PR summary of a few dozen lines, no hub and no test plan. For a minor release, use `docs/RELEASE_NOTES_0.14.0.md`, `docs/v0.14/PR_SUMMARY_0.14.0.md`, `docs/v0.14/GETTING_STARTED.md` and `docs/v0.14/MANUAL_TEST_PLAN_0.14.0.md` as models. The planning documents of `docs/v0.13/` and the entries of past releases are historical records: do not update them.
 
-- Never write the release date by hand. Write links to the section as `CHANGELOG.md#<version without dots>---unreleased` (for 0.14.1: `CHANGELOG.md#0141---unreleased`); `publish.sh` rewrites them with the date.
+- Never write the release date by hand. Write links to the section as `CHANGELOG.md#<version without dots>---unreleased` (for 0.15.0: `CHANGELOG.md#0150---unreleased`); `publish.sh` rewrites them with the date.
 - Regenerate the README once the CHANGELOG section exists: `python scripts/generate_readme.py --no-timestamp` (Node 22 for its prettier pass). Its header shows the version and links to the changelog section and the release notes. `publish.sh` and the `readme` step of `paranoia.sh` compare `README.md` with a fresh generation, because the README is packaged in the `.vsix`. Example commit: "docs(readme): regenerate for 0.14.1".
 - Every commit of the release adds its own subject to the commit list of the PR summary ([rule](conventions.md#commits-and-the-pr-summary-commit-list)).
 
@@ -102,7 +102,7 @@ export OPENVSX_TOKEN=<token>        # Open VSX access token
 ./publish.sh --dry-run
 ```
 
-Run `npm ci` before `publish.sh` on a fresh clone: `publish.sh` looks for `./node_modules/.bin/vsce` before its own `npm ci`, and otherwise uses a global `vsce`, which packaged 0.14.0 in 46 s instead of 4.5 s (known limitation of 0.14.1).
+Run `npm ci` before `publish.sh` on a fresh clone: `publish.sh` looks for `./node_modules/.bin/vsce` before its own `npm ci`, and otherwise uses a global `vsce`, which packaged 0.14.0 in 46 s instead of 4.5 s (known limitation of 0.15.0).
 
 The dry run does everything except the release date commit, the tag, the push and the publication. It writes `artefacts/vsix-releases/scientific-data-viewer-<ver>.vsix` (`-pre-release.vsix` with `--pre-release`) and prints the date change it would make. It is more tolerant than a real run: uncommitted changes, a branch other than `main`, an invalid Marketplace login and a README that differs from its generator are warnings. It still asks a question when the release notes are missing, and when `OPENVSX_TOKEN` is not set (answer `y` to skip Open VSX, or pass `--skip-openvsx`).
 

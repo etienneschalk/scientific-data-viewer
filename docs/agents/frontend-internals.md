@@ -1,6 +1,6 @@
 # Frontend internals
 
-Checked against version 0.14.1 (2026-12-12); remote data of 0.15.0 (unreleased, branch `eschalk/v0.15.0`) added 2026-12-14.
+Checked against branch `eschalk/v0.15.0` (0.15.0, unreleased): the code of 2026-12-12, and the remote data added 2026-12-14.
 
 Reference for changing the TypeScript side: the extension host (`src/`, except `src/python/`) and the webview (`src/panel/webview/`). Every claim names its file and symbol. Messages and their payloads are in [protocols](protocols.md), the file list in [codebase map](codebase-map.md), interpreter selection and the uv environment in [Python environments](../developer/python-environments.md), the backend in [backend internals](backend-internals.md). The guided tour for humans is [extension host](../developer/extension-host.md) and [webview](../developer/webview.md).
 
@@ -14,7 +14,7 @@ Reference for changing the TypeScript side: the extension host (`src/`, except `
 
 `npm run compile` = `build:webview && tsc -p ./ && tsc -p src/panel/webview`. `npm run watch` runs esbuild in watch mode and, with `--with-tsc`, `tsc -watch -p ./`. esbuild defines `__SUPPORTED_EXTENSIONS__` from `contributes.languages[].extensions` of `package.json` plus `.zip` (`util.ts` `SUPPORTED_EXTENSIONS`, shown in the error panel).
 
-Import rules (checked with grep at 0.14.1):
+Import rules (checked with grep at 0.14.0):
 
 - `src/shared/*.ts` import nothing.
 - The webview imports only `src/panel/webview/` and `src/shared/`. No `vscode`, no host module, no `MessageTypes.ts`.
@@ -356,7 +356,7 @@ Pages exported before 0.13 lack `.plot-layout` (`PlotParts.layout` may be `null`
 | STAC request limits          | 30 s, 20 MB, 5 redirects            | `src/remote/stac.ts`                                                                                           |
 | Recent / page size           | 10 URLs / 20 items                  | `RemoteDataView.ts` `RECENT_MAX`, `PAGE_SIZE`                                                                  |
 
-## Findings at 0.14.1
+## Findings at 0.14.0
 
 - The outline node "Data Groups" has the id `section-data-groups` (`HeaderExtractor.createDataViewerHeaders`), but the page has no element with that id (`HTMLGenerator.generateDimensionsAndVariables` renders `#group-info-container` without a section wrapper). A click on that node logs `Header not found` in the webview console and does not scroll. Its children (`data-group___<group>`) work. Found by reading the code; not reproduced in a live VS Code.
 - `bus.ts` repeats the request list of `MessageTypes.ts` by hand; a renamed request compiles on both sides and fails at run time with `Unknown command`.

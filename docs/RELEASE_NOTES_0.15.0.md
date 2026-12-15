@@ -7,6 +7,7 @@
 - **Stores behind a login**: **Add Credentials for a Remote Store...** saves a token, a user and password, or S3 access keys for one bucket or one server, in VS Code's secret storage. They are sent to that bucket or server only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution. The size also shows next to **Create Plot** before you click, and follows the dimension slices you type.
 - The extension's own Python environment gains `fsspec`, `aiohttp` and `obstore`, and is rebuilt once at the first start.
+- **Documentation in three parts**: a user guide, a developer guide and a knowledge base for coding agents ([`docs/README.md`](README.md)). The extension pages (Open VSX, Marketplace, VS Code) get a Changelog tab.
 - How to use it, step by step: [Remote data](user/remote-data.md) in the user guide.
 
 ## Rationale
@@ -65,6 +66,34 @@ The same estimate shows next to **Create Plot** before any click (`Reads at most
 
 The budget also stops a known limitation of the automatic layout on remote stores: a 3D variable without a slice gets one panel per step of its first dimension (`docs/PLOTTING.md`). On ERA5 that is 552,264 panels; the estimate (2.3 TB) refuses it in about a second.
 
+### Changelog in the package
+
+Open VSX, the Marketplace and the extension view of VS Code read the changelog from the `.vsix`, not from the repository. The `.vscodeignore` allowlist named `README.md` but not `CHANGELOG.md`, so the Changelog tab of the Open VSX page was empty and the other two had none. `!CHANGELOG.md` adds it: one more file in the package, about 86 KB. `vsce` rewrites the relative links of the changelog to GitHub, as for the README.
+
+### Documentation for users, developers and agents
+
+The remote data of this release is in these guides too, with its own user page (`docs/user/remote-data.md`).
+
+The README was the only user documentation, and the developer docs had grown by accretion (`docs/DEVELOPMENT.md`, `docs/QUICKSTART.md`, `docs/TECHNICAL_ARCHITECTURE.md`), partly stale. The new docs are plain Markdown read on GitHub, without a documentation build, in three folders:
+
+- `docs/user/`: for scientists using the extension, sorted by need: a tutorial (getting started), how-to guides (Python setup, opening, exploring, plotting, troubleshooting), reference (settings, commands, formats) and an explanation (how it works). This is the Diátaxis split; each page has one purpose.
+- `docs/developer/`: for contributors: setup tutorial, architecture (codemap, boundaries, invariants: the ARCHITECTURE.md pattern), one page per part of the code, testing, recipes for common changes, release, conventions.
+- `docs/agents/`: an exhaustive knowledge base for coding agents: every file, every message, CLI flag and JSON field, the internals, the invariants with their reasons, the tooling traps, the test inventory, and what past work sessions taught (decisions, rejected approaches, pitfalls, open threads). `CLAUDE.md` stays the short file loaded in every session and points to it.
+
+The existing documents stay where they are, because scripts, the changelog and the release notes link to them. To keep the new docs true, a new check (`checks.py docs`, paranoia step `docs`) fails on a broken link, anchor or repository path, and `CLAUDE.md` asks agents to update the knowledge base in the same commit as the change.
+
+### v0.13 screenshots
+
+The README shows the v0.14 screenshots since 0.14.0. The four `media/screenshots/v0.13-*.png` files were kept until 0.14.0 was published, because the 0.13.1 page on the Marketplace loaded them from the repository. 0.14.0 replaced that page, so nothing uses them any more.
+
+### `publish.sh` and the global `vsce`
+
+`publish.sh` used the global `vsce` when one was installed. For 0.14.0, packaging took 46 s with it, and several minutes before `artefacts/` was cleaned. A CPU profile puts 43 of 48 s in `minimatch`: `vsce` checks each file of the project folder against the `.vscodeignore` patterns, and the `minimatch` 10.2.6 of the global install rebuilds a regular expression each time. `.vscodeignore` decides what goes into the package, not which files `vsce` reads, so `artefacts/`, `.vscode-test/` and `.venv/` are all checked.
+
+The project's `vsce` is the same version (4.1.0) but runs with `minimatch` 11, forced by the `overrides` of `package.json`. It packages in 4.5 s. Paranoia's `package` step already used it (`npm run package`).
+
+`publish.sh` now picks `./node_modules/.bin/vsce` first, then a global `vsce`, then `npx @vscode/vsce`. The same command checks the Marketplace login (`verify-pat`) and publishes: the project's `vsce` reads the login saved by `vsce login`.
+
 ## Upgrade notes
 
 - **The extension's own environment is rebuilt once** (`scientificDataViewer.python.useExtensionOwnEnvironment` on): `fsspec`, `aiohttp` and `obstore` join its requirements, and `ENVIRONMENT_REVISION` goes from 3 to 4: the environment is rebuilt at the next start (a few minutes, with a progress notification). An environment still at revision 2 (0.13.x) is rebuilt only once, for both 0.14's seaborn and these.
@@ -92,6 +121,11 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 12. Hover **static** (step 9's item): `Dimensions: latitude -80 to 90 (step 0.08333), …` and `Variables (3): deptho (Sea floor depth below geoid, m), …`.
 13. Open `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Planetary Computer): it opens in about 3 seconds, signed; `tmax` with `time` = `0` plots a map of Hawaii.
 14. A store behind a login (yours, or the local one of `scripts/qa/remote/private_store.py`): open it, click **Add credentials** under the message, enter the token or keys: the panel reloads and shows the store; Troubleshooting > How this file was opened says `credentials of <target>`, not the secret. **Remove Credentials for a Remote Store...**, then **Refresh**: refused again.
+15. `npx vsce ls | grep CHANGELOG`: `CHANGELOG.md` is listed (92 files).
+16. `ls media/screenshots/`: no `v0.13-*.png` file. `grep -rn "v0.13-" README.md docs/documentation.json` finds nothing.
+17. `./publish.sh --dry-run`: the tools check prints `vsce: 4.1.0 (./node_modules/.bin/vsce)`, and **Creating .vsix package...** takes a few seconds.
+18. After publishing, the README on the Marketplace and Open VSX pages shows every image, and the Changelog tab shows the 0.15.0 section with working links (<https://open-vsx.org/extension/eschalk0/scientific-data-viewer/changes>).
+19. Open `docs/README.md` on GitHub (branch of the release): the three guides and every link render; the diagrams and screenshots show. `.venv/bin/python scripts/paranoia/checks.py docs` prints `SUMMARY: links, anchors and repository paths of ... pages resolve`.
 
 ## Known limitations
 
@@ -107,24 +141,30 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 - **The size next to Create Plot needs the encoding**: it is hidden when `scientificDataViewer.showXarrayEncodingAttributes` is off, and for a variable without a chunk grid. Like the refusal, it is the uncompressed size of whole chunks (an upper bound). It compares with the budget of the last load: after changing `remote.maxDownloadMB`, click **Refresh** (the plot itself uses the new value at once).
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
 - **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.15; 0.15 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
+- 0.14.0 and older versions keep an empty Changelog tab on Open VSX: a published version cannot be changed.
+- On a fresh clone, `publish.sh` checks the tools before `npm ci`, so it can still fall back to a global `vsce`. Run `npm ci` once first.
+- The older documents (`docs/DEVELOPMENT.md`, `docs/PLOTTING.md`, `CONTRIBUTING.md`, the README, the walkthrough text...) are not updated. Writing the new docs against the code found places where they, and a few parts of the code, disagree: the list is in `docs/agents/open-threads.md` § Found while writing these docs (2026-12-12), left for later releases.
 
 ## Summary of changes
 
-| Area            | Change                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`)        |
-| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)           |
-| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop             |
-| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group                 |
-| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only)        |
-| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                                      |
-| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed         |
-| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only            |
-| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page           |
-| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                       |
-| **Fixed**       | A plot of a remote store is no longer stopped by the viewer page after 20 s: the page waits 60 s, like the host                                  |
-| **Docs**        | New page `docs/user/remote-data.md`; remote data in the user, developer and agent guides                                                         |
-| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                  |
-| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)               |
-| **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`) |
-| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                          |
+| Area            | Change                                                                                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Added**       | Command **Open Remote Dataset (Zarr URL)...**: public Zarr stores over `https://`, `s3://`, `gs://` (`remote.py`, `src/common/remote.ts`)                          |
+| **Added**       | **Remote Data (Zarr)** view: STAC catalogs, collections, items, Zarr assets; search; Recent; setting `remote.catalogs` (`src/remote/`)                             |
+| **Added**       | Download budget of remote plots, setting `scientificDataViewer.remote.maxDownloadMB` (64 MB): estimate before reading, read backstop                               |
+| **Added**       | A refused plot lists cheaper plots that fit: one map, one series, a window of whole chunks, the same variable in a sibling group                                   |
+| **Added**       | Microsoft Planetary Computer stores open, signed with its anonymous read tokens (asked only after Azure refused, sent to that store only)                          |
+| **Added**       | Tooltips of the Remote Data view: the dimensions and variables a catalog declares (STAC datacube extension)                                                        |
+| **Added**       | Next to **Create Plot** of a remote store: what the plot reads, above the budget or not, computed in the webview as the slices are typed                           |
+| **Added**       | Credentials for stores behind a login: token, user and password, S3 keys; VS Code secret storage; sent to their bucket or server only                              |
+| **Added**       | `CHANGELOG.md` in the `.vsix` (Changelog tab)                                                                                                                      |
+| **Changed**     | `fsspec`, `aiohttp`, `obstore` in the extension's own environment (rebuilt once); install link on the error page; Getting Started page                             |
+| **Changed**     | Zarr states its floor (Python 3.11, zarr-python 3, xarray 2025.3): older xarray reported as missing, not an AttributeError                                         |
+| **Removed**     | `media/screenshots/v0.13-*.png` (4 files)                                                                                                                          |
+| **Fixed**       | A plot of a remote store is no longer stopped by the viewer page after 20 s: the page waits 60 s, like the host                                                    |
+| **Docs**        | User guide, developer guide, agents knowledge base (`docs/user`, `docs/developer`, `docs/agents`), with the remote data (`docs/user/remote-data.md`); check `docs` |
+| **Docs**        | README (feature, usage section, setting), `docs/DEVELOPMENT.md`, `docs/TECHNICAL_ARCHITECTURE.md`, `docs/architecture/`                                            |
+| **Development** | `publish.sh` uses the project's `vsce` first (4.5 s, not 46 s)                                                                                                     |
+| **Development** | Design and prototype (`docs/design/REMOTE_ZARR.md`, `scripts/prototypes/remote_zarr.py`); `npm run screenshots -- --file <URL>`                                    |
+| **Development** | `record.mjs --scenario`: `remote-tour.mjs` takes the screenshots of the feature in a real VS Code (`artefacts/remote-tour/shots/`)                                 |
+| **Development** | `scripts/qa/remote/`: a local store behind a test token; a live check of private stores with the maintainer's credentials (`paranoia.sh --full`)                   |

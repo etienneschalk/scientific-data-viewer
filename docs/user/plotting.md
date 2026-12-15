@@ -202,7 +202,7 @@ See [CF flag variables](#cf-flag-variables).
 | `size` (height, in)       | number above 0           | height of the figure, or of each panel, in inches                                        | 4 for panels; the matplotlib figure size for a single plot            |
 | `aspect` (width / height) | number above 0           | width = `aspect` × `size`                                                                | 1 for panels; with `aspect` alone, the height is matplotlib's default |
 | `bins` (histogram)        | whole number, at least 1 | draws a histogram of all values with this number of bins                                 | no histogram                                                          |
-| `add_legend`              | true / false             | Only used with `hue`. In 0.14.1, `false` does not hide the legend: xarray still draws it | `true (default)`                                                      |
+| `add_legend`              | true / false             | Only used with `hue`. In 0.15.0, `false` does not hide the legend: xarray still draws it | `true (default)`                                                      |
 
 ## Colormaps
 
@@ -345,7 +345,7 @@ After **Save** or **Save As...**, the line `Plot saved: <path>` appears under th
 
 In the header, the disk icon (**Save all plots**) saves every plot shown, each as **Save** does; with no plot, it says `No plots to save`. The bin icon (**Clear all plots**) removes every plot from the page and keeps the settings.
 
-There is no button that copies a plot image to the clipboard (version 0.14.1): save it, or open it with **Open**. **Export Webview Content** keeps every plot shown inside one HTML file (see [Export the page](exploring-data.md#export-the-page)).
+There is no button that copies a plot image to the clipboard (version 0.15.0): save it, or open it with **Open**. **Export Webview Content** keeps every plot shown inside one HTML file (see [Export the page](exploring-data.md#export-the-page)).
 
 ## When a plot fails
 
