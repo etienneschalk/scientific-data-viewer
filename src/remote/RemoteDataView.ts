@@ -27,7 +27,7 @@ import {
 } from './stac';
 
 /**
- * The Remote Data view (Explorer side bar): STAC catalogs -> collections ->
+ * The Remote Data view (Scientific Data Viewer side bar): STAC catalogs -> collections ->
  * items -> Zarr assets, opened in the viewer (phase P2 of
  * docs/design/REMOTE_ZARR.md), and the remote stores opened recently.
  */

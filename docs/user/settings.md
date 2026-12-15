@@ -157,7 +157,7 @@ Each plot reads the current value. The size shown next to **Create Plot** of a r
 
 Type `array` of objects `{ "name": ..., "url": ... }`, scope `machine`. The `url` must start with `https://` or `http://`.
 
-The STAC catalogs listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API, or a static `catalog.json`. Read from **user settings only**: the extension requests these URLs, so a workspace `.vscode/settings.json` cannot add one. The view follows a change at once. **Add STAC Catalog...** (the `+` of the view title) adds an entry here; to remove one, edit the setting. See [Find a store in a catalog](remote-data.md#find-a-store-in-a-catalog).
+The STAC catalogs listed in the **Remote Data (Zarr)** view of the Scientific Data Viewer side bar: a STAC API, or a static `catalog.json`. Read from **user settings only**: the extension requests these URLs, so a workspace `.vscode/settings.json` cannot add one. The view follows a change at once. **Add STAC Catalog...** (the `+` of the view title) adds an entry here; to remove one, edit the setting. See [Find a store in a catalog](remote-data.md#find-a-store-in-a-catalog).
 
 The default lists two public catalogs:
 
@@ -224,7 +224,7 @@ GeoTIFF files only (`.tif`, `.tiff`, `.geotiff`). `true`: each band of a multi-b
 
 Type `boolean`, default `true`.
 
-`true`: the extension builds the **Scientific Data Structure** outline in the Explorer side bar (see [The outline](exploring-data.md#the-outline-scientific-data-structure)). `false`: no outline, slightly faster loads of large files. Run **Developer: Reload Window** after changing it: the outline is registered when the extension starts.
+`true`: the extension builds the **Scientific Data Structure** outline in the Scientific Data Viewer side bar (see [The outline](exploring-data.md#the-outline-scientific-data-structure)). `false`: no outline, slightly faster loads of large files. Run **Developer: Reload Window** after changing it: the outline is registered when the extension starts.
 
 ## Display
 
@@ -268,7 +268,7 @@ The order in which xarray engines are tried for NetCDF files (`.nc`, `.nc4`, `.n
 
 Type `boolean`, default `true`.
 
-`true`: the **Attributes** section of a group shows nested attributes (for example a Zarr `.zattrs` holding JSON objects) as a tree whose branches open and close. `false`: a flat `name : value` list. Variable and coordinate attributes are always a flat list. See [issue #120](https://github.com/etienneschalk/scientific-data-viewer/issues/120).
+`true`: the **Attributes** sections (of groups, coordinates and variables) and the **Xarray Encoding** sections show nested values (for example a Zarr `.zattrs` holding JSON objects) as a tree whose branches open and close; the outline follows. `false`: a flat `name : value` list. Before 0.15.0, only group attributes were shown as a tree. See [issue #120](https://github.com/etienneschalk/scientific-data-viewer/issues/120).
 
 ### `scientificDataViewer.showLoadTimeInLocalTime`
 

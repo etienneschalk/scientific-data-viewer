@@ -14,7 +14,7 @@ This page lists the ways to open a file, folder, archive or remote Zarr store in
 | Command Palette                 | Run **Scientific Data Viewer: Open Scientific Data Viewer** and pick one or more files, or **Open Scientific Data Viewer (Folder)** and pick folders.         | The file dialog has a filter per format.                                                           |
 | Open With                       | Right-click a file, **Open With...**, then choose the viewer, or run **View: Reopen Editor With...** on an open file.                                         | Use it when another editor is the default for the extension.                                       |
 | URL of a remote Zarr store      | Run **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...** and paste an `https://`, `http://`, `s3://` or `gs://` URL.                                 | See [Remote Zarr stores](#remote-zarr-stores).                                                     |
-| Remote Data view                | In the Explorer side bar, **Remote Data (Zarr)**: unfold a STAC catalog down to a Zarr asset and click it.                                                    | See [Remote Zarr stores](#remote-zarr-stores).                                                     |
+| Remote Data view                | In the Scientific Data Viewer side bar (Activity Bar icon), **Remote Data (Zarr)**: unfold a STAC catalog down to a Zarr asset and click it.                  | See [Remote Zarr stores](#remote-zarr-stores).                                                     |
 
 The context menu entry **Open Scientific Data Viewer** appears for these extensions: `.nc`, `.netcdf`, `.nc4`, `.cdf`, `.h5`, `.hdf5`, `.zarr`, `.grib`, `.grib2`, `.grb`, `.grb2`, `.tif`, `.tiff`, `.geotiff`, `.jp2`, `.jpeg2000`, `.zip`.
 
@@ -52,7 +52,7 @@ The archive can hold the store at its root or in a sub-folder (the viewer takes 
 A Zarr store on a server opens without downloading it: the viewer reads its metadata, then only the chunks each plot needs. Open one:
 
 - by URL, with **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...** (`https://`, `http://`, `s3://bucket/...`, `gs://bucket/...`);
-- from a STAC catalog, with the **Remote Data (Zarr)** view of the Explorer side bar (ESA EOPF Sentinel products and Copernicus Marine by default).
+- from a STAC catalog, with the **Remote Data (Zarr)** view of the **Scientific Data Viewer** side bar (its icon in the Activity Bar) (ESA EOPF Sentinel products and Copernicus Marine by default).
 
 The store opens in a tab as a local store does. The decoding settings, **Reopen raw** and `engineBackendKwargs` apply to it. It needs the Python packages `fsspec` and `aiohttp`, and consolidated metadata. Its plots have a download budget, `scientificDataViewer.remote.maxDownloadMB` (64 MB). Stores behind a login need credentials saved with **Add Credentials for a Remote Store...**.
 

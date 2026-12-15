@@ -617,7 +617,7 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 
 ### 10.3 P2 as implemented (0.15.0)
 
-**Built**: the **Remote Data (Zarr)** view of the Explorer (`src/remote/RemoteDataView.ts`, STAC client `src/remote/stac.ts`): catalogs from `scientificDataViewer.remote.catalogs`, STAC API and static catalogs, 20 items per page with **Load more…**, items with date and cloud cover, Zarr assets that open the product root at their group, the search of an API collection, **Recent**, **Copy URL**, **Add STAC Catalog...**. Details: the 0.15.0 entry of [`CHANGELOG.md`](../../CHANGELOG.md); test procedure: M14-M19 of [`docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`](../v0.15/MANUAL_TEST_PLAN_0.15.0.md).
+**Built**: the **Remote Data (Zarr)** view, in the extension's own side bar since 2026-12-15 (question 4 of § 12), first in the Explorer (`src/remote/RemoteDataView.ts`, STAC client `src/remote/stac.ts`): catalogs from `scientificDataViewer.remote.catalogs`, STAC API and static catalogs, 20 items per page with **Load more…**, items with date and cloud cover, Zarr assets that open the product root at their group, the search of an API collection, **Recent**, **Copy URL**, **Add STAC Catalog...**. Details: the 0.15.0 entry of [`CHANGELOG.md`](../../CHANGELOG.md); test procedure: M14-M19 of [`docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md`](../v0.15/MANUAL_TEST_PLAN_0.15.0.md).
 
 **Choices made for P2**, again the least code where the design left a choice:
 
@@ -701,7 +701,7 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 1. **Default budget**: 64 MB uncompressed (the prototype's), or 100 MB?
 2. **P1 panel identity**: accept `createWebviewPanel` + serializer (known APIs), or wait for the P0 file-system-provider spike?
 3. **`engines.vscode` floor**: bump to `^1.82` for `fetch` in P2, or stay on `https.request`?
-4. **Where should the Remote Data view live**: the Explorer side bar (discoverable, crowded) or its own activity bar icon (needs an icon)?
+4. **Where should the Remote Data view live**: the Explorer side bar (discoverable, crowded) or its own activity bar icon (needs an icon)? **Decided 2026-12-15**: its own Activity Bar icon (the monochrome tab icon), whose side bar also takes the Scientific Data Structure outline from the Explorer.
 5. **Ship Planetary Computer by default**? Its stores open since P3 (§ 10.4); it is still added by hand (**Add STAC Catalog...**).
 6. **EOPF**: is the rolling one-year sample archive a stable enough flagship example, or should the walkthrough use a fixed product we know will stay (e.g. a dynamical.org analysis store)?
 7. ~~**Release vehicle**: P1 alone, or P1 + P2 together?~~ Decided on 2026-12-11: **0.15.0**, with P1 and P2 together.

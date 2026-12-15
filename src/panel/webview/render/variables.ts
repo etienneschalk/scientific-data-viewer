@@ -89,7 +89,7 @@ export function renderGroupDimensions(
  * Renders a nested attributes object as a collapsible tree (for Zarr .zattrs and similar).
  * Used when nestedAttributesView feature flag is on.
  */
-export function renderAttributesTree(
+function renderAttributesTree(
     attrsObj: Record<string, unknown>,
     idParts: string[],
 ): string {
@@ -169,7 +169,7 @@ export function countBadge(count: number): string {
 }
 
 /** Flat `name : value` rows; `itemKind` is the id part of each row. */
-export function renderKeyValueItems(
+function renderKeyValueItems(
     entries: Record<string, unknown>,
     parentId: string,
     itemKind: 'attribute' | 'encoding-entry',
@@ -183,6 +183,24 @@ export function renderKeyValueItems(
             ),
         )
         .join('');
+}
+
+/**
+ * Content of an Attributes or Xarray Encoding section (of a group or a
+ * variable): a collapsible tree when `nested` (setting nestedAttributesView),
+ * else flat rows. Ids follow the outline: `[...parentIdParts, sectionId,
+ * 'attr', key]` for the tree, `[...parentIdParts, itemKind, name]` for rows.
+ */
+export function renderEntries(
+    entries: Record<string, unknown>,
+    parentIdParts: string[],
+    sectionId: 'attributes' | 'encoding',
+    itemKind: 'attribute' | 'encoding-entry',
+    nested: boolean,
+): string {
+    return nested
+        ? renderAttributesTree(entries, [...parentIdParts, sectionId])
+        : renderKeyValueItems(entries, joinId(parentIdParts), itemKind);
 }
 
 /**
@@ -231,6 +249,7 @@ function renderVariableDetails(
     groupName: string,
     kind: 'coordinate' | 'variable',
     dataVariable: string,
+    nested: boolean,
 ): string {
     const shapeStr = variable.shape ? `(${variable.shape.join(', ')})` : '';
     const dimsStr = variable.dimensions
@@ -241,7 +260,8 @@ function renderVariableDetails(
     const sizeStr = variable.size_bytes
         ? formatFileSize(variable.size_bytes)
         : 'Empty';
-    const baseId = joinId(['data-group', groupName, kind, variable.name]);
+    const baseIdParts = ['data-group', groupName, kind, variable.name];
+    const baseId = joinId(baseIdParts);
     const attributes = variable.attributes ?? {};
     const encoding = variable.encoding ?? {};
     const attributeCount = Object.keys(attributes).length;
@@ -255,7 +275,7 @@ function renderVariableDetails(
             ? renderVariableSection(
                   joinId([baseId, 'attributes']),
                   'Attributes',
-                  /*html*/ `<div class="attributes-container">${renderKeyValueItems(attributes, baseId, 'attribute')}</div>`,
+                  /*html*/ `<div class="attributes-container">${renderEntries(attributes, baseIdParts, 'attributes', 'attribute', nested)}</div>`,
                   { open: true, count: attributeCount },
               )
             : '',
@@ -271,7 +291,7 @@ function renderVariableDetails(
             ? renderVariableSection(
                   joinId([baseId, 'encoding']),
                   'Xarray Encoding',
-                  /*html*/ `<div class="attributes-container">${renderKeyValueItems(encoding, baseId, 'encoding-entry')}</div>`,
+                  /*html*/ `<div class="attributes-container">${renderEntries(encoding, baseIdParts, 'encoding', 'encoding-entry', nested)}</div>`,
                   { open: false, count: encodingCount, encoding: true },
               )
             : '',
@@ -301,18 +321,21 @@ function renderVariableDetails(
 export function renderCoordinateVariable(
     variable: VariableInfo,
     groupName: string,
+    nested: boolean,
 ): string {
     return renderVariableDetails(
         variable,
         groupName,
         'coordinate',
         variable.name,
+        nested,
     );
 }
 
 export function renderDataVariable(
     variable: VariableInfo,
     groupName: string,
+    nested: boolean,
 ): string {
     // For datatree variables, use full path (group/variable) for plotting
     const fullVariableName = dataVariablePath(groupName, variable.name);
@@ -321,6 +344,7 @@ export function renderDataVariable(
         groupName,
         'variable',
         fullVariableName,
+        nested,
     );
 }
 

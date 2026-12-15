@@ -38,7 +38,7 @@ Where to look:
 - **Dimension slices**: click **Settings** of the variable. A panel opens on the tab **This variable**; under **Dimension slices**, each dimension has three boxes **start : stop : step**. A single index is a number in **start** with **stop** empty. **Reset** next to **Dimension slices** empties them; **Escape** closes the panel.
 - **How this file was opened** is the first entry of the **Troubleshooting** section, the last section of the viewer.
 - **Show Extension Logs** (command palette) shows what the backend did.
-- **The Remote Data view** is the last view of the Explorer side bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>): **Remote Data (Zarr)**. Fold the folder view to give it room. Its title bar shows its buttons when the mouse is over the view: **Open Remote Dataset (Zarr URL)...** (link), **Add STAC Catalog...** (+), **Refresh Remote Data** (circular arrow) and **Collapse All**.
+- **The Remote Data view** is in the extension's own side bar: click the Scientific Data Viewer icon in the Activity Bar (far left), then **Remote Data (Zarr)**. While a viewer tab is active, the **Scientific Data Structure** outline sits above it. Its title bar shows its buttons when the mouse is over the view: **Open Remote Dataset (Zarr URL)...** (link), **Add STAC Catalog...** (+), **Refresh Remote Data** (circular arrow) and **Collapse All**.
 
 ## M1 — The command and its input box
 
@@ -58,8 +58,9 @@ Where to look:
 4. **Xarray HTML Representation**: a DataTree with `/conditions`, `/measurements`, `/quality`, and `/measurements/reflectance (31)`.
 5. **Troubleshooting > How this file was opened**: the call starts with `xarray.open_datatree(` and the URL, followed by `# remote store (fsspec HTTP)`, then `engine='zarr',` and `create_default_indexes=False,  # viewer (remote store)`. **Copy** it, paste it in a Python console with `fsspec` and `aiohttp`: it opens the product.
 6. Click **Reopen raw**: **Decoding: raw (no CF decoding)**; in the card **Group: /measurements/reflectance/r60m**, `b04` is `uint16` (it was `float64`). Click **Reopen decoded**.
-7. The **Data Structure** view (outline, left) lists the groups. Clicking one scrolls to it.
-8. Run the command again with the same URL: the same tab comes to the front, no second tab opens.
+7. The **Scientific Data Structure** view (the outline, in the Scientific Data Viewer side bar, not in the Explorer) lists the groups. Clicking one scrolls to it.
+8. In the card **Group: /measurements/reflectance/r60m**, open `b04`: **Attributes** shows `_eopf_attrs` as a branch; click it: `add_offset`, `coordinates`, `dimensions`, `dtype`, `fill_value`, `long_name`... **Xarray Encoding** shows `preferred_chunks` as a branch. In the outline, `b04` > **Attributes** > `_eopf_attrs` has children; click one: the page scrolls to it. Set `scientificDataViewer.nestedAttributesView` to `false`, click **Refresh**: one flat row `_eopf_attrs : {…}`. Set it back to `true`.
+9. Run the command again with the same URL: the same tab comes to the front, no second tab opens.
 
 ## M3 — Plot a Sentinel-2 band
 
@@ -149,7 +150,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 
 ## M14 — The Remote Data view: catalogs and collections
 
-1. Unfold **Remote Data (Zarr)**: two catalogs, **ESA EOPF Sentinel Zarr Samples** (`stac.core.eopf.eodc.eu` in grey) and **Copernicus Marine** (`stac.marine.copernicus.eu`). If you opened remote stores in M1-M13, a **Recent** node comes first (M19).
+1. Click the Scientific Data Viewer icon in the Activity Bar: the side bar shows **Remote Data (Zarr)**, and the Explorer no longer has it, nor the outline. Two catalogs, **ESA EOPF Sentinel Zarr Samples** (`stac.core.eopf.eodc.eu` in grey) and **Copernicus Marine** (`stac.marine.copernicus.eu`). If you opened remote stores in M1-M13, a **Recent** node comes first (M19).
 2. Unfold **ESA EOPF Sentinel Zarr Samples**: 16 collections, each with its title and its id in grey, from **Sentinel-2 Level-2A** (`sentinel-2-l2a`) to **Sentinel-2 Level-2A (Zarr3)** (`sentinel-2-l2a-zarr3`). Hover one: its title in bold and the start of its description.
 3. Hover **Sentinel-2 Level-2A**: a magnifier shows at the right of the row (M16).
 
@@ -217,7 +218,7 @@ With an account on a service with a private Zarr store: an S3 bucket of yours (A
 5. Troubleshooting > **How this file was opened**: the URL is followed by `# remote store (fsspec HTTP, credentials of <target>)`, or `(obstore S3, credentials of <target>)` for S3 keys. Search the page (**Ctrl+F**) and **Show Extension Logs** for a few characters of the secret: not found.
 6. Plot a variable with a slice: it works like a public store, the download budget included.
 7. Run **Add Credentials for a Remote Store...** again for the same target with a wrong secret, then click **Refresh**: `<host> refused the credentials saved for <target> (HTTP 403) …` (or 401), suggestion `Check them: … replaces them, Remove Credentials for a Remote Store... deletes them…`.
-8. Explorer > **Remote Data (Zarr)** > `...` in the view title > **Remove Credentials for a Remote Store...**: the list shows `<target>` with its kind; pick it. `Credentials removed for <target>.` **Refresh**: refused anonymous access again.
+8. Scientific Data Viewer side bar > **Remote Data (Zarr)** > `...` in the view title > **Remove Credentials for a Remote Store...**: the list shows `<target>` with its kind; pick it. `Credentials removed for <target>.` **Refresh**: refused anonymous access again.
 9. Open **ERA5**: it opens as before; its open report says `(fsspec HTTP)`, without credentials.
 10. With S3 keys and your own interpreter without `obstore` (the one of M12 step 2): `Opening <URL> with S3 keys needs the Python package obstore.`, and **Install obstore** in the troubleshooting list.
 

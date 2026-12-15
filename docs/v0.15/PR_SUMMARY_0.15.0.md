@@ -8,7 +8,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 
 | Change                       | Effect                                                                                                                                                                                                                                                     |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remote Data view             | Explorer view: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets                                                                                                                     |
+| Remote Data view             | View of the extension's side bar: STAC catalogs (`remote.catalogs`: EOPF API, Copernicus Marine static) > collections > items (20 per page) > Zarr assets                                                                                                  |
 | Open at a group              | A group or band asset opens the whole product (only its root has consolidated metadata), scrolled to the group (URI fragment)                                                                                                                              |
 | Search                       | Magnifier of a STAC API collection: period, area, least cloudy or most recent first; results first under the collection                                                                                                                                    |
 | Recent, Copy URL             | Last 10 remote stores opened (view or URL); Copy URL on every node; **Add STAC Catalog...** writes the user settings                                                                                                                                       |
@@ -34,6 +34,9 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | `publish.sh`                 | `VSCE_CMD` is `./node_modules/.bin/vsce` when present, then a global `vsce`, then `npx @vscode/vsce`: 4.5 s to package, not 46 s                                                                                                                           |
 | Demo video                   | Made again before the remote data (artefact, not committed): 84.5 s, 8.8 MB; GIF of 40–60 s, 2.8 MB                                                                                                                                                        |
 | Security review              | Secrets out of plot errors and logs (`RemoteReadError`, `redact`), `NETRC` off, tokens and passwords over `http://` to this machine only, IPv6 forms of local addresses and catalog search bodies checked                                                  |
+| Own side bar                 | Activity Bar icon `scientificDataViewer`: the outline (from the Explorer) and the Remote Data view, view ids unchanged                                                                                                                                     |
+| Nested attributes            | `nestedAttributesView` also for variable and coordinate attributes and every Xarray Encoding section (`renderEntries`); outline ids follow                                                                                                                 |
+| Search design                | `docs/design/REMOTE_SEARCH.md`: editor tab, form + CQL2 text both ways + polygon + offline map; decisions of 2026-12-15, not built                                                                                                                         |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -107,3 +110,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 25. docs(demo-video): the demo video lasts about 1 min 25 s (made again from the 0.14.1 package)
 26. docs(release): 0.14.1 is folded into 0.15.0: one changelog section, release notes and PR summary
 27. fix(security): credentials out of plot errors and logs, no .netrc passwords, tokens over http:// to this machine only, tighter catalog address checks
+28. feat(ui): own Activity Bar side bar for the outline and Remote Data, nested attributes view for variables and encodings, design of a richer catalog search

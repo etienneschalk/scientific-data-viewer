@@ -38,7 +38,6 @@ function dupIds(all) {
 describe('S7 outline', function () {
     before(async () => {
         await h.setup();
-        await vscode.commands.executeCommand('workbench.view.explorer');
         await vscode.commands.executeCommand('scientificDataViewer.outline.focus').then(undefined, () => {});
     });
 

@@ -8,7 +8,7 @@
 - **Group: /** and **Group: /stations**: each group of the file lists its
   **Dimensions**, **Coordinates**, **Variables** and **Attributes**. Expand a
   variable to see its attributes and its **Xarray Encoding**.
-- **Scientific Data Structure** (Explorer side bar): an outline of the open file.
+- **Scientific Data Structure** (the Scientific Data Viewer icon of the Activity Bar): an outline of the open file.
   Click an entry to scroll the viewer to it.
 
 ## Create a plot

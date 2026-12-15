@@ -550,8 +550,17 @@
                 }
             }
         ],
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "scientificDataViewer",
+                    "title": "Scientific Data Viewer",
+                    "icon": "media/icon_viridis_bold_monochromatic.svg"
+                }
+            ]
+        },
         "views": {
-            "explorer": [
+            "scientificDataViewer": [
                 {
                     "id": "scientificDataViewer.outline",
                     "name": "Scientific Data Structure",
@@ -564,7 +573,7 @@
                     "id": "scientificDataViewer.remoteData",
                     "name": "Remote Data (Zarr)",
                     "type": "tree",
-                    "visibility": "collapsed",
+                    "visibility": "visible",
                     "accessibilityHelpContent": "Scientific Data Viewer - public STAC catalogs and remote Zarr stores opened recently"
                 }
             ]
@@ -858,8 +867,8 @@
                     "type": "boolean",
                     "default": true,
                     "order": 1007,
-                    "description": "Show attributes as a collapsible tree (for Zarr and other formats with nested JSON attributes). On by default.",
-                    "markdownDescription": "When enabled, group attributes are shown as an **expandable/collapsible tree** instead of a flat list. Useful for Zarr (and similar formats) where attributes are stored as nested JSON (e.g. `.zattrs`). **On by default.** Set to `false` to opt out and use the flat list. See [Issue #120](https://github.com/etienneschalk/scientific-data-viewer/issues/120)."
+                    "description": "Show attributes and xarray encoding (groups, coordinates, variables) as a collapsible tree (for Zarr and other formats with nested JSON attributes). On by default.",
+                    "markdownDescription": "When enabled, attributes and **Xarray Encoding** entries (of groups, coordinates and variables) are shown as an **expandable/collapsible tree** instead of a flat list. Useful for Zarr (and similar formats) where attributes are stored as nested JSON (e.g. `.zattrs`). **On by default.** Set to `false` to opt out and use the flat list. See [Issue #120](https://github.com/etienneschalk/scientific-data-viewer/issues/120)."
                 },
                 "scientificDataViewer.facetgridFigsize": {
                     "type": "array",
@@ -888,7 +897,7 @@
                     "default": true,
                     "order": 1009,
                     "description": "Build the Scientific Data Structure outline sidebar. Reload the window after changing this setting.",
-                    "markdownDescription": "When enabled, the extension builds the **Scientific Data Structure** tree in the Explorer sidebar. **On by default.** Set to **false** to skip outline build for faster loads.\n\n**Reload the window** (`Developer: Reload Window`) after changing this setting — the sidebar pane and tree provider are registered at activation."
+                    "markdownDescription": "When enabled, the extension builds the **Scientific Data Structure** tree in the **Scientific Data Viewer** side bar (its icon in the Activity Bar). **On by default.** Set to **false** to skip outline build for faster loads.\n\n**Reload the window** (`Developer: Reload Window`) after changing this setting — the sidebar pane and tree provider are registered at activation."
                 },
                 "scientificDataViewer.orderGroupsAlphabetically": {
                     "type": "boolean",
@@ -1193,7 +1202,7 @@
                         }
                     },
                     "description": "Public STAC catalogs listed in the Remote Data view (user settings only).",
-                    "markdownDescription": "Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the Explorer: a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Catalogs are requested anonymously; a store behind a login opens with credentials saved by **Add Credentials for a Remote Store...**, and Microsoft Planetary Computer stores are signed with its anonymous read tokens. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar."
+                    "markdownDescription": "Public **STAC catalogs** listed in the **Remote Data (Zarr)** view of the **Scientific Data Viewer** side bar (its icon in the Activity Bar): a STAC API (`https://stac.core.eopf.eodc.eu`) or a static `catalog.json`. Expand a catalog to its collections, items and **Zarr assets**; click an asset to open it (no download). Catalogs are requested anonymously; a store behind a login opens with credentials saved by **Add Credentials for a Remote Store...**, and Microsoft Planetary Computer stores are signed with its anonymous read tokens. Read from the **user** settings only (the extension requests these URLs). Add one with **Add STAC Catalog...** in the view's title bar."
                 }
             }
         },

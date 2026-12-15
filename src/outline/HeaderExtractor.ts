@@ -236,6 +236,7 @@ export class HeaderExtractor {
                                     'attributes',
                                     'attribute',
                                     5,
+                                    nestedAttributesView,
                                 ),
                                 this.createKeyValueSection(
                                     'Xarray Encoding',
@@ -244,6 +245,7 @@ export class HeaderExtractor {
                                     'encoding',
                                     'encoding-entry',
                                     5,
+                                    nestedAttributesView,
                                 ),
                             ].filter(
                                 (header): header is HeaderItem =>
@@ -254,62 +256,45 @@ export class HeaderExtractor {
             });
         }
 
-        // Add attributes section (ids follow the webview: flat list, or
-        // collapsible tree when nestedAttributesView is on)
-        const attributes = dataInfo.attributes_flattened[groupName] || {};
-        const attributeEntries = Object.entries(attributes);
-        if (attributeEntries.length > 0) {
-            const sectionIdParts = ['data-group', groupName, 'attributes'];
-            subHeaders.push({
-                label: `Attributes (${attributeEntries.length})`,
-                level: 3,
-                id: HeaderExtractor.joinId(sectionIdParts),
-                children: nestedAttributesView
-                    ? this.createNestedAttributeHeaders(
-                          attributes,
-                          sectionIdParts,
-                          4,
-                      )
-                    : attributeEntries
-                          .filter(
-                              ([attrName]) =>
-                                  attrName && attrName.trim() !== '',
-                          ) // Filter out empty attribute names
-                          .map(([attrName, value]) => ({
-                              label: formatAttributeLabel(attrName, value),
-                              level: 4,
-                              id: HeaderExtractor.joinId([
-                                  'data-group',
-                                  groupName,
-                                  'attribute',
-                                  attrName,
-                              ]),
-                              children: [],
-                          })),
-            });
-        }
-
-        // Add xarray encoding section (same ids as the webview)
-        const encodingSection = this.createKeyValueSection(
-            'Xarray Encoding',
-            dataInfo.encoding_flattened?.[groupName],
-            ['data-group', groupName],
-            'encoding',
-            'encoding-entry',
-            3,
-        );
-        if (encodingSection) {
-            subHeaders.push(encodingSection);
+        // Attributes and xarray encoding sections (ids follow the webview:
+        // flat list, or collapsible tree when nestedAttributesView is on)
+        for (const [label, entries, sectionId, itemKind] of [
+            [
+                'Attributes',
+                dataInfo.attributes_flattened[groupName],
+                'attributes',
+                'attribute',
+            ],
+            [
+                'Xarray Encoding',
+                dataInfo.encoding_flattened?.[groupName],
+                'encoding',
+                'encoding-entry',
+            ],
+        ] as const) {
+            const section = this.createKeyValueSection(
+                label,
+                entries,
+                ['data-group', groupName],
+                sectionId,
+                itemKind,
+                3,
+                nestedAttributesView,
+            );
+            if (section) {
+                subHeaders.push(section);
+            }
         }
 
         return subHeaders;
     }
 
     /**
-     * Header of a flat `name: value` section (attributes or encoding) with
-     * one child per entry, or undefined when there is no entry. Ids are the
-     * webview's: `[...parentIdParts, sectionId]` and
-     * `[...parentIdParts, itemKind, name]`.
+     * Header of a `name: value` section (attributes or encoding) with one
+     * child per entry, or undefined when there is no entry. Ids are the
+     * webview's: `[...parentIdParts, sectionId]`, then
+     * `[...parentIdParts, itemKind, name]` for flat rows, or the nested tree
+     * of `createNestedAttributeHeaders` when `nested`.
      */
     private static createKeyValueSection(
         label: string,
@@ -318,6 +303,7 @@ export class HeaderExtractor {
         sectionId: string,
         itemKind: string,
         level: number,
+        nested: boolean,
     ): HeaderItem | undefined {
         const items = Object.entries(entries ?? {}).filter(
             ([name]) => name && name.trim() !== '',
@@ -329,12 +315,22 @@ export class HeaderExtractor {
             label: `${label} (${items.length})`,
             level,
             id: HeaderExtractor.joinId([...parentIdParts, sectionId]),
-            children: items.map(([name, value]) => ({
-                label: formatAttributeLabel(name, value),
-                level: level + 1,
-                id: HeaderExtractor.joinId([...parentIdParts, itemKind, name]),
-                children: [],
-            })),
+            children: nested
+                ? this.createNestedAttributeHeaders(
+                      Object.fromEntries(items),
+                      [...parentIdParts, sectionId],
+                      level + 1,
+                  )
+                : items.map(([name, value]) => ({
+                      label: formatAttributeLabel(name, value),
+                      level: level + 1,
+                      id: HeaderExtractor.joinId([
+                          ...parentIdParts,
+                          itemKind,
+                          name,
+                      ]),
+                      children: [],
+                  })),
         };
     }
 

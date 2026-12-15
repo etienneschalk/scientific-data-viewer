@@ -128,7 +128,7 @@ npm run compile
 env -u ELECTRON_RUN_AS_NODE npm test
 ```
 
-Expected: a VS Code window opens and closes by itself, and the terminal ends with about 400 passing tests (407 recorded for version 0.15.0) and no failing one. The first run downloads VS Code into `.vscode-test/` (git-ignored); a run takes about 1 minute after that.
+Expected: a VS Code window opens and closes by itself, and the terminal ends with about 400 passing tests (409 recorded for version 0.15.0) and no failing one. The first run downloads VS Code into `.vscode-test/` (git-ignored); a run takes about 1 minute after that.
 
 Three things to know:
 

@@ -273,6 +273,51 @@ suite('HeaderExtractor Test Suite', () => {
                 findById(headers, 'data-group___-___attributes___attr___title'),
             );
         });
+
+        test('nested attributes view: variable attributes and every encoding too', () => {
+            const headers = HeaderExtractor.createDynamicDataViewerHeaders(
+                makeDataInfo({
+                    dimensions_flattened: { '/': { x: 2 } },
+                    coordinates_flattened: { '/': [] },
+                    variables_flattened: {
+                        '/': [
+                            {
+                                name: 't',
+                                dtype: 'float32',
+                                shape: [2],
+                                dimensions: ['x'],
+                                size_bytes: 8,
+                                attributes: { proj: { code: 32632 } },
+                                encoding: { chunks: [2] },
+                            },
+                        ],
+                    },
+                    attributes_flattened: { '/': {} },
+                    encoding_flattened: { '/': { source: 'a.zarr' } },
+                }),
+                { nestedAttributesView: true },
+            );
+            const proj = findById(
+                headers,
+                'data-group___-___variable___t___attributes___attr___proj',
+            );
+            assert.strictEqual(proj?.label, 'proj');
+            assert.deepStrictEqual(
+                proj?.children.map((c) => c.id),
+                [
+                    'data-group___-___variable___t___attributes___attr___proj___attr___code',
+                ],
+            );
+            assert.ok(
+                findById(
+                    headers,
+                    'data-group___-___variable___t___encoding___attr___chunks',
+                ),
+            );
+            assert.ok(
+                findById(headers, 'data-group___-___encoding___attr___source'),
+            );
+        });
     });
 
     test('xarray encoding has its own sections, with the webview ids', () => {

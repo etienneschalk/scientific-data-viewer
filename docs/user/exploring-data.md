@@ -105,9 +105,9 @@ Each coordinate and data variable is a card. Its first row shows the name, the d
 
 A coordinate inherited from a parent group has the attribute `inherited_from`, which names that group (for example `inherited_from : /`).
 
-### Group attributes
+### Nested attributes
 
-With the setting [`nestedAttributesView`](settings.md#scientificdataviewernestedattributesview) on (the default), group attributes that hold JSON objects or lists (frequent in Zarr) show as a tree: click a name to open it; a list shows its number of items, `(3 items)`. With the setting off, they show as flat `name : value` rows, like variable attributes.
+With the setting [`nestedAttributesView`](settings.md#scientificdataviewernestedattributesview) on (the default), attributes that hold JSON objects or lists (frequent in Zarr: every variable of an EOPF Sentinel product has an `_eopf_attrs` object) show as a tree: click a name to open it; a list shows its number of items, `(3 items)`. This applies to the attributes of groups, coordinates and variables, and to every **Xarray Encoding** section (`preferred_chunks`, for example). With the setting off, they show as flat `name : value` rows.
 
 ### The Flags section
 
@@ -144,7 +144,7 @@ The page uses the colors of the current VS Code theme (light, dark, high contras
 
 ## The outline (Scientific Data Structure)
 
-The view **Scientific Data Structure** in the Explorer side bar shows an outline of the file in the active viewer. It is shown while a viewer is the active editor and the setting [`outlineEnabled`](settings.md#scientificdatavieweroutlineenabled) is on. It follows the viewer tab you are on, and remembers which entries you opened in each tab.
+The view **Scientific Data Structure**, in the **Scientific Data Viewer** side bar (its icon in the Activity Bar), shows an outline of the file in the active viewer. It is shown while a viewer is the active editor and the setting [`outlineEnabled`](settings.md#scientificdatavieweroutlineenabled) is on. It follows the viewer tab you are on, and remembers which entries you opened in each tab.
 
 Its entries follow the page:
 

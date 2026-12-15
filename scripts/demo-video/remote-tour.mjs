@@ -32,6 +32,7 @@ const LOGIN_TOKEN = 'sdv-local-test-token'; // pragma: allowlist secret
 
 const row = (text, extra = {}) => main('.monaco-list-row', { text, ...extra });
 const quickPick = (text) => main('.quick-input-widget .monaco-list-row', { text });
+const SIDE_BAR_ICON = main('.activitybar .action-label[aria-label^="Scientific Data Viewer"]');
 const variable = (name, css = '') => viewer(`.variable-plot-controls[data-variable="${name}"] ${css}`);
 const editor = (css = '') => viewer(`.plot-editor ${css}`);
 const sliceBox = (dim, part) =>
@@ -161,11 +162,10 @@ export async function scenario(d) {
     fs.rmSync(SHOTS, { recursive: true, force: true });
     fs.mkdirSync(SHOTS, { recursive: true });
 
-    // 1. The Remote Data view: public STAC catalogs (the folder view folded
-    // to give it the height of the side bar)
-    await d.click(main('.pane-header', { text: 'Remote Data (Zarr)' }));
+    // 1. The Remote Data view: public STAC catalogs, in the side bar of the
+    // extension's icon in the Activity Bar
+    await d.click(SIDE_BAR_ICON);
     await d.waitFor(row('ESA EOPF Sentinel Zarr Samples'), { timeoutMs: 30000 });
-    await d.click(main('.pane-header', { text: 'climate-data' }));
     await d.pause(1500);
     await expand(d, 'ESA EOPF Sentinel Zarr Samples', 'Sentinel-2 Level-2A');
     await shot(d, 'catalog-collections');
@@ -259,8 +259,8 @@ export async function scenario(d) {
     // stores (a view shows its title actions on hover: Collapse All first).
     // One viewer tab at a time: the Director reads the first one it finds.
     await d.press('Control+W', { show: false });
-    await d.hover(main('.pane-header', { text: 'Remote Data (Zarr)' }));
-    await d.click(main('.pane-header .codicon-collapse-all'));
+    await d.hover(main('.part.sidebar'));
+    await d.click(main('.part.sidebar .codicon-collapse-all'));
     await d.pause(1000);
     await expand(d, 'Copernicus Marine', 'GLOBAL_ANALYSISFORECAST_PHY_001_024');
     await expand(d, 'GLOBAL_ANALYSISFORECAST_PHY_001_024', 'Statics (bathymetry)');

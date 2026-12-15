@@ -67,7 +67,7 @@ The page is a list of sections you can open and close. From top to bottom:
 
 Click the row of `tas` in **Group: /**. You should see its **Attributes** (`units`, `long_name`, `standard_name`...), a closed **Xarray Encoding** section and a **Plot** section. Open **Xarray Encoding**: `tas` is stored as packed integers with `scale_factor` and `add_offset`, which xarray decodes for you.
 
-In the Explorer side bar, the **Scientific Data Structure** view shows an outline of the file. Click an entry to scroll the page to it.
+In the **Scientific Data Viewer** side bar (its icon in the Activity Bar), the **Scientific Data Structure** view shows an outline of the file. Click an entry to scroll the page to it.
 
 ## 5. Make a first plot
 
@@ -97,7 +97,7 @@ Slices count from 0 and exclude the stop, as in Python: `0:6` is `isel(time=slic
 - An extension-managed Python 3.13 environment with xarray, matplotlib, the engines for every supported format except Kerchunk, and the packages that read remote Zarr stores (`fsspec`, `aiohttp`, `obstore`).
 - A copy of the sample file in the extension's storage. Open it again at any time with **Scientific Data Viewer: Open Sample File**.
 
-To open your own files, click a supported file in the Explorer: it opens in the viewer as the sample did. To look at public data without downloading it, unfold **Remote Data (Zarr)** at the bottom of the Explorer side bar, or run **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...**.
+To open your own files, click a supported file in the Explorer: it opens in the viewer as the sample did. To look at public data without downloading it, use **Remote Data (Zarr)** in the same side bar, or run **Scientific Data Viewer: Open Remote Dataset (Zarr URL)...**.
 
 ## Next steps
 

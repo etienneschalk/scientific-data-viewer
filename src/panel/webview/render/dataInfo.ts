@@ -22,11 +22,10 @@ import {
 } from './representations';
 import {
     countBadge,
-    renderAttributesTree,
     renderCoordinateVariable,
     renderDataVariable,
+    renderEntries,
     renderGroupDimensions,
-    renderKeyValueItems,
     VariableInfo,
 } from './variables';
 
@@ -230,7 +229,11 @@ function renderGroup(
         coordinates && coordinates.length > 0
             ? coordinates
                   .map((variable) =>
-                      renderCoordinateVariable(variable, groupName),
+                      renderCoordinateVariable(
+                          variable,
+                          groupName,
+                          flags.nestedAttributesView,
+                      ),
                   )
                   .join('')
             : /*html*/ `<p class="muted-text">No coordinates found in this group.</p>`;
@@ -239,24 +242,31 @@ function renderGroup(
     const variablesHtml =
         variables && variables.length > 0
             ? variables
-                  .map((variable) => renderDataVariable(variable, groupName))
+                  .map((variable) =>
+                      renderDataVariable(
+                          variable,
+                          groupName,
+                          flags.nestedAttributesView,
+                      ),
+                  )
                   .join('')
             : /*html*/ `<p class="muted-text">No variables found in this group.</p>`;
 
     // Flat list, or collapsible tree when nestedAttributesView is on
-    const groupId = joinId(['data-group', groupName]);
+    const groupIdParts = ['data-group', groupName];
+    const groupId = joinId(groupIdParts);
     const attributes = data.attributes_flattened?.[groupName] ?? {};
     const attributeCount = Object.keys(attributes).length;
-    let attributesHtml = /*html*/ `<p class="muted-text">No attributes found in this group.</p>`;
-    if (attributeCount > 0) {
-        attributesHtml = flags.nestedAttributesView
-            ? renderAttributesTree(attributes, [
-                  'data-group',
-                  groupName,
+    const attributesHtml =
+        attributeCount > 0
+            ? renderEntries(
+                  attributes,
+                  groupIdParts,
                   'attributes',
-              ])
-            : renderKeyValueItems(attributes, groupId, 'attribute');
-    }
+                  'attribute',
+                  flags.nestedAttributesView,
+              )
+            : /*html*/ `<p class="muted-text">No attributes found in this group.</p>`;
 
     // Collapsed by default; absent when the encoding is not reported
     const encoding = data.encoding_flattened?.[groupName] ?? {};
@@ -299,7 +309,7 @@ function renderGroup(
                     ${section('coordinates', 'Coordinates', coordinatesHtml, coordinateCount)}
                     ${section('variables', 'Variables', variablesHtml, variableCount)}
                     ${section('attributes', 'Attributes', attributesHtml, attributeCount)}
-                    ${encodingCount > 0 ? section('encoding', 'Xarray Encoding', renderKeyValueItems(encoding, groupId, 'encoding-entry'), encodingCount, false) : ''}
+                    ${encodingCount > 0 ? section('encoding', 'Xarray Encoding', renderEntries(encoding, groupIdParts, 'encoding', 'encoding-entry', flags.nestedAttributesView), encodingCount, false) : ''}
                 </div>
             </details>
         </div>

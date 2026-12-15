@@ -487,6 +487,31 @@ suite('Webview script (jsdom)', () => {
         );
     });
 
+    test('nested view: attributes and encoding of variables and groups are trees too, with the outline ids', () => {
+        harness.loadData(sampleDataInfo(), { nestedAttributesView: true });
+
+        const doc = harness.document;
+        const card = 'data-group___-___variable___temperature';
+        const nested = doc.getElementById(
+            `${card}___attributes___attr___nested`,
+        );
+        assert.strictEqual(nested?.tagName, 'DETAILS');
+        assert.ok(
+            doc.getElementById(
+                `${card}___attributes___attr___nested___attr___a___attr___b`,
+            ),
+        );
+        assert.ok(doc.getElementById(`${card}___encoding___attr___chunks`));
+        assert.ok(
+            doc.getElementById('data-group___-___encoding___attr___source'),
+        );
+        assert.strictEqual(
+            doc.querySelector(`[id^="${card}___attribute___"]`),
+            null,
+            'no flat rows left',
+        );
+    });
+
     test('variable card: Attributes, Xarray Encoding and Plot sections', () => {
         harness.loadData(sampleDataInfo(), { nestedAttributesView: false });
 

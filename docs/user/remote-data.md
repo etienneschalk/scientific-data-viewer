@@ -50,9 +50,9 @@ Running the command again with a URL that is already open brings its tab to the 
 
 ## Find a store in a catalog
 
-[STAC](https://stacspec.org) (SpatioTemporal Asset Catalog) is the format most public catalogs of Earth observation and climate data use. The **Remote Data (Zarr)** view, in the Explorer side bar, browses STAC catalogs down to their Zarr stores. Browsing needs no Python: Python starts only when you open a store.
+[STAC](https://stacspec.org) (SpatioTemporal Asset Catalog) is the format most public catalogs of Earth observation and climate data use. The **Remote Data (Zarr)** view, in the **Scientific Data Viewer** side bar (its icon in the Activity Bar), browses STAC catalogs down to their Zarr stores. Browsing needs no Python: Python starts only when you open a store.
 
-The view is the last one of the Explorer side bar, and starts folded. Fold the folder view to give it room. It requests nothing until you unfold a catalog. If you do not need it, right-click its title and choose **Hide**.
+Click the Scientific Data Viewer icon in the Activity Bar (the bar of icons at the far left) to show the view. While a viewer tab is active, the **Scientific Data Structure** outline sits above it. The view requests nothing until you unfold a catalog. If you do not need it, right-click its title and choose **Hide**; drag it onto the Explorer icon if you prefer it there.
 
 Its title bar shows these buttons when the mouse is over the view:
 
