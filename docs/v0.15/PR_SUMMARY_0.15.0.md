@@ -91,3 +91,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 18. fix(remote): the viewer page waits 60 s for a remote plot, like the host; remote-live is optional without its credentials file
 19. docs(remote): remote data in the user, developer and agent guides
 20. Merge branch 'eschalk/v0.14.1' into eschalk/v0.15.0: the changelog ships in the .vsix
+21. docs(demo-video): the demo video lasts about 1 min 25 s (made again from the 0.14.1 package)

@@ -24,6 +24,7 @@ Patch release on top of 0.14.0, on `eschalk/v0.14.1`. No change in the extension
 | Fixed   | `publish.sh`: `VSCE_CMD` is `./node_modules/.bin/vsce` when present, then a global `vsce`, then `npx @vscode/vsce`         |
 | Docs    | `CHANGELOG.md`, `docs/RELEASE_NOTES_0.14.1.md`, `docs/PUBLISHING.md` (install section), this summary                       |
 | Python  | No change; `ENVIRONMENT_REVISION` unchanged                                                                                |
+| Video   | Demo video made again from the 0.14.1 `.vsix` (artefact, not committed): 84.5 s, 8.8 MB; GIF of 40–60 s, 2.8 MB            |
 
 ## Testing
 
