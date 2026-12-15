@@ -138,7 +138,9 @@ def sections(facts: Facts, webview_host_imports: list[str]) -> list[Section]:
         Section(
             "webview-modules",
             "Webview bundle",
-            "Built separately by esbuild into `out/webview/webview.js`, with its own `tsconfig.json` and DOM types. "
+            "Built separately by esbuild into `out/webview/webview.js` (the viewer, from `main.ts`) and "
+            "`out/webview/search.js` (the Advanced Search tab of the Remote Data view, from `searchPage.ts`), with "
+            "their own `tsconfig.json` and DOM types. "
             f"Outside its own folder it imports only {shared}, so the message protocol is the only runtime contract "
             "between the two sides. `plotParams.ts` is the single table of plot controls; `plotSettings.ts` "
             "keeps their values for every level (variable, group, whole file).",

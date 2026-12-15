@@ -28,8 +28,10 @@
 !out/src/**/*.js
 
 # Webview: the esbuild bundle, and the stylesheet read from src/ at runtime
-# (WEBVIEW_STYLESHEET in src/panel/WebviewAssets.ts)
+# (WEBVIEW_STYLESHEET in src/panel/WebviewAssets.ts); the page of the
+# advanced search (SEARCH_SCRIPT in src/remote/searchPanel.ts)
 !out/webview/webview.js
+!out/webview/search.js
 !src/panel/webview/styles.css
 
 # Python backend run by the extension (no tests, tools, sample generators,

@@ -5,10 +5,12 @@ import {
     bboxError,
     datacubeLines,
     fetchJson,
+    isCql2TextApi,
     isPrivateHost,
     isStacApi,
     isZarrMediaType,
     itemDescription,
+    queryableTypes,
     redirectRefusal,
     searchBody,
     zarrAssets,
@@ -277,5 +279,70 @@ suite('STAC helpers Test Suite', () => {
             other.close();
             catalog.close();
         }
+    });
+
+    test("a refused request shows the first line of the server's message", async () => {
+        const server = http.createServer((request, response) => {
+            response.writeHead(500, { 'Content-Type': 'application/json' });
+            response.end(
+                JSON.stringify({
+                    code: 'UnexpectedToken',
+                    description:
+                        "Unexpected token Token('$END', '') at line 1, column 20.\nExpected one of: \n\t* LINESTRING",
+                }),
+            );
+        });
+        await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+        try {
+            const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/search?filter=x`;
+            await assert.rejects(fetchJson(url), (error: Error) => {
+                assert.strictEqual(
+                    error.message,
+                    `HTTP 500 for ${url}: Unexpected token Token('$END', '') at line 1, column 20.`,
+                );
+                return true;
+            });
+        } finally {
+            server.close();
+        }
+    });
+
+    test('CQL2 text support and queryable types', () => {
+        assert.ok(
+            isCql2TextApi({
+                conformsTo: [
+                    'http://www.opengis.net/spec/cql2/1.0/conf/cql2-text',
+                ],
+            }),
+        );
+        assert.ok(
+            !isCql2TextApi({
+                conformsTo: ['https://api.stacspec.org/v1.0.0/item-search'],
+            }),
+        );
+        assert.ok(!isCql2TextApi(undefined));
+        // EOPF Sentinel-2 L2A (2026-12-15): id and geometry have no type
+        assert.deepStrictEqual(
+            queryableTypes({
+                properties: {
+                    id: { title: 'Item ID' },
+                    datetime: { type: 'string', title: 'Acquired' },
+                    geometry: { title: 'Item Geometry' },
+                    'eo:cloud_cover': { type: 'number' },
+                    'sat:relative_orbit': { type: 'integer' },
+                    platform: { type: 'string' },
+                    end_datetime: { type: 'string', format: 'date-time' },
+                },
+            }),
+            {
+                id: 'other',
+                datetime: 'datetime',
+                geometry: 'other',
+                'eo:cloud_cover': 'number',
+                'sat:relative_orbit': 'number',
+                platform: 'string',
+                end_datetime: 'datetime',
+            },
+        );
     });
 });

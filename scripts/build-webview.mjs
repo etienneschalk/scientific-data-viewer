@@ -1,6 +1,8 @@
 // Bundle the webview TypeScript (src/panel/webview/main.ts) into ONE classic
 // script, out/webview/webview.js. A single file is required: exported HTML
-// inlines it (HTMLGenerator.inlineWebviewAssets).
+// inlines it (HTMLGenerator.inlineWebviewAssets). The page of the advanced
+// search of the Remote Data view (src/panel/webview/searchPage.ts) is a
+// second bundle, out/webview/search.js (src/remote/searchPanel.ts).
 //
 //   node scripts/build-webview.mjs          one-off build (npm run compile)
 //   node scripts/build-webview.mjs --watch  rebuild on change
@@ -28,8 +30,11 @@ const supportedExtensions = [
 ];
 
 const options = {
-    entryPoints: [join(root, 'src', 'panel', 'webview', 'main.ts')],
-    outfile: join(root, 'out', 'webview', 'webview.js'),
+    entryPoints: {
+        webview: join(root, 'src', 'panel', 'webview', 'main.ts'),
+        search: join(root, 'src', 'panel', 'webview', 'searchPage.ts'),
+    },
+    outdir: join(root, 'out', 'webview'),
     bundle: true,
     format: 'iife',
     platform: 'browser',

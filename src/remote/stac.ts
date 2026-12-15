@@ -1,5 +1,6 @@
 import * as http from 'http';
 import * as https from 'https';
+import { Queryables } from '../shared/cql2';
 
 /**
  * A small STAC client for the Remote Data view: JSON over HTTP(S), and the
@@ -120,7 +121,12 @@ function request(
                 });
                 response.on('end', () => {
                     if (status < 200 || status >= 300) {
-                        reject(new Error(`HTTP ${status} for ${url}`));
+                        const reason = serverMessage(Buffer.concat(chunks));
+                        reject(
+                            new Error(
+                                `HTTP ${status} for ${url}${reason ? `: ${reason}` : ''}`,
+                            ),
+                        );
                         return;
                     }
                     try {
@@ -142,6 +148,22 @@ function request(
         }
         req.end();
     });
+}
+
+/**
+ * The first line of a JSON error's ``description`` (STAC APIs; a CQL2 syntax
+ * error says where it stopped), at most 300 characters, or ''.
+ */
+function serverMessage(body: Buffer): string {
+    try {
+        const json = JSON.parse(body.toString());
+        const text = [json.description, json.detail, json.message].find(
+            (value) => typeof value === 'string' && value.trim() !== '',
+        );
+        return text ? text.trim().split('\n')[0].slice(0, 300) : '';
+    } catch {
+        return '';
+    }
 }
 
 /** A public host must not send VS Code to a private one (see ``isPrivateHost``). */
@@ -168,6 +190,31 @@ export function findLink(
             (method === undefined ||
                 (link.method ?? 'GET').toUpperCase() === method),
     );
+}
+
+/** A STAC API that takes CQL2 text filters: the advanced search works there. */
+export function isCql2TextApi(landing: StacObject | undefined): boolean {
+    return (landing?.conformsTo ?? []).some((c) =>
+        /\/conf\/cql2-text$/.test(c),
+    );
+}
+
+/** Names and types of a collection's ``queryables`` (a JSON schema). */
+export function queryableTypes(schema: StacObject): Queryables {
+    const types: Queryables = {};
+    for (const [name, value] of Object.entries(schema.properties ?? {})) {
+        const p = record(value);
+        const type = [p.type].flat()[0];
+        types[name] =
+            type === 'number' || type === 'integer'
+                ? 'number'
+                : name === 'datetime' || p.format === 'date-time'
+                  ? 'datetime'
+                  : type === 'string'
+                    ? 'string'
+                    : 'other';
+    }
+    return types;
 }
 
 /**

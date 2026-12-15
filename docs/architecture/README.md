@@ -54,7 +54,7 @@ _Thick borders mark the four classes on the main request path: DataViewerPanel, 
 
 ## 4. Webview bundle
 
-Built separately by esbuild into `out/webview/webview.js`, with its own `tsconfig.json` and DOM types. Outside its own folder it imports only `src/shared/flags.ts`, `src/shared/icons.ts`, `src/shared/ids.ts`, `src/shared/plotLayout.ts` and `src/shared/time.ts`, so the message protocol is the only runtime contract between the two sides. `plotParams.ts` is the single table of plot controls; `plotSettings.ts` keeps their values for every level (variable, group, whole file).
+Built separately by esbuild into `out/webview/webview.js` (the viewer, from `main.ts`) and `out/webview/search.js` (the Advanced Search tab of the Remote Data view, from `searchPage.ts`), with their own `tsconfig.json` and DOM types. Outside its own folder it imports only `src/shared/cql2.ts`, `src/shared/flags.ts`, `src/shared/icons.ts`, `src/shared/ids.ts`, `src/shared/plotLayout.ts` and `src/shared/time.ts`, so the message protocol is the only runtime contract between the two sides. `plotParams.ts` is the single table of plot controls; `plotSettings.ts` keeps their values for every level (variable, group, whole file).
 
 ![Webview bundle](svg/webview-modules.svg)
 

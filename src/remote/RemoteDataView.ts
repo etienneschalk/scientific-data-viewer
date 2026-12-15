@@ -6,16 +6,20 @@ import {
     getRemoteCatalogs,
 } from '../common/config';
 import { promptRemoteDatasetUri, remoteUrlError } from '../common/remote';
+import { Bbox, SearchForm, SearchRequest } from '../shared/cql2';
+import { copyText, openSearchPanel, SearchTarget } from './searchPanel';
 import {
     bboxError,
     datacubeLines,
     fetchJson,
     FetchJson,
     findLink,
+    isCql2TextApi,
     isPrivateHost,
     isStacApi,
     isZarrMediaType,
     itemDescription,
+    queryableTypes,
     resolveHref,
     SEARCH_PERIODS,
     searchBody,
@@ -36,6 +40,11 @@ export const REMOTE_DATA_VIEW_ID = 'scientificDataViewer.remoteData';
 const CMD_REFRESH = 'scientificDataViewer.remote.refresh';
 const CMD_ADD_CATALOG = 'scientificDataViewer.remote.addCatalog';
 const CMD_SEARCH = 'scientificDataViewer.remote.search';
+const CMD_ADVANCED_SEARCH = 'scientificDataViewer.remote.advancedSearch';
+const CMD_EDIT_SEARCH = 'scientificDataViewer.remote.editSearch';
+const CMD_COPY_SEARCH_PYTHON = 'scientificDataViewer.remote.copySearchPython';
+const CMD_COPY_SEARCH_CURL = 'scientificDataViewer.remote.copySearchCurl';
+const REFINE = 'Refine in Advanced Search...';
 const CMD_COPY_URL = 'scientificDataViewer.remote.copyUrl';
 const CMD_OPEN_ASSET = 'scientificDataViewer.remote.openAsset';
 const CMD_LOAD_MORE = 'scientificDataViewer.remote.loadMore';
@@ -79,8 +88,24 @@ export type RemoteNode =
           next: StacLink;
           body?: Record<string, unknown>;
       }
-    | { kind: 'search'; catalog: CatalogRef; label: string }
+    | {
+          kind: 'search';
+          catalog: CatalogRef;
+          label: string;
+          // An advanced search: what Edit Search and Copy as ... reopen
+          saved?: SavedSearch;
+      }
     | { kind: 'message'; text: string };
+
+type CollectionNode = Extract<RemoteNode, { kind: 'collection' }>;
+
+/** The advanced search behind a results node. */
+interface SavedSearch {
+    collection: CollectionNode;
+    target: SearchTarget;
+    request: SearchRequest;
+    form: SearchForm;
+}
 
 export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
     private readonly changed = new vscode.EventEmitter<
@@ -90,6 +115,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
     private children = new Map<RemoteNode | undefined, RemoteNode[]>();
     private parents = new Map<RemoteNode, RemoteNode | undefined>();
     private landings = new Map<string, StacObject>();
+    private queryables = new Map<string, SearchTarget['queryables']>();
 
     constructor(
         private readonly memento: vscode.Memento,
@@ -100,6 +126,7 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
         this.children.clear();
         this.parents.clear();
         this.landings.clear();
+        this.queryables.clear();
         this.changed.fire(undefined);
     }
 
@@ -406,27 +433,111 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
 
     /** Run a search on an API collection; its results become its first child. */
     async search(
-        node: Extract<RemoteNode, { kind: 'collection' }>,
+        node: CollectionNode,
         body: Record<string, unknown>,
         label: string,
     ): Promise<RemoteNode> {
-        const landing =
-            this.landings.get(node.catalog.url) ??
-            (await this.get(node.catalog, node.catalog.url));
-        const searchUrl = resolveHref(
+        const searchUrl = await this.searchHref(node, 'POST');
+        const page = await this.get(node.catalog, searchUrl, body);
+        return this.showResults(node, page, searchUrl, label, body);
+    }
+
+    /** An advanced search: a GET request with a CQL2 text filter. */
+    async searchByUrl(
+        node: CollectionNode,
+        url: string,
+        label: string,
+        saved: SavedSearch,
+    ): Promise<RemoteNode> {
+        const page = await this.get(node.catalog, url);
+        return this.showResults(node, page, url, label, undefined, saved);
+    }
+
+    private async searchHref(
+        node: CollectionNode,
+        method: 'GET' | 'POST',
+    ): Promise<string> {
+        const landing = await this.landing(node.catalog);
+        return resolveHref(
             node.catalog.url,
-            findLink(landing, 'search', 'POST')?.href ??
+            findLink(landing, 'search', method)?.href ??
                 `${node.catalog.url.replace(/\/+$/, '')}/search`,
         );
-        const page = await this.get(node.catalog, searchUrl, body);
+    }
+
+    private async landing(catalog: CatalogRef): Promise<StacObject> {
+        const landing =
+            this.landings.get(catalog.url) ??
+            (await this.get(catalog, catalog.url));
+        this.landings.set(catalog.url, landing);
+        return landing;
+    }
+
+    /** The catalog of the collection takes CQL2 text filters (known once it was loaded). */
+    supportsAdvancedSearch(node: CollectionNode): boolean {
+        return isCql2TextApi(this.landings.get(node.catalog.url));
+    }
+
+    /**
+     * What the search panel of a collection needs: its catalog's GET search
+     * link and the collection's queryables (none when it lists none).
+     */
+    async searchTarget(node: CollectionNode): Promise<SearchTarget> {
+        const landing = await this.landing(node.catalog);
+        if (!isCql2TextApi(landing)) {
+            throw new Error(
+                `${node.catalog.name} does not take CQL2 text filters: use Search Items... instead`,
+            );
+        }
+        let queryables = this.queryables.get(node.url);
+        if (!queryables) {
+            const url = resolveHref(
+                node.url,
+                (
+                    findLink(
+                        node.doc,
+                        'http://www.opengis.net/def/rel/ogc/1.0/queryables',
+                    ) ?? findLink(node.doc, 'queryables')
+                )?.href ?? `${node.url.replace(/\/+$/, '')}/queryables`,
+            );
+            try {
+                queryables = queryableTypes(await this.get(node.catalog, url));
+            } catch (error) {
+                Logger.warn(
+                    `[RemoteData] No queryables for ${node.url}: ${error}`,
+                );
+                queryables = {};
+            }
+            this.queryables.set(node.url, queryables);
+        }
+        return {
+            key: `${node.catalog.url} ${node.doc.id}`,
+            title: node.doc.title ?? node.doc.id ?? node.url,
+            catalogName: node.catalog.name,
+            catalogUrl: node.catalog.url,
+            collectionId: node.doc.id ?? '',
+            searchHref: await this.searchHref(node, 'GET'),
+            queryables,
+        };
+    }
+
+    private async showResults(
+        node: CollectionNode,
+        page: StacObject,
+        pageUrl: string,
+        label: string,
+        body?: Record<string, unknown>,
+        saved?: SavedSearch,
+    ): Promise<RemoteNode> {
         const results: RemoteNode = {
             kind: 'search',
             catalog: node.catalog,
             label: `${label} (${(page.features ?? []).length}${findLink(page, 'next') ? '+' : ''} items)`,
+            saved,
         };
         this.setChildren(
             results,
-            this.items(node.catalog, page, searchUrl, body),
+            this.items(node.catalog, page, pageUrl, body),
         );
         const siblings = (await this.getChildren(node)).filter(
             (child) => child.kind !== 'search',
@@ -543,12 +654,25 @@ export class RemoteDataProvider implements vscode.TreeDataProvider<RemoteNode> {
                 };
                 return more;
             }
-            case 'search':
-                return item(
+            case 'search': {
+                const results = item(
                     node.label,
                     vscode.TreeItemCollapsibleState.Expanded,
                     'search',
+                    node.saved ? 'remoteSearchResults' : undefined,
                 );
+                if (node.saved) {
+                    results.tooltip = new vscode.MarkdownString()
+                        .appendCodeblock(
+                            node.saved.request.filterText || '(no filter)',
+                            'sql',
+                        )
+                        .appendText(
+                            `Sorted by ${node.saved.request.sortby.field}, ${node.saved.request.sortby.direction === 'asc' ? 'ascending' : 'descending'}; ${node.saved.request.limit} per page`,
+                        );
+                }
+                return results;
+            }
             case 'message':
                 return item(
                     node.text,
@@ -638,6 +762,12 @@ function assetItem(
     return zarr;
 }
 
+/** Label of an advanced search's results: its filter on one line, shortened. */
+export function searchLabel(request: SearchRequest): string {
+    const text = request.filterText.replace(/\s+/g, ' ').trim();
+    return `Search · ${text.length > 60 ? `${text.slice(0, 59)}…` : text || 'all items'}`;
+}
+
 /** The URL a node stands for (Copy URL). */
 function nodeUrl(node: RemoteNode): string | undefined {
     switch (node.kind) {
@@ -672,6 +802,44 @@ export function registerRemoteDataView(
     const openRemote = async (uri: vscode.Uri) => {
         await provider.addRecent(uri.with({ fragment: '' }).toString(true));
         await openPanel(uri);
+    };
+
+    /** The search tab of a collection; ``form`` replaces the one shown. */
+    const openAdvanced = async (node: CollectionNode, form?: SearchForm) => {
+        try {
+            const target = await provider.searchTarget(node);
+            openSearchPanel(
+                context.extensionUri,
+                target,
+                form,
+                async (url, request, sent) => {
+                    const results = await provider.searchByUrl(
+                        node,
+                        url,
+                        searchLabel(request),
+                        {
+                            collection: node,
+                            target,
+                            request,
+                            form: sent,
+                        },
+                    );
+                    await view.reveal(results, { expand: true, select: true });
+                    const shown = await provider.getChildren(results);
+                    const items = shown.filter(
+                        (child) => child.kind === 'item',
+                    ).length;
+                    const more = shown.some((child) => child.kind === 'more')
+                        ? '+'
+                        : '';
+                    return `${items}${more} items, in the Remote Data view.`;
+                },
+            );
+        } catch (error) {
+            void vscode.window.showErrorMessage(
+                `Advanced search: ${error instanceof Error ? error.message : error}`,
+            );
+        }
     };
 
     return [
@@ -772,13 +940,45 @@ export function registerRemoteDataView(
                     return;
                 }
                 const sort = await vscode.window.showQuickPick(
-                    ['Most recent first', 'Least cloudy first'],
+                    [
+                        { label: 'Most recent first' },
+                        { label: 'Least cloudy first' },
+                        ...(provider.supportsAdvancedSearch(node)
+                            ? [
+                                  {
+                                      label: '',
+                                      kind: vscode.QuickPickItemKind.Separator,
+                                  },
+                                  {
+                                      label: REFINE,
+                                      description:
+                                          'filters on any property, CQL2 text',
+                                  },
+                              ]
+                            : []),
+                    ],
                     { title, placeHolder: 'Order' },
                 );
                 if (!sort) {
                     return;
                 }
-                const leastCloudy = sort === 'Least cloudy first';
+                if (sort.label === REFINE) {
+                    await openAdvanced(node, {
+                        period:
+                            period.days === undefined
+                                ? null
+                                : { lastDays: period.days },
+                        area: bbox.trim()
+                            ? { bbox: bbox.split(',').map(Number) as Bbox }
+                            : null,
+                        filters: [],
+                        other: [],
+                        sortby: { field: 'datetime', direction: 'desc' },
+                        limit: PAGE_SIZE,
+                    });
+                    return;
+                }
+                const leastCloudy = sort.label === 'Least cloudy first';
                 const label = [
                     'Search',
                     period.label.toLowerCase(),
@@ -811,6 +1011,37 @@ export function registerRemoteDataView(
                     );
                 }
             },
+        ),
+        vscode.commands.registerCommand(
+            CMD_ADVANCED_SEARCH,
+            (node: RemoteNode) =>
+                node?.kind === 'collection' ? openAdvanced(node) : undefined,
+        ),
+        vscode.commands.registerCommand(CMD_EDIT_SEARCH, (node: RemoteNode) =>
+            node?.kind === 'search' && node.saved
+                ? openAdvanced(node.saved.collection, node.saved.form)
+                : undefined,
+        ),
+        ...(
+            [
+                [CMD_COPY_SEARCH_PYTHON, 'python'],
+                [CMD_COPY_SEARCH_CURL, 'curl'],
+            ] as const
+        ).map(([command, format]) =>
+            vscode.commands.registerCommand(
+                command,
+                async (node: RemoteNode) => {
+                    if (node?.kind === 'search' && node.saved) {
+                        const { target, request } = node.saved;
+                        await vscode.env.clipboard.writeText(
+                            copyText(target, request, format),
+                        );
+                        void vscode.window.showInformationMessage(
+                            `Copied the search as ${format === 'python' ? 'Python (pystac-client)' : 'curl'}.`,
+                        );
+                    }
+                },
+            ),
         ),
         vscode.workspace.onDidChangeConfiguration((event) => {
             if (

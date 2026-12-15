@@ -1,6 +1,6 @@
 # v0.15.0 — Manual test plan
 
-About 1 hour 40 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs, M20 a Microsoft Planetary Computer store, which needs a token, and M21 a store behind a login, with your own credentials. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 1 hour 50 minutes. v0.15 opens **public Zarr stores by URL** (remote datasets): M1-M10 test it on real public data, M11-M12 the saved files and the Python packages, M13 that local files still behave as before. M14-M19 test the **Remote Data (Zarr)** view, which finds the stores in public STAC catalogs, M20 a Microsoft Planetary Computer store, which needs a token, M21 a store behind a login, with your own credentials, and M22 the Advanced Search of a collection. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
 
 Everything here reads public data over the internet. Nothing has to be downloaded beforehand, and no account is needed, except for M21.
 
@@ -170,6 +170,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 4. **Order**: `Most recent first`, `Least cloudy first`. Pick **Least cloudy first**.
 5. A progress bar runs under the view title, then a node **Search · last 365 days · area 6.9,43.5,7.2,43.75 · least cloudy (20+ items)** comes first under **Sentinel-2 Level-2A**, unfolded and selected. Its products are on tile `T32TLP`, the least cloudy first (the first ones under 1 % cloud). Its last row is **Load more…**: click it, 20 more come.
 6. Search again: **Any date**, empty area, **Most recent first**. **Search · any date (20+ items)** replaces the first search.
+7. Search again: **Last 30 days**, area `6.9,43.5,7.2,43.75`. The **Order** list ends, after a line, with **Refine in Advanced Search...**: pick it. A tab **Search: Sentinel-2 Level-2A** opens (M22) with **Last 30 days** and **Box** checked, the four fields at `6.9`, `43.5`, `7.2`, `43.75`; nothing is searched yet.
 
 ## M17 — Open a group or a band: the whole product, at the group
 
@@ -222,6 +223,22 @@ With an account on a service with a private Zarr store: an S3 bucket of yours (A
 9. Open **ERA5**: it opens as before; its open report says `(fsspec HTTP)`, without credentials.
 10. With S3 keys and your own interpreter without `obstore` (the one of M12 step 2): `Opening <URL> with S3 keys needs the Python package obstore.`, and **Install obstore** in the troubleshooting list.
 
+## M22 — Advanced Search of a collection
+
+In the Remote Data view, **ESA EOPF Sentinel Zarr Samples** unfolded (M14). Close the tab of M16 step 7 if it is open.
+
+1. Move the mouse over **Sentinel-2 Level-2A**: a funnel shows next to the magnifier. Click it (or right-click > **Advanced Search...**). A tab **Search: Sentinel-2 Level-2A** opens, `ESA EOPF Sentinel Zarr Samples` next to the title. **Period** has **Last 30 days**, **Area** **Whole world**, **Sort** `datetime` `descending`, page size `20`. The **CQL2 filter** box holds `datetime >= TIMESTAMP('<date 30 days ago>T00:00:00Z')`.
+2. **Area** > **Box**: four fields with sliders. Type `6.9`, `43.5`, `7.2`, `43.75`: the sliders follow, and the text gets `AND S_INTERSECTS(geometry, POLYGON((6.9 43.5, 7.2 43.5, 7.2 43.75, 6.9 43.75, 6.9 43.5)))`. Type `8` as west: `west must be left of east (…)` in red, and **Search** is greyed out. Put `6.9` back.
+3. **+ Add filter**: a row with a property list (`id`, `eo:snow_cover`, `eo:cloud_cover`, `view:sun_azimuth`, `view:sun_elevation`). Pick `eo:cloud_cover`, `<`, type `20`: the text gets `AND eo:cloud_cover < 20`. **Sort**: `eo:cloud_cover`, `ascending`.
+4. **Search**: `Searching…`, then `<n> items, in the Remote Data view.` A node **Search · datetime >= TIMESTAMP(… (<n> items)** comes first under **Sentinel-2 Level-2A**, unfolded and selected, the least cloudy product first. The tab stays open.
+5. In the text, add a line `AND (eo:snow_cover < 1 OR view:sun_elevation > 20)`. Under the box: **Other conditions (text only):** with that condition and a `×`. Change the cloud cover value to `30`: the condition stays at the end of the text. Click its `×`: it leaves the text.
+6. Add a line `AND cloudiness < 5`: `Not a queryable of this collection: cloudiness. The catalog would return no item.` Remove the line. Add `AND id LIKE '%T32TLP` (no closing quote): `The text cannot be read (a quote is not closed): the form keeps its last state…`. **Search**: `Search failed: HTTP 500 for …` with the server's parser message. Close the quote.
+7. **Area** > **Polygon**, paste `{"type":"Polygon","coordinates":[[[6.9,43.5],[7.2,43.5],[7.2,43.75],[6.9,43.5]]]}`: the text gets the triangle. Paste `nonsense`: a message in red, **Search** greyed out.
+8. **Copy as Python**: `Copied as Python (pystac-client).` Paste it in a Python file: `Client.open("https://stac.core.eopf.eodc.eu").search(`, `filter="…"` on one line, `filter_lang="cql2-text"`, `method="GET"`. With pystac-client installed it runs and finds the same products. **Copy as curl**: `curl '<URL>'`; run it in a terminal: a JSON `FeatureCollection`.
+9. Open any other tab in the same editor group, then come back to the search tab: the form and the text are as you left them.
+10. On the results node of step 4: the pencil (**Edit Search...**) brings the tab back with the query of those results. Right-click > **Copy Search as Python** and **Copy Search as curl**: the query of those results.
+11. Unfold **Copernicus Marine**: its products have no funnel (a static catalog has no search).
+
 ## Results sheet
 
 | Step | Result (OK / KO + note) | Tester / date |
@@ -247,3 +264,4 @@ With an account on a service with a private Zarr store: an S3 bucket of yours (A
 | M19  |                         |               |
 | M20  |                         |               |
 | M21  |                         |               |
+| M22  |                         |               |

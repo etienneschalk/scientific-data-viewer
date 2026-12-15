@@ -4,7 +4,7 @@ How the viewer page works: the bundle, the entry point, the message bus, the ren
 
 ## Build
 
-The webview code is TypeScript in `src/panel/webview/`, bundled by esbuild into one classic script, `out/webview/webview.js` (`scripts/build-webview.mjs`: entry `main.ts`, `format: 'iife'`, `platform: 'browser'`, `target: 'es2021'`). It must stay one file: an exported HTML page inlines it. The build also defines `__SUPPORTED_EXTENSIONS__` from `contributes.languages` of `package.json` plus `.zip`; the error panel lists them (`SUPPORTED_EXTENSIONS` in `util.ts`).
+The webview code is TypeScript in `src/panel/webview/`, bundled by esbuild into one classic script, `out/webview/webview.js` (`scripts/build-webview.mjs`: entry `main.ts`, `format: 'iife'`, `platform: 'browser'`, `target: 'es2021'`). It must stay one file: an exported HTML page inlines it. The same build writes a second bundle, `out/webview/search.js` (entry `searchPage.ts`): the Advanced Search tab of the Remote Data view, a separate page with its own small message set (see [Advanced Search](extension-host.md#advanced-search)); it shares no module with the viewer but `src/shared/cql2.ts`. The build also defines `__SUPPORTED_EXTENSIONS__` from `contributes.languages` of `package.json` plus `.zip`; the error panel lists them (`SUPPORTED_EXTENSIONS` in `util.ts`).
 
 ```bash
 npm run compile   # build:webview, then tsc for the host, then tsc -p src/panel/webview (type check only)
@@ -13,7 +13,7 @@ npm run watch     # esbuild in watch mode, plus tsc -watch for the host
 
 The folder has its own `tsconfig.json`: DOM types, `strict`, `noEmit`, `types: []` (no Node, no `vscode`). The root `tsconfig.json` excludes `src/panel/webview`. The stylesheet is not bundled: the page loads `src/panel/webview/styles.css` as is (`WEBVIEW_STYLESHEET` in `src/panel/WebviewAssets.ts`).
 
-The bundle imports only its own modules and `src/shared/` (`icons.ts`, `ids.ts`, `time.ts`, `plotLayout.ts`, `flags.ts`), which import nothing. It never imports `vscode` or a host module, so the message protocol is the only contract with the host. A side effect: a few values are written on both sides and must change together, for example the four command ids of `errors.ts` (the host allows them in `WEBVIEW_ALLOWED_COMMANDS`), the plot timeout bounds (`clampPlotTimeout` in `util.ts`, `getPlotTimeoutMs` in `config.ts`), and the estimate of a remote plot (`plotEstimate` in `plotSettings.ts` and `estimate_bytes` in `python/sdv_backend/remote.py`, `sizeText` in `plotEditor.ts` and `_size_text` in the same file).
+The bundles import only their own modules and `src/shared/` (`icons.ts`, `ids.ts`, `time.ts`, `plotLayout.ts`, `flags.ts`, `cql2.ts`), which import nothing. It never imports `vscode` or a host module, so the message protocol is the only contract with the host. A side effect: a few values are written on both sides and must change together, for example the four command ids of `errors.ts` (the host allows them in `WEBVIEW_ALLOWED_COMMANDS`), the plot timeout bounds (`clampPlotTimeout` in `util.ts`, `getPlotTimeoutMs` in `config.ts`), and the estimate of a remote plot (`plotEstimate` in `plotSettings.ts` and `estimate_bytes` in `python/sdv_backend/remote.py`, `sizeText` in `plotEditor.ts` and `_size_text` in the same file).
 
 ## Start-up: `main.ts`
 

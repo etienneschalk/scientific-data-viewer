@@ -105,11 +105,23 @@ The collections of a STAC API (EOPF) can be searched:
 1. Click the magnifier at the right of the collection row (it shows when the mouse is over the row), or right-click the row and choose **Search Items...**.
 2. **Acquired in**: pick `Last 7 days`, `Last 30 days`, `Last 365 days` or `Any date`.
 3. **Area: west,south,east,north in degrees (empty: whole world)**: type four numbers, for example `6.9,43.5,7.2,43.75` (Nice), or nothing. The box checks them while you type: `Four numbers: west,south,east,north (degrees), e.g. 6.9,43.5,7.2,43.75`, `South must be below north, both between -90 and 90`, `West and east between -180 and 180`.
-4. **Order**: pick `Most recent first` or `Least cloudy first`.
+4. **Order**: pick `Most recent first` or `Least cloudy first`. The last choice, **Refine in Advanced Search...**, opens the Advanced Search tab with the period and area of steps 2 and 3 instead (catalogs that take CQL2 filters only, see below).
 
 A progress bar runs under the view title. Then a row such as **Search · last 365 days · area 6.9,43.5,7.2,43.75 · least cloudy (20+ items)** comes first under the collection, unfolded and selected. `20+` means there are more pages: **Load more…** ends the list. A new search of the same collection replaces the previous one.
 
-Static catalogs (Copernicus Marine) have no search. To find a product among the rows already shown, click in the view and type: the tree filter of VS Code finds the matching rows.
+Static catalogs (Copernicus Marine) have no search. To find a product among the rows already shown, click in the view and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>: VS Code's find box highlights the matching rows. Typing without the find box only jumps to the first name that starts with the letters typed.
+
+### Advanced Search
+
+Catalogs whose search takes CQL2 text filters (EOPF, Planetary Computer) also have an **Advanced Search**: click the funnel at the right of the collection row, or right-click it and choose **Advanced Search...**. A tab **Search: Sentinel-2 Level-2A** opens, one per collection:
+
+- **Period**: the last N days, or a date range (UTC days, each end optional), or any date.
+- **Area**: the whole world, a box (four number fields, each with a slider), or a polygon pasted as GeoJSON (a `Polygon`, a `Feature`, or the first feature of a `FeatureCollection`) or WKT, for example from geojson.io or QGIS. A box across the 180th meridian is refused: draw it as a polygon, or search each side.
+- **Filters**: **+ Add filter** adds a row: a property of the collection (its queryables: for EOPF Sentinel-2, `eo:cloud_cover`, `eo:snow_cover`, `view:sun_azimuth`, `view:sun_elevation`, `id`), an operator and a value. `like` looks for the text anywhere (`T32TLP` finds the items of that Sentinel-2 tile); `in` takes values separated by commas.
+- **Sort** on a property, ascending or descending, and the page size.
+- **CQL2 filter**: the text the form writes, the query that is sent. You can edit it: what the form can show fills the form, the rest (an `OR`, a `NOT`, a function) is listed under **Other conditions (text only)**, each with a remove button, and kept when the form changes. A name that is not a property of the collection gets a warning: the catalog would return no item, without an error. While the text cannot be read (a quote or a bracket not closed), the form keeps its last state; **Search** sends the text as it is, and the catalog's error message shows under the buttons.
+
+**Search** puts the results under the collection, like the quick search, as a row such as **Search · eo:cloud_cover < 10 AND id LIKE '%T32TLP%' (8 items)**; the tab stays open to change the query and search again. On that row, the pencil (**Edit Search...**) opens the tab with its query, and the right-click menu has **Copy Search as Python** (pystac-client) and **Copy Search as curl**, the same query for a notebook or a terminal. **Copy as Python** and **Copy as curl** in the tab copy the query as it is in the tab.
 
 ### See what a store holds before opening
 
@@ -308,7 +320,7 @@ Not tested yet behind a corporate proxy: the catalog requests, and the stores op
 - **Zarr only, with consolidated metadata.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata (`.zmetadata`, or `consolidated_metadata` in `zarr.json`) shows nothing: `The store at <URL> shows no variable and no group.` Only the provider can fix it (`zarr.consolidate_metadata`).
 - **Every plot opens the store again** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
 - **Tabs are not restored** after a window reload: open the store again from **Recent**.
-- **Search only on STAC APIs**, by date, area and cloud cover. No preview of an item (thumbnail, footprint on a map).
+- **Search only on STAC APIs**: by date, area and cloud cover; the Advanced Search, with any property of the collection, only where the catalog takes CQL2 text filters. No map to draw an area, no saved searches, no preview of an item (thumbnail, footprint on a map).
 - **Cheaper plots are listed, not applied.** Stores at another URL (Copernicus Marine's **downsampled4** next to **static**) are not proposed, nor overview levels that are not sibling groups.
 - **Credentials are typed in the extension**, one set per bucket or server: no AWS profiles, `.netrc` or `gcloud` login. Tokens that expire (after minutes or hours on some services) must be saved again when the server refuses them. The credentials were tested against local servers only (a token, a password, S3 Signature V4), not against real cloud services, and on Linux only, not with the macOS and Windows keychains.
 - **Private addresses are told by the URL only**: a public host name that points to a private address is not detected.

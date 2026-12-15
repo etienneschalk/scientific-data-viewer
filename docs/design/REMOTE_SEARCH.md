@@ -1,6 +1,6 @@
 # Remote Data search: richer queries — design
 
-Status: **design agreed, not built** (2026-12-15): the maintainer's answers are in § 8. Follows the search of P2 in [`REMOTE_ZARR.md`](REMOTE_ZARR.md) (§ 6.1, § 10.3).
+Status: **S1 built** (2026-12-15, in 0.15.0, not released; § 9 lists where it differs from this design); S2 and S3 not started. The maintainer's answers are in § 8. Follows the search of P2 in [`REMOTE_ZARR.md`](REMOTE_ZARR.md) (§ 6.1, § 10.3).
 
 ## 0. TL;DR
 
@@ -45,6 +45,8 @@ What the EOPF server did with real requests:
 | `POST` with a CQL2 **text** filter in the body                                                                             | **0 items, no error**                                                           |
 | `GET`, unknown property (`cloudiness < 5`)                                                                                 | **0 items, no error**, after 4.4 s                                              |
 | `GET`, syntax error (`eo:cloud_cover < 5 AND`)                                                                             | HTTP 500 with the parser's message: `Unexpected token ... Expected one of: ...` |
+| `GET`, a line break between two terms                                                                                      | HTTP 500: `No terminal matches '\n'` (a space or a tab works)                   |
+| `GET`, `BBOX(...)` as the area; `BETWEEN a AND b`                                                                          | **0 items, no error**                                                           |
 | `q=Nice` (free-text extension)                                                                                             | Ignored: the items of an unfiltered search                                      |
 | Sort on `view:sun_elevation`                                                                                               | Works                                                                           |
 
@@ -226,3 +228,17 @@ About 250 lines with its tests, estimated.
 2. **Text**: both ways. The user can write conditions the form does not offer; the form shows what it can (§ 3.2, § 4.5).
 3. **Map**: the offline outline is enough (§ 3.5).
 4. **Quick search**: kept as it is; its last step also offers **Refine in Advanced Search...**, or runs the simple query (§ 3.1.1).
+
+## 9. As built (S1, 2026-12-15)
+
+Where the code differs from §§ 3–4, after a live check on EOPF:
+
+- **No `BBOX(…)` and no `BETWEEN`**: EOPF returns 0 items for both, without an error (§ 2). A box is written as its five-corner `POLYGON`, and numbers get `=`, `<>`, `<`, `<=`, `>`, `>=`, `in`; strings `=`, `<>`, `like`, `in`; other datetime queryables `=`, `<`, `<=`, `>`, `>=`. Typed by hand, both stay in **Other conditions** (the `AND` of `BETWEEN` is still not a split point).
+- **Period ends are `TIMESTAMP('…T00:00:00Z')` only**, the end date written as `<` the next day; `DATE(…)` is not read back.
+- **`west > east` is refused**, not allowed: the box is written as a polygon, and a polygon from 170 to -170 covers the rest of the world. The message says to draw a polygon or search each side.
+- **Four sliders, one per side** (step 0.1), each kept in step with its number field, instead of one double slider per axis.
+- **The text is sent on one line**: line breaks become spaces (EOPF answers HTTP 500 to a line break). The box keeps them.
+- **Copy as Python passes `method="GET"`**: pystac-client sends a POST by default, and EOPF finds nothing for CQL2 text in a POST body.
+- A pasted polygon with an open ring is closed, not refused.
+
+Code: `src/shared/cql2.ts` (query model, text both ways, polygon parsing, GET URL, Python and curl), `src/panel/webview/searchPage.ts` (page, bundled as `out/webview/search.js`), `src/remote/searchPanel.ts` (one editor tab per collection), `src/remote/RemoteDataView.ts` (commands, queryables, results nodes), `src/remote/stac.ts` (`isCql2TextApi`, `queryableTypes`, server messages in HTTP errors).

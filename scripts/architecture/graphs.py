@@ -54,6 +54,7 @@ HOST_LAYERS = [
         "panel/HTMLGenerator",
         "panel/ThemeManager",
         "python/DataProcessor",
+        "remote/searchPanel",
     ],
     [
         "panel/communication/MessageTypes",
@@ -76,6 +77,7 @@ HOST_LAYERS = [
         "shared/time",
         "shared/plotLayout",
         "shared/flags",
+        "shared/cql2",
     ],
 ]
 # The main request path, drawn with a thick border

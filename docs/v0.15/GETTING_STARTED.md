@@ -11,7 +11,7 @@ It is built on `main` (v0.14.0, released 2026-12-11). Remote stores go through 0
 | Time you have | Do this                                                                                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **15 min**    | Read the TL;DR and **Upgrade notes** of the [release notes](../RELEASE_NOTES_0.15.0.md), and [§ What could break users](#what-could-break-users). Run the [automated checks](#automated-checks). |
-| **2 h**       | Add the [manual test plan](./MANUAL_TEST_PLAN_0.15.0.md) (about 1 h 40, real public data; M21 needs an account) and a review of [the high-risk code](#review).                                   |
+| **2 h**       | Add the [manual test plan](./MANUAL_TEST_PLAN_0.15.0.md) (about 1 h 50, real public data; M21 needs an account) and a review of [the high-risk code](#review).                                   |
 | **More**      | The [design](../design/REMOTE_ZARR.md): public catalogs, measurements on 13 stores, findings, phases, and § 10.2 to § 10.5 (what P1 to P4 built, and the choices made).                          |
 
 ---
@@ -72,7 +72,7 @@ Not worth a slow read: the docs, `docs/architecture/` (generated), `package.json
 ```bash
 source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
-env -u ELECTRON_RUN_AS_NODE npm test                       # 409 passing (25 in test/suite/remote/)
+env -u ELECTRON_RUN_AS_NODE npm test                       # 430 passing (36 in test/suite/remote/)
 .venv/bin/python -m pytest python/tests -q                  # 448 passed (37 of them in test_remote.py, offline)
 .venv/bin/python scripts/architecture/generate.py --check
 pre-commit run --all-files

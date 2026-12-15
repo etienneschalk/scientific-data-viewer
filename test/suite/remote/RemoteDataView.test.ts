@@ -3,7 +3,10 @@ import * as vscode from 'vscode';
 import {
     RemoteDataProvider,
     RemoteNode,
+    searchLabel,
 } from '../../../src/remote/RemoteDataView';
+import { copyText } from '../../../src/remote/searchPanel';
+import { DEFAULT_FORM } from '../../../src/shared/cql2';
 import { FetchJson, StacObject, zarrAssets } from '../../../src/remote/stac';
 import { EOPF_ITEM } from './fixtures';
 
@@ -14,11 +17,22 @@ const CMEMS = 'https://stac.marine.copernicus.eu/metadata/catalog.stac.json';
 const DOCUMENTS: Record<string, StacObject> = {
     [EOPF]: {
         type: 'Catalog',
-        conformsTo: ['https://api.stacspec.org/v1.0.0/item-search'],
+        conformsTo: [
+            'https://api.stacspec.org/v1.0.0/item-search',
+            'http://www.opengis.net/spec/cql2/1.0/conf/cql2-text',
+        ],
         links: [
             { rel: 'data', href: `${EOPF}/collections` },
             { rel: 'search', href: `${EOPF}/search`, method: 'POST' },
+            { rel: 'search', href: `${EOPF}/search`, method: 'GET' },
         ],
+    },
+    [`${EOPF}/collections/sentinel-2-l2a/queryables`]: {
+        properties: {
+            id: { title: 'Item ID' },
+            datetime: { type: 'string' },
+            'eo:cloud_cover': { type: 'number' },
+        },
     },
     [`${EOPF}/collections`]: {
         collections: [
@@ -417,5 +431,135 @@ suite('Remote Data view Test Suite', () => {
         await provider.loadMore(more);
 
         assert.deepStrictEqual(calls, []);
+    });
+
+    test('an advanced search: GET with a CQL2 text filter, results that keep their query', async () => {
+        const calls: string[] = [];
+        const base = fakeFetch(calls);
+        const page = (url: string): StacObject => ({
+            type: 'FeatureCollection',
+            features: [EOPF_ITEM],
+            links: [
+                { rel: 'next', method: 'GET', href: `${url}&token=next:2` },
+            ],
+        });
+        const provider = new RemoteDataProvider(memento(), async (url, body) =>
+            url.startsWith(`${EOPF}/search?`)
+                ? (calls.push(url), page(url))
+                : base(url, body),
+        );
+        const catalog = await childByLabel(
+            provider,
+            undefined,
+            'ESA EOPF Sentinel Zarr Samples',
+        );
+        const collection = (await childByLabel(
+            provider,
+            catalog,
+            'Sentinel-2 Level-2A',
+        )) as Extract<RemoteNode, { kind: 'collection' }>;
+        assert.ok(provider.supportsAdvancedSearch(collection));
+
+        const target = await provider.searchTarget(collection);
+        assert.deepStrictEqual(
+            { ...target, queryables: undefined },
+            {
+                key: `${EOPF} sentinel-2-l2a`,
+                title: 'Sentinel-2 Level-2A',
+                catalogName: 'ESA EOPF Sentinel Zarr Samples',
+                catalogUrl: EOPF,
+                collectionId: 'sentinel-2-l2a',
+                searchHref: `${EOPF}/search`,
+                queryables: undefined,
+            },
+        );
+        assert.deepStrictEqual(target.queryables, {
+            id: 'other',
+            datetime: 'datetime',
+            'eo:cloud_cover': 'number',
+        });
+
+        const request = {
+            filterText: 'eo:cloud_cover < 5',
+            sortby: { field: 'eo:cloud_cover', direction: 'asc' as const },
+            limit: 20,
+        };
+        const url = `${EOPF}/search?collections=sentinel-2-l2a&filter-lang=cql2-text&filter=eo%3Acloud_cover+%3C+5`;
+        const results = await provider.searchByUrl(
+            collection,
+            url,
+            searchLabel(request),
+            {
+                collection,
+                target,
+                request,
+                form: DEFAULT_FORM,
+            },
+        );
+        assert.strictEqual(
+            (await provider.getChildren(collection))[0],
+            results,
+        );
+        const treeItem = provider.getTreeItem(results);
+        assert.strictEqual(
+            treeItem.label,
+            'Search · eo:cloud_cover < 5 (1+ items)',
+        );
+        assert.strictEqual(treeItem.contextValue, 'remoteSearchResults');
+        assert.ok(calls.includes(url));
+        assert.ok(!calls.some((call) => call.startsWith('POST')));
+
+        // Load more: the next GET link, no body
+        const more = (await provider.getChildren(results)).find(
+            (n) => n.kind === 'more',
+        );
+        assert.ok(more && more.kind === 'more' && more.body === undefined);
+        await provider.loadMore(more);
+        assert.ok(calls.includes(`${url}&token=next:2`));
+
+        assert.match(
+            copyText(target, request, 'python'),
+            /collections=\["sentinel-2-l2a"\]/,
+        );
+        assert.match(
+            copyText(target, request, 'curl'),
+            /^curl 'https:\/\/stac\.core\.eopf\.eodc\.eu\/search\?collections=/,
+        );
+    });
+
+    test('a catalog without CQL2 text has no advanced search', async () => {
+        const provider = new RemoteDataProvider(memento(), fakeFetch());
+        const collection: Extract<RemoteNode, { kind: 'collection' }> = {
+            kind: 'collection',
+            catalog: {
+                name: 'Copernicus Marine',
+                url: CMEMS,
+                privateOk: false,
+            },
+            doc: { id: 'x' },
+            url: `${CMEMS}/x`,
+            api: false,
+        };
+        assert.ok(!provider.supportsAdvancedSearch(collection));
+        await assert.rejects(
+            provider.searchTarget(collection),
+            /Copernicus Marine does not take CQL2 text filters: use Search Items\.\.\. instead/,
+        );
+    });
+
+    test('the label of an advanced search is its filter on one line, shortened', () => {
+        const request = { sortby: DEFAULT_FORM.sortby, limit: 20 };
+        assert.strictEqual(
+            searchLabel({ ...request, filterText: '' }),
+            'Search · all items',
+        );
+        assert.strictEqual(
+            searchLabel({ ...request, filterText: 'a < 1\nAND   b > 2' }),
+            'Search · a < 1 AND b > 2',
+        );
+        assert.strictEqual(
+            searchLabel({ ...request, filterText: 'x'.repeat(80) }).length,
+            'Search · '.length + 60,
+        );
     });
 });

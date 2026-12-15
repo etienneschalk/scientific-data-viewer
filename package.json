@@ -135,6 +135,32 @@
                 "description": "Searches the items of a STAC API collection by date and area"
             },
             {
+                "command": "scientificDataViewer.remote.advancedSearch",
+                "title": "Advanced Search...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(filter)",
+                "description": "Opens the search tab of a STAC API collection: dates, area, filters on any property, CQL2 text"
+            },
+            {
+                "command": "scientificDataViewer.remote.editSearch",
+                "title": "Edit Search...",
+                "category": "Scientific Data Viewer",
+                "icon": "$(edit)",
+                "description": "Opens the search tab with the query of these results"
+            },
+            {
+                "command": "scientificDataViewer.remote.copySearchPython",
+                "title": "Copy Search as Python",
+                "category": "Scientific Data Viewer",
+                "description": "Copies the query of these results as pystac-client code"
+            },
+            {
+                "command": "scientificDataViewer.remote.copySearchCurl",
+                "title": "Copy Search as curl",
+                "category": "Scientific Data Viewer",
+                "description": "Copies the query of these results as a curl command"
+            },
+            {
                 "command": "scientificDataViewer.remote.copyUrl",
                 "title": "Copy URL",
                 "category": "Scientific Data Viewer",
@@ -341,6 +367,22 @@
                     "when": "false"
                 },
                 {
+                    "command": "scientificDataViewer.remote.advancedSearch",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.editSearch",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copySearchPython",
+                    "when": "false"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copySearchCurl",
+                    "when": "false"
+                },
+                {
                     "command": "scientificDataViewer.remote.copyUrl",
                     "when": "false"
                 },
@@ -400,9 +442,39 @@
                     "group": "inline"
                 },
                 {
+                    "command": "scientificDataViewer.remote.advancedSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCollectionApi",
+                    "group": "inline"
+                },
+                {
                     "command": "scientificDataViewer.remote.search",
                     "when": "view == scientificDataViewer.remoteData && viewItem == remoteCollectionApi",
                     "group": "1_search"
+                },
+                {
+                    "command": "scientificDataViewer.remote.advancedSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteCollectionApi",
+                    "group": "1_search"
+                },
+                {
+                    "command": "scientificDataViewer.remote.editSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "inline"
+                },
+                {
+                    "command": "scientificDataViewer.remote.editSearch",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "1_search"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copySearchPython",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "9_copy"
+                },
+                {
+                    "command": "scientificDataViewer.remote.copySearchCurl",
+                    "when": "view == scientificDataViewer.remoteData && viewItem == remoteSearchResults",
+                    "group": "9_copy"
                 },
                 {
                     "command": "scientificDataViewer.remote.copyUrl",
