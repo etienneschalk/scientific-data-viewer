@@ -225,7 +225,7 @@ A search tab per collection (`src/remote/searchPanel.ts`, design in [REMOTE_SEAR
 - **A run.** `DataProcessor.environmentFor(uri)` calls `CredentialStore.environmentFor(datasetLocation(uri))` for a remote store: `{ SDV_REMOTE_CREDENTIALS: <JSON of that target's set> }`, or nothing. `PythonManager.executePythonFile` adds it to the run's environment (`extraEnv`), never to the arguments, which the log shows. A local file or a store of another target gets nothing.
 - **From the error page.** The webview's **Add credentials** button runs the same command through `executeCommand`; `UIController` passes the panel's store and reloads the panel after a save.
 
-Not built: credentials for catalog requests (the view calls catalogs anonymously), tokens that refresh, profiles of other tools (`~/.aws/credentials`, `.netrc`).
+Not built: credentials for catalog requests (the view calls catalogs anonymously), tokens that refresh. Never built, by the maintainer's decision (2026-12-15, safety first): reading the profiles and files of other tools (`~/.aws/credentials`, `.netrc`, `gcloud`).
 
 ## Tests
 

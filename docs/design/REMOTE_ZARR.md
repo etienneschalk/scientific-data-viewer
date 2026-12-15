@@ -679,7 +679,7 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 
 **Not built, left open**:
 
-- **Profiles and files of other tools**: `~/.aws/credentials` profiles, Earthdata `.netrc`, `gcloud` application default credentials. Each is a few lines in `credentials_for`, but they read secrets the user did not give to the extension: a decision for the maintainer (§ 12).
+- **Profiles and files of other tools**: `~/.aws/credentials` profiles, Earthdata `.netrc`, `gcloud` application default credentials. Each is a few lines in `credentials_for`, but they read secrets the user did not give to the extension. **Never read** (maintainer's decision, 2026-12-15, § 12 question 8): safety first.
 - **Tokens that expire**: DestinE / CDSE access tokens last minutes to hours; the user pastes a new one (the refusal says the saved credentials were refused). No refresh flow.
 - **Catalog searches with credentials**: the Remote Data view still calls catalogs anonymously. A private STAC API is not listed.
 - **`http://` targets get credentials too**: the user typed that scheme; a token then travels in clear. Local test servers need it. Changed on 2026-12-15 (security review): a token or a password goes over `http://` to this machine only; another `http://` server can get S3 keys only, which sign the requests.
@@ -705,7 +705,7 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 5. **Ship Planetary Computer by default**? Its stores open since P3 (§ 10.4); it is still added by hand (**Add STAC Catalog...**).
 6. **EOPF**: is the rolling one-year sample archive a stable enough flagship example, or should the walkthrough use a fixed product we know will stay (e.g. a dynamical.org analysis store)?
 7. ~~**Release vehicle**: P1 alone, or P1 + P2 together?~~ Decided on 2026-12-11: **0.15.0**, with P1 and P2 together.
-8. **Credentials of other tools** (§ 10.5): should the backend also read `~/.aws/credentials` profiles, an Earthdata `.netrc` or `gcloud` default credentials, or only what the user saves in the extension (today)?
+8. **Credentials of other tools** (§ 10.5): should the backend also read `~/.aws/credentials` profiles, an Earthdata `.netrc` or `gcloud` default credentials, or only what the user saves in the extension (today)? **Decided 2026-12-15**: only what the user saves in the extension, safety first. The files and logins of other tools are never read.
 
 ## Appendix A — sources
 
