@@ -46,7 +46,7 @@ Running the command again with a URL that is already open brings its tab to the 
 - **Decoding** works as for a local store: the [decoding settings](opening-files.md#decoding-settings), **Reopen raw** and the `zarr` keys of `engineBackendKwargs` apply.
 - **Plots** have a [download budget](#the-download-budget), and the download counts in the time limit: `scientificDataViewer.plotTimeoutMs`, but at least 60 s for a remote store. If plots of a slow server stop with `Plot request timeout`, raise that setting above 60000, then click **Refresh**.
 - **Saving**: **Save**, **Save As...** and **Export Webview Content** write in the first folder of the workspace, or in your home folder when no folder is open: `sdv-plots/<store name>/<group path>/<variable>_<time>.png` for a plot, `<store name>_webview_<time>.html` for an export.
-- **Tabs are not restored** after a window reload, like the other tabs opened by a command. Open the store again from [Recent](#recent).
+- **Tabs are closed** when VS Code closes or the window reloads, like the other tabs opened by a command: they do not come back at the next start. Open the store again from [Recent](#recent).
 
 ## Find a store in a catalog
 
@@ -64,12 +64,13 @@ Its title bar shows these buttons when the mouse is over the view:
 | **Collapse All** | Folds every row                                                                            |
 | `...`            | **Add Credentials for a Remote Store...** and **Remove Credentials for a Remote Store...** |
 
-The setting `scientificDataViewer.remote.catalogs` lists two catalogs by default:
+The setting `scientificDataViewer.remote.catalogs` lists three catalogs by default:
 
-| Catalog                            | URL                                                            | Kind           | Content                                                                                                                 |
-| ---------------------------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **ESA EOPF Sentinel Zarr Samples** | `https://stac.core.eopf.eodc.eu`                               | STAC API       | Sentinel-1, 2 and 3 products in the new EOPF Zarr format, 16 collections. The service keeps one year of products.       |
-| **Copernicus Marine**              | `https://stac.marine.copernicus.eu/metadata/catalog.stac.json` | static catalog | 364 ocean products. Each dataset is published as several Zarr stores, cut by time, by area, or at a coarser resolution. |
+| Catalog                            | URL                                                            | Kind           | Content                                                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **ESA EOPF Sentinel Zarr Samples** | `https://stac.core.eopf.eodc.eu`                               | STAC API       | Sentinel-1, 2 and 3 products in the new EOPF Zarr format, 16 collections. The service keeps one year of products.        |
+| **Copernicus Marine**              | `https://stac.marine.copernicus.eu/metadata/catalog.stac.json` | static catalog | 364 ocean products. Each dataset is published as several Zarr stores, cut by time, by area, or at a coarser resolution.  |
+| **Microsoft Planetary Computer**   | `https://planetarycomputer.microsoft.com/api/stac/v1`          | STAC API       | About 140 collections; about 13 have Zarr stores (Daymet, gridMET, TerraClimate, CONUS404...), the others other formats. |
 
 ### Walk the tree
 
@@ -165,8 +166,12 @@ The catalog comes last in the view, and is added to `scientificDataViewer.remote
       "url": "https://stac.marine.copernicus.eu/metadata/catalog.stac.json"
     },
     {
-      "name": "Planetary Computer",
+      "name": "Microsoft Planetary Computer",
       "url": "https://planetarycomputer.microsoft.com/api/stac/v1"
+    },
+    {
+      "name": "EOPF Explorer",
+      "url": "https://api.explorer.eopf.copernicus.eu/stac"
     }
   ]
 }
@@ -305,7 +310,7 @@ The token is shown nowhere: **How this file was opened** says `# remote store (f
 
 Example: `https://daymeteuwest.blob.core.windows.net/daymet-zarr/annual/hi.zarr` (Daymet annual climate of Hawaii) opens in about 3 seconds. With `time` = `0` in its dimension slices, `tmax` plots a map of the islands.
 
-Its catalog is not listed by default. Add it with **Add STAC Catalog...** and the URL `https://planetarycomputer.microsoft.com/api/stac/v1`. Its collections show their Zarr assets first: open **zarr-https**; **zarr-abfs** is refused.
+Its catalog, `https://planetarycomputer.microsoft.com/api/stac/v1`, is listed by default; it needs no account. Most of its collections hold other formats (COG imagery): **Filter...** on its row finds the others (`daymet`, `terraclimate`). Its collections show their Zarr assets first: open **zarr-https**; **zarr-abfs** is refused.
 
 ## Behind a proxy
 
@@ -322,8 +327,8 @@ Not tested yet behind a corporate proxy: the catalog requests, and the stores op
 
 - **Zarr only, with consolidated metadata.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata (`.zmetadata`, or `consolidated_metadata` in `zarr.json`) shows nothing: `The store at <URL> shows no variable and no group.` Only the provider can fix it (`zarr.consolidate_metadata`).
 - **Every plot opens the store again** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
-- **Tabs are not restored** after a window reload: open the store again from **Recent**.
-- **Search only on STAC APIs**: by date, area and cloud cover; the Advanced Search, with any property of the collection, only where the catalog takes CQL2 text filters. No map to draw an area, no saved searches, no preview of an item (thumbnail, footprint on a map).
+- **Remote tabs are closed** when VS Code closes or the window reloads, and do not come back at the next start: open the store again from **Recent**.
+- **Search only on STAC APIs**: by date, area and cloud cover; the Advanced Search, with any property of the collection, only where the catalog takes CQL2 text filters. No preview of an item (thumbnail, footprint on a map).
 - **Cheaper plots are listed, not applied.** Stores at another URL (Copernicus Marine's **downsampled4** next to **static**) are not proposed, nor overview levels that are not sibling groups.
 - **Credentials are typed in the extension**, one set per bucket or server: no AWS profiles, `.netrc` or `gcloud` login. Tokens that expire (after minutes or hours on some services) must be saved again when the server refuses them. The credentials were tested against local servers only (a token, a password, S3 Signature V4), not against real cloud services, and on Linux only, not with the macOS and Windows keychains.
 - **Private addresses are told by the URL only**: a public host name that points to a private address is not detected.

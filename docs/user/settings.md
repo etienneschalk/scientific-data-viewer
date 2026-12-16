@@ -159,7 +159,7 @@ Type `array` of objects `{ "name": ..., "url": ... }`, scope `machine`. The `url
 
 The STAC catalogs listed in the **Remote Data (Zarr)** view of the Scientific Data Viewer side bar: a STAC API, or a static `catalog.json`. Read from **user settings only**: the extension requests these URLs, so a workspace `.vscode/settings.json` cannot add one. The view follows a change at once. **Add STAC Catalog...** (the `+` of the view title) adds an entry here; to remove one, edit the setting. See [Find a store in a catalog](remote-data.md#find-a-store-in-a-catalog).
 
-The default lists two public catalogs:
+The default lists three public catalogs:
 
 ```json
 {
@@ -171,6 +171,10 @@ The default lists two public catalogs:
     {
       "name": "Copernicus Marine",
       "url": "https://stac.marine.copernicus.eu/metadata/catalog.stac.json"
+    },
+    {
+      "name": "Microsoft Planetary Computer",
+      "url": "https://planetarycomputer.microsoft.com/api/stac/v1"
     }
   ]
 }

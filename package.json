@@ -1317,6 +1317,10 @@
                         {
                             "name": "Copernicus Marine",
                             "url": "https://stac.marine.copernicus.eu/metadata/catalog.stac.json"
+                        },
+                        {
+                            "name": "Microsoft Planetary Computer",
+                            "url": "https://planetarycomputer.microsoft.com/api/stac/v1"
                         }
                     ],
                     "items": {

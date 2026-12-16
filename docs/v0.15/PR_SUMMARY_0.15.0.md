@@ -118,3 +118,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 29. feat(remote): Advanced Search of a STAC collection: form and CQL2 text both ways, sent by GET, Edit Search, Copy as Python / curl (S1)
 30. feat(remote): saved searches, Filter..., a map in the Advanced Search, the look of the plot settings (S2, S3, S4)
 31. docs(remote): the credentials of other tools are never read (maintainer's decision, design question 8)
+32. feat(remote): Planetary Computer is a default catalog; every design question decided, remote tabs restored after 0.15.0

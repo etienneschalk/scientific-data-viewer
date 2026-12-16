@@ -405,6 +405,11 @@ Only assets whose media type contains `zarr` are openable (later: kerchunk, netc
 
 - **How it is created.** P1 uses the same `DataViewerPanel` and the same webview, built by `createWebviewPanel` (not a custom editor). Custom editors only open documents that a file system provider can serve. Registering a `FileSystemProvider` for a scheme `sdv-remote:` is a plausible alternative: it would give tab restore and "Open With" for free. But it means implementing `stat` / `readDirectory` semantics for something that is not a file, and its interaction with `CustomReadonlyEditorProvider` must be checked first (spike, § 10 P0).
 - **Restore on reload.** It needs a `WebviewPanelSerializer` (none today) that stores `DatasetLocation` in the webview state.
+- **To build after 0.15.0** (question 2 of § 12, decided 2026-12-16). Both behaviours stay, chosen by a new boolean setting **`scientificDataViewer.remote.restoreTabs`** (title "Remote: Restore Tabs"), **true by default**:
+  - `true`: `registerWebviewPanelSerializer` for the viewer's view type, with the activation event `onWebviewPanel:<viewType>`. The panel state holds the store URL and the group of the fragment (never a credential: the credentials stay in `SecretStorage`, looked up by target as for any open). When VS Code restores the tab, `deserializeWebviewPanel` hands the panel to `DataViewerPanel`, which reopens the store: one network open and one Python run per restored tab, after the Python environment is ready.
+  - `false`: the serializer returns at once and disposes the panel: the tab is closed, as in 0.15.0.
+  - Local files are not concerned: the custom editor already restores them.
+  - Tests: state written for a remote panel only, the setting read at restore time, a restored tab opens the same URL and group, `false` disposes the panel; manual: two remote tabs, **Developer: Reload Window**, both come back (true) or not (false).
 - **Header.** The File Information section shows:
   - the **URL** (with copy) instead of the path, a _Remote_ badge, and the host;
   - the catalog origin (collection, item, asset title) when opened from STAC;
@@ -530,7 +535,7 @@ A chunk cache (fsspec `blockcache` / `simplecache`) is a later option. Re-plotti
 
 ## 8. Catalog browsing (TypeScript)
 
-- **Where it runs:** in the extension host, with `fetch`. The `engines.vscode` floor must allow it: `^1.74.0` → **`^1.82.0`** (Node 18, global `fetch`). The AI tools design already proposes `^1.95.0`; whichever lands first sets the floor.
+- **Where it runs:** in the extension host. The design planned `fetch` and a floor of `^1.82.0`; built with Node's `https.request` instead, and the floor stays `^1.74.0` (question 3 of § 12, decided 2026-12-16).
 - **Why TypeScript:**
   - expanding a node is one HTTP request, not a Python process;
   - it works before the Python environment is ready;
@@ -698,14 +703,14 @@ Each one is small, can be thrown away, and answers one question before P1 / P2 c
 
 ## 12. Open questions for the maintainer
 
-1. **Default budget**: 64 MB uncompressed (the prototype's), or 100 MB?
-2. **P1 panel identity**: accept `createWebviewPanel` + serializer (known APIs), or wait for the P0 file-system-provider spike?
-3. **`engines.vscode` floor**: bump to `^1.82` for `fetch` in P2, or stay on `https.request`?
-4. **Where should the Remote Data view live**: the Explorer side bar (discoverable, crowded) or its own activity bar icon (needs an icon)? **Decided 2026-12-15**: its own Activity Bar icon (the monochrome tab icon), whose side bar also takes the Scientific Data Structure outline from the Explorer.
-5. **Ship Planetary Computer by default**? Its stores open since P3 (§ 10.4); it is still added by hand (**Add STAC Catalog...**).
-6. **EOPF**: is the rolling one-year sample archive a stable enough flagship example, or should the walkthrough use a fixed product we know will stay (e.g. a dynamical.org analysis store)?
+1. ~~**Default budget**: 64 MB uncompressed (the prototype's), or 100 MB?~~ Decided on 2026-12-16: **64 MB**, kept.
+2. ~~**P1 panel identity**: accept `createWebviewPanel` + serializer (known APIs), or wait for the P0 file-system-provider spike?~~ Decided on 2026-12-16: **`createWebviewPanel` + a `WebviewPanelSerializer`**, built **after 0.15.0**; the file system provider spike is dropped. In 0.15.0 a remote tab is closed for good when VS Code closes or the window reloads (**Recent** reopens it). Both behaviours stay, behind a new setting (§ 6.2).
+3. ~~**`engines.vscode` floor**: bump to `^1.82` for `fetch` in P2, or stay on `https.request`?~~ Decided on 2026-12-16: **`^1.74.0` stays and the STAC client keeps Node's `https.request`**. VS Code applies its proxy settings (PAC files, proxy login) to `https.request`, not fully to `fetch`, and the check that refuses redirects to private addresses lives in that client. No reason to raise the floor.
+4. ~~**Where should the Remote Data view live**: the Explorer side bar (discoverable, crowded) or its own activity bar icon (needs an icon)?~~ **Decided 2026-12-15**: its own Activity Bar icon (the monochrome tab icon), whose side bar also takes the Scientific Data Structure outline from the Explorer.
+5. ~~**Ship Planetary Computer by default**? Its stores open since P3 (§ 10.4); it is still added by hand (**Add STAC Catalog...**).~~ Decided on 2026-12-16: **shipped by default** (third entry of `remote.catalogs`). No login: its read tokens are anonymous and asked by the backend only when a store refuses an anonymous read.
+6. ~~**EOPF**: is the rolling one-year sample archive a stable enough flagship example, or should the walkthrough use a fixed product we know will stay (e.g. a dynamical.org analysis store)?~~ Decided on 2026-12-16: **EOPF stays the flagship catalog**, and its products are reached through the catalog and its search, which always list current ones. An example given as a fixed URL (docs, test plan, tour) uses a store that stays (ERA5, Copernicus Marine, Daymet on Planetary Computer); a dated EOPF product, when one is needed, says until when it is kept.
 7. ~~**Release vehicle**: P1 alone, or P1 + P2 together?~~ Decided on 2026-12-11: **0.15.0**, with P1 and P2 together.
-8. **Credentials of other tools** (§ 10.5): should the backend also read `~/.aws/credentials` profiles, an Earthdata `.netrc` or `gcloud` default credentials, or only what the user saves in the extension (today)? **Decided 2026-12-15**: only what the user saves in the extension, safety first. The files and logins of other tools are never read.
+8. ~~**Credentials of other tools** (§ 10.5): should the backend also read `~/.aws/credentials` profiles, an Earthdata `.netrc` or `gcloud` default credentials, or only what the user saves in the extension (today)?~~ **Decided 2026-12-15**: only what the user saves in the extension, safety first. The files and logins of other tools are never read.
 
 ## Appendix A — sources
 
