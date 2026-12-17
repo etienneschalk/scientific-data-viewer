@@ -344,8 +344,25 @@ Controls of the **Flags** fieldset (`FlagChoice`, then `prepare_flag_plot`):
   variable's (same sizes) is skipped with a note. Layout item `hide_flags`,
   note with the count of values hidden.
 
+## Basemap (0.15)
+
+After `draw_plot`, `plotting/basemap.py` (`draw_basemap`) draws coastlines
+and country borders over every panel of a map (`image` plot with `x` and
+`y` coordinates), unless the `basemap` control is `off`. The lines are
+Natural Earth 1:50m, shipped as `basemap_lines.npz` (152 kB, written by
+`scripts/basemap_lines.py`): no cartopy, no download. The axes are matched
+to the Earth in this order: CF `units` / `standard_name` of longitude and
+latitude; a declared CRS (CF `grid_mapping`, `proj:wkt2` / `proj:code` /
+`proj:epsg` of the group or a parent, `stac_discovery` properties of EOPF
+products), skipped when its unit does not match the axes; the names
+`lon` / `lat`, reported as `(guessed)`. A projected CRS reprojects the lines
+with pyproj. The layout line gets the item `basemap` with what was used.
+User guide: [Basemap](user/plotting.md#basemap).
+
 ## Known limitations
 
+- The basemap is lines only (no land fill), coarse below a few km, and
+  absent for axes with neither CF units, a CRS nor the names `lon` / `lat`.
 - `imshow` assumes evenly spaced coordinates; irregular grids are drawn
   slightly off. Pick a non-dimension coordinate as `x` / `y` to get
   `pcolormesh`.
@@ -367,6 +384,7 @@ Controls of the **Flags** fieldset (`FlagChoice`, then `prepare_flag_plot`):
 | xarray call          | `python/sdv_backend/plotting/draw.py`, `kwargs.py`                               |
 | seaborn colormaps    | `python/sdv_backend/plotting/colormaps.py`; `python/tests/test_colormaps.py`     |
 | log scale            | `python/sdv_backend/plotting/norm.py`; `python/tests/test_plot_norm.py`          |
+| basemap              | `python/sdv_backend/plotting/basemap.py`; `python/tests/test_basemap.py`         |
 | controls table       | `src/panel/webview/plotParams.ts`                                                |
 | levels, store, merge | `src/panel/webview/plotSettings.ts`                                              |
 | settings editor      | `src/panel/webview/plotEditor.ts`                                                |

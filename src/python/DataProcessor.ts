@@ -161,6 +161,7 @@ export function buildCreatePlotCliArgs(
         ['--flag-select', plot.flagSelect?.trim()],
         ['--flag-combine', plot.flagCombine?.trim()],
         ['--hide-flags', plot.hideFlags?.trim()],
+        ['--basemap', plot.basemap?.trim()],
     ];
     for (const [flag, value] of stringFlags) {
         if (isNonEmpty(value)) {

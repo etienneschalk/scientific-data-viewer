@@ -41,7 +41,7 @@ The diagram above (generated, see [docs/architecture](../architecture/README.md#
 | `flags.py`         | CF flag attributes (`flag_values`, `flag_masks`, `flag_meanings`): parsing and checks, used by info and plot.                                                                                      |
 | `remote.py`        | Remote Zarr stores: `RemoteUrl`, the fsspec HTTP or obstore S3 store, credentials, Planetary Computer tokens, error messages, download budget and cheaper plots ([Remote stores](#remote-stores)). |
 | `info/`            | `extract.py` (`get_file_info`), `variables.py`, `datatree.py`, `encoding.py`, `display.py`, `options.py` (`InfoOptions`).                                                                          |
-| `plotting/`        | `api.py` (`create_plot`), `options.py` (`PlotOptions`), `selection.py`, `layout.py`, `kwargs.py`, `norm.py`, `colormaps.py`, `flags.py`, `draw.py`, `render.py`, `style.py`.                       |
+| `plotting/`        | `api.py` (`create_plot`), `options.py` (`PlotOptions`), `selection.py`, `layout.py`, `kwargs.py`, `norm.py`, `colormaps.py`, `flags.py`, `draw.py`, `basemap.py`, `render.py`, `style.py`.         |
 
 The complete file list is in [codebase-map.md](../agents/codebase-map.md).
 
@@ -197,7 +197,7 @@ Errors become a `FileInfoError`. An `ImportError` while opening is explained by 
 6. Fail clearly when the selection is empty.
 7. Turn a flag variable into an array of category indexes.
 8. Resolve the layout: every role the user set (x, y, hue, row, col, col_wrap, size, aspect) is kept, the others are chosen from the dimensions left free (`layout.resolve_layout`).
-9. Keep only the style options the plot kind accepts (`kwargs.py`), apply the log scale (`norm.py`), draw with xarray (`draw.py`), save a PNG at 100 dpi with a title giving the variable and the creation date (`render.py`).
+9. Keep only the style options the plot kind accepts (`kwargs.py`), apply the log scale (`norm.py`), draw with xarray (`draw.py`), add coastlines and borders over a georeferenced map (`basemap.py`), save a PNG at 100 dpi with a title giving the variable and the creation date (`render.py`).
 
 The result carries the PNG, the applied slices (`applied_isel_kwargs`, slices written `start:stop[:step]`), the kwargs of the xarray call as readable values (`applied_plot_kwargs`) and the resolved layout (`plot_layout`: plot kind, each role with its source `user` or `auto`, squeezed dimensions, notes). The webview shows the layout and notes in the line under the plot.
 

@@ -268,12 +268,25 @@ Tests: `python/tests/test_dimension_slices_and_small_value.py`, `python/tests/te
 12. Flags: `adjust_layout`. Then `apply_norm`.
 13. Notes: slice notes, hide notes and flag notes first, the style note last.
 14. `plt.close("all")`, `xr.set_options(facetgrid_figsize=...)` when set, `mpl.rc_context(MATPLOTLIB_RC_CONTEXT)` (`interactive` False, `axes.formatter.limits` (-3, 3), `axes.formatter.use_mathtext` True), `draw_plot`.
-15. `build_suptitle` (`Variable: ...`, `Creation date: <UTC ISO>Z`, `Start Time: ... (<datetime var>)` / `End Time: ...` when the time filter was used), `figure_to_base64_png` (suptitle `y=1.20`, PNG, `dpi=100`, `bbox_inches="tight"`, `plt.close("all")`).
-16. `CreatePlotResult`: `applied_isel_kwargs` (slices as `start:stop[:step]` by `slice_text`), `applied_plot_kwargs`, `plot_layout` (`PlotLayout.to_json()`), `matplotlib_style`, `variable_path`.
+15. `draw_basemap` (`basemap.py`, issue #151; see [Basemap](#basemap)).
+16. `build_suptitle` (`Variable: ...`, `Creation date: <UTC ISO>Z`, `Start Time: ... (<datetime var>)` / `End Time: ...` when the time filter was used), `figure_to_base64_png` (suptitle `y=1.20`, PNG, `dpi=100`, `bbox_inches="tight"`, `plt.close("all")`).
+17. `CreatePlotResult`: `applied_isel_kwargs` (slices as `start:stop[:step]` by `slice_text`), `applied_plot_kwargs`, `plot_layout` (`PlotLayout.to_json()`), `matplotlib_style`, `variable_path`.
 
 A `PlotInputError` returns its message. Any other exception returns `Error creating plot: {describe_exception(exc)} (file_path=... variable_path=...)`; `describe_exception` uses the type name when `str(exc)` is empty (for example Kerchunk `ReferenceNotReachable`).
 
 `PlotOptions` fields: `style`, `convert_bands_to_variables`, `netcdf_engine_order`, `show_inherited_coordinates`, `open_as_kerchunk`, `decoding`, `datetime_variable_name`, `start_datetime`, `end_datetime`, `dimension_slices`, `facet_row`, `facet_col`, `col_wrap`, `plot_x`, `plot_y`, `plot_hue`, `facetgrid_figsize`, `xincrease`, `yincrease`, `aspect`, `size`, `robust`, `cmap`, `bins`, `vmin`, `vmax`, `norm`, `add_colorbar` (True), `add_legend` (False), `use_flags` (True), `flag_select`, `flag_combine`, `hide_flags`.
+
+### Basemap
+
+`plotting/basemap.py`, `draw_basemap(layout, var, group, group_attrs_chain(opened, group), options.basemap)`, called after `draw_plot` inside the same `rc_context`. Only for `layout.kind == "image"` with `x` and `y` coordinates. `basemap="off"`: role `basemap` = `off` (`user`), nothing drawn.
+
+- `georeference(var, x, y, group, group_attrs)`, first match: CF `units` / `standard_name` of both axes (`lon/lat`, or `lat/lon` swapped); then `_declared_crs`: the variable's `grid_mapping` (attrs or encoding; first name of the extended form) looked up in its coordinates, then in the group, read by `CRS.from_cf`; then `proj:wkt2` / `proj:code` / `proj:epsg` of `stac_discovery.properties` and of the attrs, group first, then each parent (`node.parents`, or the parent paths of a dict of datasets). A CRS in degrees for axes in `m` / `km`, or projected for axes in degrees, is skipped (EOPF v3 root: `proj:code` `EPSG:4326` above bands in UTM metres). Last: names (`lon`, `long`, `longitude`, `nav_lon` / `lat`, `latitude`, `nav_lat`) with values in [-180, 360] / [-90, 90]: `guessed`, reported as `lon/lat (guessed)` (no note: it would be on every such plot).
+- pyproj is imported only when a CRS is declared; missing: note `basemap: not drawn, the CRS needs the pyproj package`. A geographic CRS that is not derived (EPSG:4326) draws the lines as they are; another CRS (projected, rotated pole) reprojects them with `Transformer.from_crs("EPSG:4326", crs, always_xy=True)`; axes in `km` scale by 0.001.
+- Lines: `basemap_lines.npz` (Natural Earth 1:50m `coastline` and `borders`, int16 steps in hundredths of a degree, written by `scripts/basemap_lines.py`), decoded once (`functools.cache`). In degrees, a copy shifted by +360 covers longitudes 0 to 360. `_clipped` keeps the runs of points inside twice the axes box (plus one point on each side), finite only.
+- Drawn on every visible axes of the figure but the colorbars (label `<colorbar>`), so facets get it too: `LineCollection`, `zorder=3`, `autolim=False` (limits unchanged), colour `0.1`, coastlines 0.8 pt, borders 0.5 pt dashed, white halo at 50 %.
+- Reported: role `basemap` = the CRS label (`lon/lat`, `EPSG:32632`, the projection method of a CF grid mapping without authority, `... (guessed)`), source `auto`.
+
+Tests: `python/tests/test_basemap.py`.
 
 ### Selection
 
@@ -287,7 +300,7 @@ A `PlotInputError` returns its message. Any other exception returns `Error creat
 
 ### Layout rules
 
-`plotting/layout.py`, `resolve_layout(var, options, selection) -> (var, PlotLayout)`. `ROLES`: `row`, `col`, `col_wrap`, `y`, `x`, `hue`, `size`, `aspect`, `bins`, `norm`, `flags`, `hide_flags`; `_NOT_XARRAY_KWARGS` (not passed to xarray): `bins`, `norm`, `flags`, `hide_flags`. Each choice has a source `user` or `auto`. Kinds: `image`, `line`, `histogram`, `bars` (flags only).
+`plotting/layout.py`, `resolve_layout(var, options, selection) -> (var, PlotLayout)`. `ROLES`: `row`, `col`, `col_wrap`, `y`, `x`, `hue`, `size`, `aspect`, `bins`, `norm`, `flags`, `hide_flags`, `basemap`; `_NOT_XARRAY_KWARGS` (not passed to xarray): `bins`, `norm`, `flags`, `hide_flags`, `basemap`. Each choice has a source `user` or `auto`. Kinds: `image`, `line`, `histogram`, `bars` (flags only).
 
 1. User pins, in precedence `x`, `y`, `hue`, `col`, `row`: `x` / `y` / `hue` take a dimension or a coordinate, `row` / `col` a dimension. Notes: `{role}={name} ignored: not a {dimension|dimension or coordinate} of this variable (dimensions: ...)`, `{role}={name} ignored: already used as {role}`.
 2. `bins >= 1`: histogram of all values; the pins are dropped with the note `{pins} not used: bins draws a histogram of all values`.

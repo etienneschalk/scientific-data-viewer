@@ -170,6 +170,7 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
 ```
 
 - `npm run screenshots -- --file <URL>` takes the viewer screenshots of a remote store, with the extension's download budget.
+- `scripts/prototypes/basemap_check.py` plots 3 sample files with the basemap (and 4 live stores with `--remote`) and fails when the layout line does not name the expected CRS.
 - `scripts/prototypes/remote_zarr.py`, the exploration behind the design, reads the catalogs only without arguments (about 5 s: the paranoia step `prototypes`); `--full` measures every store (about 5 minutes). Output in `artefacts/prototypes/remote_zarr/`.
 
 ## Paranoia: every check in one run

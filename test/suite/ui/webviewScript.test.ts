@@ -1269,6 +1269,19 @@ suite('Webview script (jsdom)', () => {
         assert.strictEqual(harness.createPlot('/temperature').useFlags, false);
     });
 
+    test('basemap: auto by default (not sent), off sent', () => {
+        harness.loadData(sampleDataInfo());
+        harness.openSettings(harness.plotControls('/temperature'));
+        const basemap = harness.setting('basemap');
+        assert.strictEqual(basemap.options[0].textContent, 'auto');
+        assert.strictEqual(
+            harness.createPlot('/temperature').basemap,
+            undefined,
+        );
+        harness.setValue(basemap, 'off');
+        assert.strictEqual(harness.createPlot('/temperature').basemap, 'off');
+    });
+
     test('norm: linear by default, log sent, the variable over the file, seaborn hint', () => {
         harness.loadData(sampleDataInfo());
         harness.openSettings(harness.groupPlotSection('/'));

@@ -327,6 +327,16 @@ Examples:
     )
 
     parser.add_argument(
+        "--basemap",
+        choices=("auto", "off"),
+        default="auto",
+        help=(
+            "Coastlines and borders over a map whose axes are georeferenced "
+            "(auto, the default), or none (off)"
+        ),
+    )
+
+    parser.add_argument(
         "--flag-select",
         default=None,
         help=(
@@ -547,6 +557,7 @@ def _plot_options(
         flag_select=parse_flag_names(args.flag_select),
         flag_combine=args.flag_combine,
         hide_flags=parse_flag_names(args.hide_flags),
+        basemap=args.basemap,
         netcdf_engine_order=args.netcdf_engine_order,
         show_inherited_coordinates=not args.no_show_inherited_coordinates,
         open_as_kerchunk=args.open_as_kerchunk,

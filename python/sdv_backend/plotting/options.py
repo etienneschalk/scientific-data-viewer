@@ -134,6 +134,9 @@ class PlotOptions:
     hide_flags : tuple of str
         Hide the points where a flag variable named in ``ancillary_variables``
         has one of these flags set.
+    basemap : {"auto", "off"}
+        ``auto``: coastlines and borders over a map whose axes are
+        georeferenced (``plotting/basemap.py``); ``off``: none.
     add_legend : bool
         Whether to add a legend when xarray supports it (e.g. ``hue``). Omitted on
         generic ``DataArray.plot`` and ``plot.imshow`` when ``hue`` is not set, so
@@ -186,3 +189,6 @@ class PlotOptions:
     flag_select: tuple[str, ...] = ()
     flag_combine: Literal["any", "all", "none"] | None = None
     hide_flags: tuple[str, ...] = ()
+
+    # Coastlines and borders over maps (plotting/basemap.py)
+    basemap: Literal["auto", "off"] = "auto"

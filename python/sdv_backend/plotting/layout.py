@@ -45,8 +45,9 @@ AUTO_FACET_SIZE = 4.0
 AUTO_FACET_ASPECT = 1.0
 
 # Roles in the order they are reported; "norm" (log scale, plotting/norm.py),
-# "flags" (CF flag variable drawn by meaning) and "hide_flags" (points hidden
-# by an ancillary flag variable) are reported only, never passed to xarray
+# "flags" (CF flag variable drawn by meaning), "hide_flags" (points hidden
+# by an ancillary flag variable) and "basemap" (coastlines and borders,
+# plotting/basemap.py) are reported only, never passed to xarray
 ROLES = (
     "row",
     "col",
@@ -60,8 +61,9 @@ ROLES = (
     "norm",
     "flags",
     "hide_flags",
+    "basemap",
 )
-_NOT_XARRAY_KWARGS = ("bins", "norm", "flags", "hide_flags")
+_NOT_XARRAY_KWARGS = ("bins", "norm", "flags", "hide_flags", "basemap")
 
 
 @dataclass(frozen=True)

@@ -39,3 +39,5 @@
 !python/get_data_info.py
 !python/check_package_availability.py
 !python/sdv_backend/**/*.py
+# Coastlines and borders of the plot basemap (plotting/basemap.py)
+!python/sdv_backend/plotting/basemap_lines.npz

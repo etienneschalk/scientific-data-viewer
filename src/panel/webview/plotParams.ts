@@ -117,6 +117,16 @@ export const PLOT_PARAMETERS: PlotParameter[] = [
         title: 'xarray yincrease: false reverses the y-axis',
     },
     {
+        key: 'basemap',
+        label: 'basemap',
+        hint: 'coastlines',
+        kind: 'choice',
+        choices: ['off'],
+        emptyLabel: 'auto',
+        group: 'Axes',
+        title: 'Coastlines and country borders (Natural Earth 1:50m) over a map whose axes are georeferenced: CF longitude / latitude, a CRS (grid_mapping, proj:code), else guessed from the names lon / lat. off: none. auto by default',
+    },
+    {
         key: 'vmin',
         label: 'vmin',
         kind: 'float',
@@ -266,6 +276,7 @@ export const LAYOUT_ROLE_PARAMETERS: Record<string, string> = {
     norm: 'norm',
     flags: 'useFlags',
     hide_flags: 'hideFlags',
+    basemap: 'basemap',
 };
 
 export type PlotParameterValue = string | number | boolean | undefined;

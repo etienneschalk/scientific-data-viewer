@@ -42,7 +42,7 @@ The rules behind this table:
 
 ## The layout line
 
-Above the image, a line sums up how the plot was made. It starts with the plot kind (`image`, `line`, `histogram` or `bars`), then one item per choice: the [slices](#dimension-slices) you set, the size-1 dimensions dropped, then `row`, `col`, `col_wrap`, `y`, `x`, `hue`, `size`, `aspect`, `bins`, `norm`, `flags` and `hide_flags` when they apply.
+Above the image, a line sums up how the plot was made. It starts with the plot kind (`image`, `line`, `histogram` or `bars`), then one item per choice: the [slices](#dimension-slices) you set, the size-1 dimensions dropped, then `row`, `col`, `col_wrap`, `y`, `x`, `hue`, `size`, `aspect`, `bins`, `norm`, `flags`, `hide_flags` and `basemap` when they apply.
 
 - Items **you set** are outlined and end with a dot (`•`).
 - The other items were **chosen automatically**: set that plot parameter to change them.
@@ -168,6 +168,7 @@ The **Flags** fieldset is shown only where it applies: for a variable with CF fl
 | `hue` (colors) | dimension list | a dimension: draws one line per index, colored | not used: the viewer never sets `hue` by itself |
 | `xincrease`    | true / false   | `false` reverses the x-axis                    | `true (default)`                                |
 | `yincrease`    | true / false   | `false` reverses the y-axis                    | `true (default)`                                |
+| `basemap`      | list           | `off`: no coastlines and borders               | `auto`, see [Basemap](#basemap)                 |
 
 The dimension lists offer the dimensions of the level shown, in alphabetical order. A dimension set before a **Refresh** that no longer exists stays in the list.
 
@@ -243,6 +244,20 @@ What a log scale cannot show:
 - Data of both signs keep the default sequential colormap (`viridis`), not the diverging one.
 
 The layout line gets an item `norm log, 0.001 to 12.5` (the limits used), or `norm log (y axis)` for a line.
+
+## Basemap
+
+A map gets coastlines and country borders drawn over the data, so you see where it is. They come from Natural Earth at 1:50 million (about 1 km), are shipped with the extension and need no network. Set `basemap` to `off` (**Axes** fieldset) to remove them.
+
+They are drawn only when the viewer knows how the two axes of the map relate to the Earth. In this order:
+
+1. **Longitude and latitude declared** by the CF conventions: `units` `degrees_east` / `degrees_north`, or `standard_name` `longitude` / `latitude` (NetCDF, GRIB, most Zarr stores). Longitudes from 0 to 360 work too.
+2. **A coordinate reference system (CRS) declared**: the CF `grid_mapping` of the variable (also a GeoTIFF or COG read by rioxarray), else `proj:wkt2`, `proj:code` or `proj:epsg` on its group or a parent group, or in the `stac_discovery` properties of an EOPF product. The lines are then reprojected with pyproj (installed with rioxarray). A CRS in degrees is ignored for axes in metres, and the other way round.
+3. **Guessed** from the names: coordinates named `lon` / `lat` (or `longitude`, `latitude`, `nav_lon`, `nav_lat`) with values in range. The layout line then says `lon/lat (guessed)`.
+
+The layout line gets the item `basemap` with what was used: `lon/lat`, `EPSG:32632`, `Lambert Conic Conformal (2SP)` (a CF grid mapping without an EPSG code), `lon/lat (guessed)`, or `off`. Line plots, histograms and images whose axes are none of the above get no basemap and no item. A CRS that needs pyproj, on an interpreter without it, gives the note `basemap: not drawn, the CRS needs the pyproj package`.
+
+Limits: no land or ocean fill, no rivers; the lines are coarse at the scale of a few km. Plots of the [cheaper overview levels](remote-data.md) of a remote store get the same lines.
 
 ## CF flag variables
 

@@ -556,6 +556,7 @@ suite('buildCreatePlotCliArgs', () => {
                 flagSelect: ' cloud, cloud shadow ',
                 flagCombine: 'any',
                 hideFlags: 'land',
+                basemap: 'off',
             },
             {
                 ...baseOptions,
@@ -586,6 +587,7 @@ suite('buildCreatePlotCliArgs', () => {
         assert.strictEqual(flagValue('--flag-select'), 'cloud, cloud shadow');
         assert.strictEqual(flagValue('--flag-combine'), 'any');
         assert.strictEqual(flagValue('--hide-flags'), 'land');
+        assert.strictEqual(flagValue('--basemap'), 'off');
         for (const flag of [
             '--robust',
             '--no-add-colorbar',

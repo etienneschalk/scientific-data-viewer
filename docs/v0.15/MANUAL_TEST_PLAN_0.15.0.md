@@ -65,7 +65,7 @@ Where to look:
 ## M3 — Plot a Sentinel-2 band
 
 1. In the card **Group: /measurements/reflectance/r60m**, open `b04` (red band, 60 m) and click **Create Plot**.
-2. In a few seconds: a 1830 × 1830 map of the coast near Nice, the sea at the bottom right, and a strip without data along the left edge (outside the satellite's swath).
+2. In a few seconds: a 1830 × 1830 map of the coast near Nice, the sea at the bottom right, and a strip without data along the left edge (outside the satellite's swath). A black coastline with a light halo follows the edge of the sea, and the France–Italy border is dashed (the basemap, M24).
 3. In the card **Group: /conditions/mask/l2a_classification/r60m**, **Create Plot** on `scl` (scene classification): values 2 to 11, the sea in one flat color.
 
 ## M4 — The download budget refuses a full-resolution band
@@ -145,7 +145,7 @@ Open each URL with the command. The viewer shows an error page with a message an
 
 ## M13 — Local files still behave as before
 
-1. Run **Scientific Data Viewer: Open Sample File**. **File Information** shows a **Size**; **Create Plot** on `tas` works.
+1. Run **Scientific Data Viewer: Open Sample File**. **File Information** shows a **Size**; **Create Plot** on `tas` works, with the world's coastlines over the map (M24).
 2. Open a local Zarr store: `artefacts/sample-data/sample_zarr_single_group_from_dataset.zarr` (run `python python/create_sample_data.py` first if `artefacts/sample-data/` is empty) with **Open Scientific Data Viewer (Folder)**. **Format: Zarr v3** (not "remote"); no `Reads …` note next to **Create Plot**; plots work; **Save** writes next to the store.
 
 ## M14 — The Remote Data view: catalogs and collections
@@ -250,6 +250,17 @@ In the Remote Data view, **ESA EOPF Sentinel Zarr Samples** unfolded (M14). Clos
 4. **Copernicus Marine**: the filter icon of the catalog row (or right-click > **Filter...**). Type `medsea`: the products shrink while you type, to the 26 MEDSEA ones; the catalog row says `filter: medsea · 26 of 364`. **Enter**: the filter stays.
 5. **Filter...** again, type `zzz`: `Nothing matches "zzz"`. **Escape**: `medsea` is back. **Filter...**, empty the box, **Enter**: every product is back and the catalog row shows its host again.
 
+## M24 — Coastlines and borders over maps (basemap, issue #151)
+
+1. The map of M3 (`r60m/b04`): the layout line above the image has the item `basemap EPSG:32632`, not outlined (automatic). Hover it: `Chosen automatically...`. The coastline lies on the edge between land and sea within about 1 km (the sea is the flat area at the bottom right).
+2. Click the item `basemap`: the plot settings open on the field **basemap** (fieldset **Axes**), empty, showing `auto` in grey. Choose `off`, **Create Plot**: the same map without lines; the item reads `basemap off`, outlined.
+3. Set **basemap** back to the empty value (auto) and plot again: the lines are back. Set `off` in the **Whole file** tab: every variable of the product plots without lines.
+4. The v3 copy of the product (M4 step 6, `cpm_v300`), `r720m/b04`: `basemap EPSG:32632` again (its root says EPSG:4326, which must be skipped: if the lines are missing or pressed into a corner, it was not).
+5. M20's Daymet store (Hawaii), `tmax` with `time` = `0`: `basemap Lambert Conic Conformal (2SP)`; each island has its coastline around it.
+6. ERA5 of M5 (`2m_temperature`, `time` = `0`): `basemap lon/lat`, the world's coastlines and borders, longitudes 0 to 360 included (the Americas on the right half).
+7. A local GeoTIFF: `artefacts/sample-data/sample_data_cog.tif`, `band_data` with `band` = `0`: `basemap EPSG:4326`. A plot that is not a map (a line, e.g. GFS of M6, or a histogram) has no `basemap` item.
+8. In a dark theme and a light theme, the lines stay visible over a dark and a light part of the image (black line, light halo).
+
 ## Results sheet
 
 | Step | Result (OK / KO + note) | Tester / date |
@@ -277,3 +288,4 @@ In the Remote Data view, **ESA EOPF Sentinel Zarr Samples** unfolded (M14). Clos
 | M21  |                         |               |
 | M22  |                         |               |
 | M23  |                         |               |
+| M24  |                         |               |

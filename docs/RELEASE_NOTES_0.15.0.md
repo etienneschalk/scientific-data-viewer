@@ -6,6 +6,7 @@
 - **Open Remote Dataset (Zarr URL)...**: a new command takes an `https://`, `s3://` or `gs://` URL and opens the store in the viewer, like a local file: groups, variables, attributes, encoding, plots. It works on ESA's new EOPF Sentinel products, Copernicus Marine, ERA5 on Google Cloud, CMIP6, NOAA GFS, AWS open data and Microsoft Planetary Computer (signed with its anonymous read tokens).
 - **Stores behind a login**: **Add Credentials for a Remote Store...** saves a token, a user and password, or S3 access keys for one bucket or one server, in VS Code's secret storage. They are sent to that bucket or server only.
 - **Download budget**: before a plot of a remote store, the viewer adds up the chunks the plot needs. Above `scientificDataViewer.remote.maxDownloadMB` (64 MB) the plot is refused at once, with the size and the reason, instead of downloading hundreds of MB, and with the cheaper plots that fit: one map, one series, a window, the same band at a coarser resolution. The size also shows next to **Create Plot** before you click, and follows the dimension slices you type.
+- **Coastlines and borders over maps**: a plot whose axes are longitude / latitude, or carry a declared CRS (EOPF products, GeoTIFF, CF grid mappings), gets Natural Earth coastlines and country borders, offline. The plot control **basemap** turns them `off`.
 - **Nested attributes of variables**: with `scientificDataViewer.nestedAttributesView` on (the default), the attributes of variables and coordinates, and every Xarray Encoding section, show as a tree, like group attributes already did. Every variable of an EOPF Sentinel product has such an attribute (`_eopf_attrs`).
 - The extension's own Python environment gains `fsspec`, `aiohttp` and `obstore`, and is rebuilt once at the first start.
 - **Documentation in three parts**: a user guide, a developer guide and a knowledge base for coding agents ([`docs/README.md`](README.md)). The extension pages (Open VSX, Marketplace, VS Code) get a Changelog tab.
@@ -106,7 +107,8 @@ The project's `vsce` is the same version (4.1.0) but runs with `minimatch` 11, f
 - Variable and coordinate attributes, and the Xarray Encoding sections, are now trees when `scientificDataViewer.nestedAttributesView` is on (the default). Set it to `false` for the flat rows of 0.14.
 - A plot of a remote store gets at least 60 s, whatever `scientificDataViewer.plotTimeoutMs` says: its time includes the download.
 - A token or a password is sent over `http://` to this machine only (`localhost`, `127.x.x.x`, `::1`). For another `http://` server, only S3 keys can be saved; credentials already saved for such a server are ignored, with a warning in the log. Use `https://`.
-- Nothing changes for local files.
+- Maps of local files get coastlines and borders when their axes are georeferenced (the layout line says `basemap`). Set the plot control **basemap** to `off` at the **Whole file** level to plot without them.
+- Nothing else changes for local files.
 
 ## Manual verification
 
@@ -136,6 +138,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 22. In the same tab, **Area** > **Box**: two fields, **longitude** and **latitude**, each with a two-handle slider. Drag the west handle to the right past the east one: it stops just before it. On the map, **Draw box**, drag over the south of France: the fields and the text follow, and the tool is **Move** again. **Polygon**, **Draw polygon**, click four corners, double-click: the text has `POLYGON((…))`. **Box** again: the box of the south of France is back.
 23. **Search**, then the disk icon of the results node: name it `South of France`. **Saved Searches** shows first under **ESA EOPF Sentinel Zarr Samples**; unfold `South of France`: it runs and lists items. Its trash icon asks, then removes it.
 24. The filter icon of **Copernicus Marine**, type `medsea`: 26 products stay, the catalog row says `filter: medsea · 26 of 364`. **Escape**: every product is back.
+25. Step 2's map of `r60m/b04`: a coastline along the sea and the France–Italy border (dashed); the layout line says `basemap EPSG:32632`. In its **Settings**, **basemap** `off`, **Create Plot**: no lines, `basemap off` outlined. Open `artefacts/sample-data/sample_climate.nc`, plot `tas`: the world's coastlines, `basemap lon/lat`.
 
 ## Known limitations
 
@@ -149,6 +152,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 - **Consolidated metadata is needed.** Object stores do not list their files to anonymous HTTP clients, so a store without consolidated metadata shows nothing; the viewer says so.
 - **Cheaper plots are listed, not applied**: type them in the Dimension slices fields, or plot the other group. Stores at another URL (Copernicus Marine publishes `downsampled4` next to `static`) are not proposed, nor overview levels that are not sibling groups.
 - **The size next to Create Plot needs the encoding**: it is hidden when `scientificDataViewer.showXarrayEncodingAttributes` is off, and for a variable without a chunk grid. Like the refusal, it is the uncompressed size of whole chunks (an upper bound). It compares with the budget of the last load: after changing `remote.maxDownloadMB`, click **Refresh** (the plot itself uses the new value at once).
+- **The basemap is lines only**: Natural Earth 1:50m coastlines and borders, coarse at the scale of a few km, no land or ocean fill, no rivers. Axes without CF units, a CRS or the names `lon` / `lat` get none. The footprint of a STAC item on a small world map (part 3 of issue #151) is not built.
 - **Every plot reopens the store** (one Python process per request): 0.2 to 2 seconds per plot, on top of the download.
 - **Zarr needs Python 3.11, zarr-python 3 and xarray 2025.3 or later**, for local and remote stores alike: older xarray releases cannot open a Zarr store with zarr-python 3. This predates 0.15; 0.15 states it. With an older xarray, a Zarr store now shows `Missing dependencies for Zarr v3 files: xarray>=2025.3` (`pip install xarray>=2025.3`) instead of `'NoneType' object has no attribute 'read_only'`.
 - 0.14.0 and older versions keep an empty Changelog tab on Open VSX: a published version cannot be changed.
@@ -170,6 +174,7 @@ The full procedure, on real public datasets: [`docs/v0.15/MANUAL_TEST_PLAN_0.15.
 | **Added**       | **Advanced Search** of a STAC collection: form and CQL2 text both ways, GET request, Edit Search, Copy Search as Python / curl, Refine from the quick search (`src/shared/cql2.ts`, `src/remote/searchPanel.ts`, `searchPage.ts`) |
 | **Added**       | Saved searches (run again when unfolded, a relative period stays relative) and **Filter...** on a catalog (`RemoteDataView.ts`, 3 commands)                                                                                       |
 | **Added**       | Map in the Advanced Search: offline Natural Earth coastlines, draw a box or a polygon, pan and zoom (`searchMap.ts`, `worldOutline.ts`, `scripts/world_outline.py`)                                                               |
+| **Added**       | Basemap over maps: Natural Earth coastlines and borders, offline; CRS from CF, `spatial_ref`, `proj:code`, EOPF STAC; control **basemap** (`plotting/basemap.py`)                                                                 |
 | **Added**       | `CHANGELOG.md` in the `.vsix` (Changelog tab)                                                                                                                                                                                     |
 | **Changed**     | The Advanced Search uses the viewer's stylesheet and the parts of the plot settings editor; the box is two fields with two-handle sliders                                                                                         |
 | **Changed**     | The extension's own Activity Bar icon and side bar: the outline (from the Explorer) and the Remote Data view                                                                                                                      |

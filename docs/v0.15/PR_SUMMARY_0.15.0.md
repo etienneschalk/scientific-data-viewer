@@ -41,6 +41,7 @@ Design: [REMOTE_ZARR.md](../design/REMOTE_ZARR.md) (catalogs, measurements, phas
 | Saved searches, Filter...    | **Save Search...** on results: **Saved Searches** first under the catalog (`globalState`), run when unfolded, a period of the form stays relative; **Remove Saved Search**; **Filter...** on a catalog row (title or id, live, `filter: medsea · 26 of 364`). 34 commands                                                                                                                                                                                    |
 | Map                          | `searchMap.ts`: Natural Earth 1:110m coastlines as one SVG path (`worldOutline.ts`, 27.5 kB, written by `scripts/world_outline.py`), draw a box or a polygon, pan, zoom; Box / Polygon / Box keeps both                                                                                                                                                                                                                                                      |
 | Search look (S4)             | The tab loads `styles.css` and uses the plot settings editor parts (card, blocks, fields, tabs, footer); box as two fields with two-handle sliders                                                                                                                                                                                                                                                                                                           |
+| Basemap (#151)               | Natural Earth 1:50m coastlines and borders over maps, offline (`basemap.py`, `basemap_lines.npz`); CRS from CF, `spatial_ref`, `proj:*`, EOPF STAC; control **basemap** `off`                                                                                                                                                                                                                                                                                |
 
 Measured with the backend CLI on real stores (this machine, 2026-11-30): what each fix of the branch changed.
 
@@ -72,9 +73,10 @@ source ~/.nvm/nvm.sh && nvm use
 npm run compile && npm run typecheck && npm run lint
 env -u ELECTRON_RUN_AS_NODE npm test
 .venv/bin/python -m pytest python/tests -q
+.venv/bin/python scripts/prototypes/basemap_check.py --remote   # basemap on sample files and live stores -> artefacts/prototypes/basemap_check/
 .venv/bin/python scripts/architecture/generate.py --check
 python scripts/generate_readme.py --no-timestamp     # README up to date
-npx vsce ls | wc -l                                   # 95 files, CHANGELOG.md and the search page included
+npx vsce ls | wc -l                                   # 97 files, CHANGELOG.md, the search page and the basemap lines included
 .venv/bin/python scripts/paranoia/checks.py docs      # links, anchors, repository paths of docs/
 bash -n publish.sh
 ./node_modules/.bin/vsce verify-pat eschalk0          # the project's vsce reads the saved login
@@ -119,3 +121,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup --sc
 30. feat(remote): saved searches, Filter..., a map in the Advanced Search, the look of the plot settings (S2, S3, S4)
 31. docs(remote): the credentials of other tools are never read (maintainer's decision, design question 8)
 32. feat(remote): Planetary Computer is a default catalog; every design question decided, remote tabs restored after 0.15.0
+33. feat(plot): coastlines and borders over maps, offline, placed from the CRS each product declares (#151)

@@ -2,7 +2,8 @@
 
 Pipeline: detect format -> open file -> pick variable -> apply dimension slices
 -> apply datetime filter -> resolve the layout (user choices first, the rest
-automatic, see ``layout``) -> draw -> render PNG.
+automatic, see ``layout``) -> draw -> basemap over a map (``basemap``) ->
+render PNG.
 
 A ``seaborn:`` colormap is resolved first (``colormaps``): a missing seaborn
 or an unknown name fails before the file is read. ``norm=log`` turns the
@@ -29,6 +30,7 @@ from sdv_backend.flags import FlagSpec, needs_raw_codes, raw_dtype_of, read_flag
 from sdv_backend.formats.detect import detect_file_format
 from sdv_backend.info.datatree import datatree_inherit_mode
 from sdv_backend.opening import OpenedData
+from sdv_backend.plotting.basemap import draw_basemap, group_attrs_chain
 from sdv_backend.plotting.colormaps import ColormapError, resolve_cmap
 from sdv_backend.plotting.draw import draw_plot
 from sdv_backend.plotting.flags import (
@@ -235,6 +237,13 @@ def create_plot(
             with xarray_plot_ctx, mpl.rc_context(MATPLOTLIB_RC_CONTEXT):
                 applied_plot_kwargs = draw_plot(
                     var, layout, bundle, selection, variable_name, flag_plot
+                )
+                draw_basemap(
+                    layout,
+                    selection.var,
+                    group,
+                    group_attrs_chain(opened, group_name),
+                    options.basemap,
                 )
 
                 suptitle = build_suptitle(

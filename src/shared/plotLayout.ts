@@ -19,7 +19,9 @@ export type PlotLayoutRole =
     /** CF flag variable drawn by meaning (reported, not an xarray kwarg) */
     | 'flags'
     /** Points hidden by an ancillary flag variable (reported only) */
-    | 'hide_flags';
+    | 'hide_flags'
+    /** Coastlines and borders over a map: its CRS, or `off` (reported only) */
+    | 'basemap';
 
 export interface PlotLayoutChoice {
     role: PlotLayoutRole;

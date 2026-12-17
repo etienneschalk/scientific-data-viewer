@@ -63,6 +63,8 @@ export interface PlotOptions {
     flagCombine?: string;
     /** Meanings of the ancillary flag variables that hide points (--hide-flags) */
     hideFlags?: string;
+    /** `off`: no coastlines and borders over maps (--basemap); empty: auto */
+    basemap?: string;
     /** Identifies the plot subprocess so the webview can abort it */
     operationId?: string;
 }
