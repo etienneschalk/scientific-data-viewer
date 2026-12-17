@@ -504,4 +504,17 @@ export async function scenario(d) {
     await d.moveTo(1200, 60); // no tooltip of the Filter button
     await d.pause(800);
     await shot(d, 'catalog-filter');
+
+    // 14. The footprint of a STAC Item: the root group of an EOPF product
+    // holds its Item (stac_discovery), drawn on the world map of the search
+    await openUrl(d, EOPF_V3);
+    await d.waitFor(viewer('.footprint-map svg'), { timeoutMs: 120000 });
+    await d.evalViewer((doc) => {
+        for (let el = doc.querySelector('.footprint-map'); el; el = el.parentElement) {
+            if (el.tagName === 'DETAILS') el.open = true;
+        }
+    });
+    await d.scrollIntoView(viewer('.footprint-map'), { block: 'center', durationMs: 500 });
+    await d.moveTo(1200, 60);
+    await shot(d, 'stac-footprint');
 }

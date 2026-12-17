@@ -80,14 +80,15 @@ Each group of the file gets a card, titled `Group: /` for the root group and `Gr
 
 A card holds these sections, each with a count badge after its title:
 
-| Section             | Open at first | Content                                                                                                                                                                                                                 |
-| ------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Plot**            | open          | **Plot group**, **Settings** and the summary of the plot settings that apply to the group. Shown when the group or one of its subgroups has a data variable. See [Plotting](plotting.md#plot-a-whole-group).            |
-| **Dimensions**      | open          | Each dimension and its size, on one line: `(time: 12, lat: 18, lon: 36)`.                                                                                                                                               |
-| **Coordinates**     | open          | One card per coordinate.                                                                                                                                                                                                |
-| **Variables**       | open          | One card per data variable.                                                                                                                                                                                             |
-| **Attributes**      | open          | The attributes of the group.                                                                                                                                                                                            |
-| **Xarray Encoding** | closed        | The encoding of the group (for example `unlimited_dims`, `source`). Shown when xarray reports one and the setting [`showXarrayEncodingAttributes`](settings.md#scientificdataviewershowxarrayencodingattributes) is on. |
+| Section              | Open at first | Content                                                                                                                                                                                                                 |
+| -------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plot**             | open          | **Plot group**, **Settings** and the summary of the plot settings that apply to the group. Shown when the group or one of its subgroups has a data variable. See [Plotting](plotting.md#plot-a-whole-group).            |
+| **Footprint (STAC)** | open          | Where the data is, on a world map. Shown when the attributes of the group hold a STAC Item. See [The Footprint section](#the-footprint-section).                                                                        |
+| **Dimensions**       | open          | Each dimension and its size, on one line: `(time: 12, lat: 18, lon: 36)`.                                                                                                                                               |
+| **Coordinates**      | open          | One card per coordinate.                                                                                                                                                                                                |
+| **Variables**        | open          | One card per data variable.                                                                                                                                                                                             |
+| **Attributes**       | open          | The attributes of the group.                                                                                                                                                                                            |
+| **Xarray Encoding**  | closed        | The encoding of the group (for example `unlimited_dims`, `source`). Shown when xarray reports one and the setting [`showXarrayEncodingAttributes`](settings.md#scientificdataviewershowxarrayencodingattributes) is on. |
 
 An empty section says so: `No dimensions found in this group.`, `No coordinates found in this group.`, `No variables found in this group.`, `No attributes found in this group.`
 
@@ -108,6 +109,16 @@ A coordinate inherited from a parent group has the attribute `inherited_from`, w
 ### Nested attributes
 
 With the setting [`nestedAttributesView`](settings.md#scientificdataviewernestedattributesview) on (the default), attributes that hold JSON objects or lists (frequent in Zarr: every variable of an EOPF Sentinel product has an `_eopf_attrs` object) show as a tree: click a name to open it; a list shows its number of items, `(3 items)`. This applies to the attributes of groups, coordinates and variables, and to every **Xarray Encoding** section (`preferred_chunks`, for example). With the setting off, they show as flat `name : value` rows.
+
+### The Footprint section
+
+A group whose attributes hold a STAC Item gets a **Footprint (STAC)** section, after **Plot**: the root group of an ESA EOPF Sentinel product keeps its Item in the attribute `stac_discovery`. An Item is an object with `"type": "Feature"` and a `stac_version`; the attributes themselves, one attribute holding an object, or one holding the Item as JSON text (NetCDF attributes cannot hold objects) are recognised.
+
+- A first line says where it comes from and the extent: `The geometry of the STAC Item in the attribute stac_discovery (S02MSIL2A_20261029T102051_0000_A065_TB6E, 2026-10-29T10:20:51.024000Z): longitude 6.53° to 7.89°, latitude 43.24° to 44.25°.`
+- A world map below it draws the footprint: the GeoJSON `geometry` of the Item (Polygon or MultiPolygon, outer rings), else its `bbox` (a `bbox` whose west is east of its east crosses the antimeridian: two boxes). The geometry comes first because the `bbox` of EOPF products can have west and east swapped.
+- The map is the one of the [Advanced Search](remote-data.md), without the drawing tools: Natural Earth coastlines, offline. It opens 20° wide around the footprint. Drag to move it, the wheel or **+** / **−** zoom, **Fit** comes back.
+
+Local files with such attributes get the section too: it depends only on the attributes, not on where the file is.
 
 ### The Flags section
 

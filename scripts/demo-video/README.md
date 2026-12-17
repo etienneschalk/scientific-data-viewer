@@ -131,8 +131,9 @@ a private store, a local store behind a login opened with **Add
 credentials** (`scripts/qa/remote/private_store.py`, run with `.venv`), then
 the Advanced Search of an EOPF collection (a box dragged on the map, a polygon,
 the CQL2 text and Other conditions, the results, the menu of a search, a saved
-search) and **Filter...** on Copernicus Marine. Needs the network; about 3.5
-minutes. It writes 33 screenshots to `artefacts/remote-tour/shots/`:
+search), **Filter...** on Copernicus Marine, and the Footprint (STAC) section of
+an EOPF product. Needs the network; about 3.7 minutes. It writes 34 screenshots
+to `artefacts/remote-tour/shots/`:
 
 ```bash
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \

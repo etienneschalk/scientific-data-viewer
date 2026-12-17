@@ -1,5 +1,6 @@
 import { ICONS } from '../../../shared/icons';
 import { joinId } from '../../../shared/ids';
+import { stacFootprint } from '../../../shared/stacFootprint';
 import { displayGlobalError, hideGlobalError } from '../errors';
 import {
     closePlotEditor,
@@ -9,6 +10,7 @@ import {
 import { groupScope, groupVariables, setPlotModel } from '../plotSettings';
 import { globalState } from '../state';
 import { clampPlotTimeout, escapeHtml, formatFileSize } from '../util';
+import { mountFootprints, renderFootprint } from './footprint';
 import {
     decodingModeText,
     displayExtensionConfig,
@@ -160,6 +162,9 @@ function displayDataInfo(
                 .join('');
             refreshSettingsSummaries(groupInfoContainer);
             refreshPlotEstimates(groupInfoContainer);
+            mountFootprints(groupInfoContainer, (groupName) =>
+                stacFootprint(data.attributes_flattened?.[groupName] ?? {}),
+            );
             // Open the first group by default
             const firstGroup = groupInfoContainer.querySelector('details');
             if (firstGroup) {
@@ -268,6 +273,9 @@ function renderGroup(
               )
             : /*html*/ `<p class="muted-text">No attributes found in this group.</p>`;
 
+    // Where the data is, when the group holds a STAC Item (EOPF: the root)
+    const footprint = stacFootprint(attributes);
+
     // Collapsed by default; absent when the encoding is not reported
     const encoding = data.encoding_flattened?.[groupName] ?? {};
     const encodingCount = Object.keys(encoding).length;
@@ -305,6 +313,7 @@ function renderGroup(
                 </summary>
                 <div class="group-card-body">
                     ${renderGroupPlotSection(data, groupName)}
+                    ${footprint ? section('footprint', 'Footprint (STAC)', renderFootprint(footprint, groupName)) : ''}
                     ${section('dimensions', 'Dimensions', dimensionsHtml, dimensionCount)}
                     ${section('coordinates', 'Coordinates', coordinatesHtml, coordinateCount)}
                     ${section('variables', 'Variables', variablesHtml, variableCount)}

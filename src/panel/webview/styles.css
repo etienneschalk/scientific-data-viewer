@@ -1830,3 +1830,23 @@ pre:not(.html-representation pre) {
     margin: 4px 0 0;
     padding-left: 18px;
 }
+
+/* World map: Advanced Search (searchMap.ts) and the Footprint section of a
+   group card (render/footprint.ts) */
+.map { margin-top: 12px; }
+.map-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 6px; }
+.map-tools .settings-chip[aria-pressed="true"] { border-color: var(--vscode-focusBorder); background-color: var(--sdv-highlight); }
+.map-spacer { flex: 1; }
+.map-cursor { margin-right: 8px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--vscode-descriptionForeground); }
+.map-svg { display: block; width: 100%; aspect-ratio: 2 / 1; border: 1px solid var(--sdv-border);
+    border-radius: var(--sdv-radius); cursor: grab; touch-action: none; }
+.map-svg[data-tool="box"], .map-svg[data-tool="polygon"] { cursor: crosshair; }
+.map-svg:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.map-sea { fill: var(--sdv-surface); }
+.map-graticule { fill: none; stroke: var(--sdv-border); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.map-coast { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.map-area { fill: var(--vscode-focusBorder); fill-opacity: 0.2; stroke: var(--vscode-focusBorder);
+    stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.map-draft { fill: none; stroke: var(--vscode-focusBorder); stroke-width: 1.5px; stroke-dasharray: 4 3;
+    vector-effect: non-scaling-stroke; }
+.footprint-map { max-width: 720px; }

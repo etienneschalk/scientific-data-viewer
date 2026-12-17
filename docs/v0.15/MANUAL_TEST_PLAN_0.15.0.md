@@ -261,6 +261,16 @@ In the Remote Data view, **ESA EOPF Sentinel Zarr Samples** unfolded (M14). Clos
 7. A local GeoTIFF: `artefacts/sample-data/sample_data_cog.tif`, `band_data` with `band` = `0`: `basemap EPSG:4326`. A plot that is not a map (a line, e.g. GFS of M6, or a histogram) has no `basemap` item.
 8. In a dark theme and a light theme, the lines stay visible over a dark and a light part of the image (black line, light halo).
 
+## M25 — Footprint of a STAC Item (issue #151, part 3)
+
+1. Open the product of M2 (EOPF, `cpm_v270`). Card **Group: /**: after **Plot**, a section **Footprint (STAC)**, open. Its first line: `The geometry of the STAC Item in the attribute stac_discovery (S02MSIL2A_20261029T102051_0000_A065_TB6E, 2026-10-29T10:20:51.024000Z): longitude 6.53° to 7.89°, latitude 43.24° to 44.25°.`
+2. The map below: about 20° wide, the coasts of southern France and northern Italy, the tile drawn as a filled shape over Nice and the Alps (its left edge slanted: the swath). The toolbar has **+**, **−**, **Fit** and the cursor position, no **Draw box** / **Draw polygon**.
+3. Wheel over the tile: it zooms in around the pointer; drag: the map moves; **Fit**: back to the first view. Nothing is drawn by a click.
+4. Cards of other groups (`/measurements`, `/conditions`...): no **Footprint** section. A local NetCDF file (**Open Sample File**): no section.
+5. The v3 copy (`cpm_v300`): the same footprint, Item `S02MSIL2A_20261029T102051_00000_A0065_T34B` (its root also says `proj:code` `EPSG:4326`, which plays no role here).
+6. **Expand All** and **Collapse All** open and close the section with the others. **Export** the page (HTML): the exported page shows the section and its map (not tested automatically).
+7. Light and High Contrast themes: the coastlines and the footprint stay visible.
+
 ## Results sheet
 
 | Step | Result (OK / KO + note) | Tester / date |
@@ -289,3 +299,4 @@ In the Remote Data view, **ESA EOPF Sentinel Zarr Samples** unfolded (M14). Clos
 | M22  |                         |               |
 | M23  |                         |               |
 | M24  |                         |               |
+| M25  |                         |               |

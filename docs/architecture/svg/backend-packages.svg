@@ -374,16 +374,16 @@
 
 <g id="node4" class="node py key">
 <title>plotting</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M693.66,-418.75C693.66,-418.75 196.34,-418.75 196.34,-418.75 191.17,-418.75 186,-413.59 186,-408.42 186,-408.42 186,-398.08 186,-398.08 186,-392.91 191.17,-387.75 196.34,-387.75 196.34,-387.75 693.66,-387.75 693.66,-387.75 698.83,-387.75 704,-392.91 704,-398.08 704,-398.08 704,-408.42 704,-408.42 704,-413.59 698.83,-418.75 693.66,-418.75"/>
-<text text-anchor="start" x="417.5" y="-405.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">plotting/</text>
-<text text-anchor="start" x="198" y="-396.3" font-family="DejaVu Sans Mono" font-size="9.00">api · colormaps · draw · flags · kwargs · layout · norm · options · render · selection · style</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M693.16,-418.75C693.16,-418.75 142.84,-418.75 142.84,-418.75 137.67,-418.75 132.5,-413.59 132.5,-408.42 132.5,-408.42 132.5,-398.08 132.5,-398.08 132.5,-392.91 137.67,-387.75 142.84,-387.75 142.84,-387.75 693.16,-387.75 693.16,-387.75 698.33,-387.75 703.5,-392.91 703.5,-398.08 703.5,-398.08 703.5,-408.42 703.5,-408.42 703.5,-413.59 698.33,-418.75 693.16,-418.75"/>
+<text text-anchor="start" x="390.5" y="-405.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">plotting/</text>
+<text text-anchor="start" x="144.5" y="-396.3" font-family="DejaVu Sans Mono" font-size="9.00">api · basemap · colormaps · draw · flags · kwargs · layout · norm · options · render · selection · style</text>
 </g>
 
 <g id="edge5" class="edge e&#45;host">
 <title>cli&#45;&gt;plotting</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1032.26,-465.24C905.58,-452.08 719.57,-432.76 590.99,-419.41"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="591.1,-417.31 584.91,-418.78 590.66,-421.49 591.1,-417.31"/>
-<text text-anchor="middle" x="933.5" y="-439.4" font-family="DejaVu Sans Mono" font-size="9.50"> api, flags, norm, options </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1030.62,-465.59C899.13,-452.43 703.82,-432.87 569.25,-419.4"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="569.07,-417.27 562.89,-418.76 568.65,-421.45 569.07,-417.27"/>
+<text text-anchor="middle" x="921.5" y="-439.4" font-family="DejaVu Sans Mono" font-size="9.50"> api, flags, norm, options </text>
 </g>
 
 <g id="node6" class="node py">
@@ -416,30 +416,30 @@
 
 <g id="node8" class="node py">
 <title>remote</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M811.16,-186.25C811.16,-186.25 544.84,-186.25 544.84,-186.25 539.67,-186.25 534.5,-181.09 534.5,-175.92 534.5,-175.92 534.5,-165.58 534.5,-165.58 534.5,-160.41 539.67,-155.25 544.84,-155.25 544.84,-155.25 811.16,-155.25 811.16,-155.25 816.33,-155.25 821.5,-160.41 821.5,-165.58 821.5,-165.58 821.5,-175.92 821.5,-175.92 821.5,-181.09 816.33,-186.25 811.16,-186.25"/>
-<text text-anchor="start" x="650.5" y="-173.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">remote.py</text>
-<text text-anchor="start" x="546.5" y="-163.8" font-family="DejaVu Sans Mono" font-size="9.00">RemoteUrl · HTTP / S3 store · credentials · budget</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M833.16,-186.25C833.16,-186.25 566.84,-186.25 566.84,-186.25 561.67,-186.25 556.5,-181.09 556.5,-175.92 556.5,-175.92 556.5,-165.58 556.5,-165.58 556.5,-160.41 561.67,-155.25 566.84,-155.25 566.84,-155.25 833.16,-155.25 833.16,-155.25 838.33,-155.25 843.5,-160.41 843.5,-165.58 843.5,-165.58 843.5,-175.92 843.5,-175.92 843.5,-181.09 838.33,-186.25 833.16,-186.25"/>
+<text text-anchor="start" x="672.5" y="-173.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">remote.py</text>
+<text text-anchor="start" x="568.5" y="-163.8" font-family="DejaVu Sans Mono" font-size="9.00">RemoteUrl · HTTP / S3 store · credentials · budget</text>
 </g>
 
 <g id="edge6" class="edge e&#45;host">
 <title>cli&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1291.83,-465.19C1357.22,-453.78 1425,-434.62 1425,-404.25 1425,-404.25 1425,-404.25 1425,-247.25 1425,-187.81 1045.71,-174.74 827.67,-172.14"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="827.61,-170.04 821.59,-172.07 827.56,-174.24 827.61,-170.04"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1291.83,-465.19C1357.22,-453.78 1425,-434.62 1425,-404.25 1425,-404.25 1425,-404.25 1425,-247.25 1425,-189.96 1062.22,-175.94 849.91,-172.64"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="849.7,-170.54 843.67,-172.55 849.64,-174.74 849.7,-170.54"/>
 <text text-anchor="middle" x="1431.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="node9" class="node py">
 <title>formats</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M336.16,-263.75C336.16,-263.75 153.84,-263.75 153.84,-263.75 148.67,-263.75 143.5,-258.59 143.5,-253.42 143.5,-253.42 143.5,-243.08 143.5,-243.08 143.5,-237.91 148.67,-232.75 153.84,-232.75 153.84,-232.75 336.16,-232.75 336.16,-232.75 341.33,-232.75 346.5,-237.91 346.5,-243.08 346.5,-243.08 346.5,-253.42 346.5,-253.42 346.5,-258.59 341.33,-263.75 336.16,-263.75"/>
-<text text-anchor="start" x="220.5" y="-250.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">formats/</text>
-<text text-anchor="start" x="155.5" y="-241.3" font-family="DejaVu Sans Mono" font-size="9.00">detect · geotiff · kerchunk · zarr</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M360.16,-263.75C360.16,-263.75 177.84,-263.75 177.84,-263.75 172.67,-263.75 167.5,-258.59 167.5,-253.42 167.5,-253.42 167.5,-243.08 167.5,-243.08 167.5,-237.91 172.67,-232.75 177.84,-232.75 177.84,-232.75 360.16,-232.75 360.16,-232.75 365.33,-232.75 370.5,-237.91 370.5,-243.08 370.5,-243.08 370.5,-253.42 370.5,-253.42 370.5,-258.59 365.33,-263.75 360.16,-263.75"/>
+<text text-anchor="start" x="244.5" y="-250.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">formats/</text>
+<text text-anchor="start" x="179.5" y="-241.3" font-family="DejaVu Sans Mono" font-size="9.00">detect · geotiff · kerchunk · zarr</text>
 </g>
 
 <g id="edge3" class="edge e&#45;host">
 <title>cli&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1030.99,-480.27C793.35,-479.63 323.76,-471.48 168,-419 130.5,-406.37 112.64,-404.4 94,-369.5 87.15,-356.67 83.6,-355.52 104,-310 110.36,-295.81 112.13,-290.74 125,-282 134.73,-275.39 145.76,-270.1 157.09,-265.88"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="158.09,-267.76 163.04,-263.77 156.68,-263.8 158.09,-267.76"/>
-<text text-anchor="middle" x="112.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> zarr </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1030.93,-480.05C759.8,-479.42 186.27,-471.78 114,-419 64.67,-382.97 73.38,-314.67 125,-282 136.08,-274.99 148.49,-269.47 161.25,-265.13"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="162.07,-267.07 167.13,-263.21 160.77,-263.07 162.07,-267.07"/>
+<text text-anchor="middle" x="101.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> zarr </text>
 </g>
 
 <g id="node5" class="node py key">
@@ -472,71 +472,71 @@
 
 <g id="edge14" class="edge e&#45;host">
 <title>info&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M1125.12,-387.74C1179.16,-374.42 1234.22,-350.47 1209,-310 1167.91,-244.08 963.7,-206.05 820.86,-187.12"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="820.75,-184.99 814.53,-186.29 820.21,-189.15 820.75,-184.99"/>
-<text text-anchor="middle" x="1198.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M1125.12,-387.74C1179.16,-374.42 1234.22,-350.47 1209,-310 1168.82,-245.54 966.93,-206.56 829.82,-187.11"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="829.98,-185.02 823.75,-186.26 829.39,-189.18 829.98,-185.02"/>
+<text text-anchor="middle" x="1196.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge12" class="edge e&#45;host">
 <title>info&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M866.34,-394.63C755.07,-389.12 607.36,-380.68 477,-369.5 366.92,-360.06 303.59,-423.9 230,-341.5 212.51,-321.92 223.12,-290.24 233.3,-269.58"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="235.26,-270.36 236.13,-264.06 231.52,-268.44 235.26,-270.36"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M866.25,-393.68C725.03,-386.45 536.77,-376.23 461,-369.5 357.99,-360.35 298.59,-418.9 230,-341.5 211.21,-320.3 232.14,-288.71 249.84,-268.55"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="251.54,-269.8 254.01,-263.94 248.43,-266.98 251.54,-269.8"/>
 <text text-anchor="middle" x="311.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> detect, geotiff, kerchunk </text>
 </g>
 
 <g id="edge23" class="edge e&#45;host">
 <title>plotting&#45;&gt;info</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M704.24,-403.25C756.82,-403.25 811,-403.25 860.06,-403.25"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M703.51,-403.25C756.82,-403.25 811.12,-403.25 860.07,-403.25"/>
 <polygon fill="black" stroke="black" stroke-width="0.9" points="860.32,-405.35 866.32,-403.25 860.32,-401.15 860.32,-405.35"/>
-<text text-anchor="middle" x="785.25" y="-408.65" font-family="DejaVu Sans Mono" font-size="9.50"> datatree, variables </text>
+<text text-anchor="middle" x="785" y="-408.65" font-family="DejaVu Sans Mono" font-size="9.50"> datatree, variables </text>
 </g>
 
 <g id="edge24" class="edge e&#45;host">
 <title>plotting&#45;&gt;opening</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M462.55,-387.69C477.15,-375.58 498.02,-358.26 513.79,-345.18"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="515.23,-346.71 518.51,-341.26 512.55,-343.48 515.23,-346.71"/>
-<text text-anchor="middle" x="502.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M440.75,-387.69C460.01,-375.37 487.69,-357.66 508.25,-344.5"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="509.4,-346.27 513.32,-341.26 507.13,-342.73 509.4,-346.27"/>
+<text text-anchor="middle" x="491.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge19" class="edge e&#45;host">
 <title>plotting&#45;&gt;decoding</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M704.26,-388.11C738.36,-383.54 767.26,-377.5 784,-369.5 831.26,-346.93 870.14,-297.1 889.24,-269.19"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="891.18,-270.06 892.79,-263.91 887.7,-267.72 891.18,-270.06"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M703.55,-388.34C737.89,-383.73 766.85,-377.62 784,-369.5 831.34,-347.09 870.19,-297.2 889.26,-269.23"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="891.21,-270.1 892.81,-263.95 887.72,-267.76 891.21,-270.1"/>
 <text text-anchor="middle" x="862.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge21" class="edge e&#45;host">
 <title>plotting&#45;&gt;flags</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M655.04,-387.72C711.03,-382.9 771.4,-376.84 827,-369.5 881.3,-362.33 942.05,-351.43 988.72,-342.42"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="989.14,-344.48 994.63,-341.28 988.34,-340.36 989.14,-344.48"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M648.51,-387.73C706.86,-382.98 769.33,-376.95 827,-369.5 881.52,-362.46 942.52,-351.5 989.25,-342.43"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="989.68,-344.49 995.17,-341.28 988.87,-340.37 989.68,-344.49"/>
 <text text-anchor="middle" x="898.5" y="-361.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge25" class="edge e&#45;host">
 <title>plotting&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M550.31,-387.69C604.52,-377.82 662.63,-362.66 679,-341.5 712.78,-297.83 696.58,-227.17 685.47,-192.41"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="687.34,-191.39 683.46,-186.35 683.35,-192.71 687.34,-191.39"/>
-<text text-anchor="middle" x="704.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M538.16,-387.73C597.12,-378.05 659.59,-363.07 679,-341.5 716.21,-300.14 710.2,-228.41 704.31,-192.91"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="706.33,-192.26 703.22,-186.72 702.19,-192.99 706.33,-192.26"/>
+<text text-anchor="middle" x="711.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge22" class="edge e&#45;host">
 <title>plotting&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M238.95,-387.74C182.85,-378.86 133.26,-364.55 118,-341.5 95.32,-307.25 143.38,-281.35 186.74,-265.84"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="187.57,-267.78 192.54,-263.82 186.18,-263.81 187.57,-267.78"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M242.03,-387.74C185.37,-378.82 133.22,-364.49 118,-341.5 93.52,-304.52 144.68,-279.91 193.95,-265.48"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="194.75,-267.43 199.94,-263.77 193.6,-263.39 194.75,-267.43"/>
 <text text-anchor="middle" x="142.5" y="-323.15" font-family="DejaVu Sans Mono" font-size="9.50"> detect </text>
 </g>
 
 <g id="node10" class="node py">
 <title>environment</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M424.16,-108.75C424.16,-108.75 325.84,-108.75 325.84,-108.75 320.67,-108.75 315.5,-103.59 315.5,-98.42 315.5,-98.42 315.5,-88.08 315.5,-88.08 315.5,-82.91 320.67,-77.75 325.84,-77.75 325.84,-77.75 424.16,-77.75 424.16,-77.75 429.33,-77.75 434.5,-82.91 434.5,-88.08 434.5,-88.08 434.5,-98.42 434.5,-98.42 434.5,-103.59 429.33,-108.75 424.16,-108.75"/>
-<text text-anchor="start" x="338.5" y="-95.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">environment/</text>
-<text text-anchor="start" x="327.5" y="-86.3" font-family="DejaVu Sans Mono" font-size="9.00">engines · packages</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M460.16,-108.75C460.16,-108.75 361.84,-108.75 361.84,-108.75 356.67,-108.75 351.5,-103.59 351.5,-98.42 351.5,-98.42 351.5,-88.08 351.5,-88.08 351.5,-82.91 356.67,-77.75 361.84,-77.75 361.84,-77.75 460.16,-77.75 460.16,-77.75 465.33,-77.75 470.5,-82.91 470.5,-88.08 470.5,-88.08 470.5,-98.42 470.5,-98.42 470.5,-103.59 465.33,-108.75 460.16,-108.75"/>
+<text text-anchor="start" x="374.5" y="-95.6" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">environment/</text>
+<text text-anchor="start" x="363.5" y="-86.3" font-family="DejaVu Sans Mono" font-size="9.00">engines · packages</text>
 </g>
 
 <g id="edge20" class="edge e&#45;host">
 <title>plotting&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M264,-387.74C140.8,-375.32 0,-354.96 0,-326.75 0,-326.75 0,-326.75 0,-169.75 0,-107.49 201.2,-95.93 308.85,-94.2"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="309.2,-96.3 315.17,-94.11 309.14,-92.1 309.2,-96.3"/>
+<path fill="none" stroke="black" stroke-width="0.9" d="M256.39,-387.71C138.77,-374.86 0,-353.94 0,-326.75 0,-326.75 0,-326.75 0,-169.75 0,-135.09 228.98,-110.11 345.11,-99.67"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="345.45,-101.75 351.24,-99.12 345.07,-97.56 345.45,-101.75"/>
 <text text-anchor="middle" x="30.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> packages </text>
 </g>
 
@@ -549,52 +549,52 @@
 
 <g id="edge18" class="edge e&#45;host">
 <title>opening&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M549.62,-310.08C575.31,-282.39 630.97,-222.43 659.82,-191.33"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="661.67,-192.43 664.22,-186.6 658.6,-189.57 661.67,-192.43"/>
-<text text-anchor="middle" x="628.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M551.73,-310.08C581.53,-282.28 646.21,-221.93 679.42,-190.95"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="681.13,-192.23 684.08,-186.6 678.26,-189.16 681.13,-192.23"/>
+<text text-anchor="middle" x="641.5" y="-245.65" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge17" class="edge e&#45;host">
 <title>opening&#45;&gt;formats</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M410.77,-311.4C369.4,-305.96 329.09,-299.25 310,-292 294.75,-286.21 279.43,-276.37 267.49,-267.59"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="268.65,-265.84 262.59,-263.91 266.13,-269.19 268.65,-265.84"/>
-<text text-anchor="middle" x="358.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> kerchunk, zarr </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M431.92,-310.16C407.68,-305.48 382.19,-299.51 359,-292 338.89,-285.49 317.48,-275.45 300.58,-266.74"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="301.32,-264.76 295.03,-263.85 299.38,-268.48 301.32,-264.76"/>
+<text text-anchor="middle" x="407.5" y="-284.4" font-family="DejaVu Sans Mono" font-size="9.50"> kerchunk, zarr </text>
 </g>
 
 <g id="edge16" class="edge e&#45;host">
 <title>opening&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M520.16,-310.21C498.91,-290.14 460.88,-252.15 435,-214.5 412.49,-181.75 393.37,-139.34 383.1,-114.63"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="385.02,-113.79 380.8,-109.04 381.14,-115.39 385.02,-113.79"/>
-<text text-anchor="middle" x="462.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M527.99,-309.98C506.34,-270.06 446.62,-159.93 421.91,-114.38"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="423.65,-113.17 418.94,-108.9 419.96,-115.17 423.65,-113.17"/>
+<text text-anchor="middle" x="502.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
 </g>
 
 <g id="edge26" class="edge e&#45;host">
 <title>remote&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M619.58,-155.19C567.92,-142.32 492.67,-123.57 439.31,-110.27"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="439.57,-108.18 433.24,-108.76 438.56,-112.25 439.57,-108.18"/>
-<text text-anchor="middle" x="602.5" y="-129.4" font-family="DejaVu Sans Mono" font-size="9.50"> engines, packages </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M644.28,-155.19C595.1,-142.35 523.53,-123.65 472.65,-110.36"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="472.89,-108.25 466.55,-108.76 471.83,-112.31 472.89,-108.25"/>
+<text text-anchor="middle" x="630.5" y="-129.4" font-family="DejaVu Sans Mono" font-size="9.50"> engines, packages </text>
 </g>
 
 <g id="edge9" class="edge e&#45;host">
 <title>formats&#45;&gt;remote</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M346.73,-236.64C393.32,-231.14 449.14,-223.64 499,-214.5 538.96,-207.17 583.38,-196.58 617.97,-187.77"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="618.58,-189.78 623.88,-186.26 617.54,-185.71 618.58,-189.78"/>
-<text text-anchor="middle" x="550.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M370.65,-239.19C423.8,-234.01 489.75,-226.03 548,-214.5 582.29,-207.71 620.12,-197.08 649.47,-188.12"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="650.1,-190.12 655.22,-186.35 648.87,-186.11 650.1,-190.12"/>
+<text text-anchor="middle" x="597.5" y="-206.9" font-family="DejaVu Sans Mono" font-size="9.50"> &#160;</text>
 </g>
 
 <g id="edge8" class="edge e&#45;host">
 <title>formats&#45;&gt;environment</title>
-<path fill="none" stroke="black" stroke-width="0.9" d="M257.46,-232.58C280.99,-204.89 331.94,-144.93 358.36,-113.83"/>
-<polygon fill="black" stroke="black" stroke-width="0.9" points="360.1,-115.03 362.38,-109.1 356.9,-112.31 360.1,-115.03"/>
-<text text-anchor="middle" x="350.5" y="-168.15" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
+<path fill="none" stroke="black" stroke-width="0.9" d="M282.62,-232.58C308.31,-204.89 363.97,-144.93 392.82,-113.83"/>
+<polygon fill="black" stroke="black" stroke-width="0.9" points="394.67,-114.93 397.22,-109.1 391.6,-112.07 394.67,-114.93"/>
+<text text-anchor="middle" x="382.5" y="-168.15" font-family="DejaVu Sans Mono" font-size="9.50"> engines </text>
 </g>
 
 <g id="node11" class="node f&#45;shared">
 <title>foundation</title>
-<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M579,-40.25C579,-40.25 171,-40.25 171,-40.25 165,-40.25 159,-34.25 159,-28.25 159,-28.25 159,-12.25 159,-12.25 159,-6.25 165,-0.25 171,-0.25 171,-0.25 579,-0.25 579,-0.25 585,-0.25 591,-6.25 591,-12.25 591,-12.25 591,-28.25 591,-28.25 591,-34.25 585,-40.25 579,-40.25"/>
-<text text-anchor="start" x="290.5" y="-27.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">results · types · _bootstrap</text>
-<text text-anchor="start" x="185.5" y="-17.8" font-family="DejaVu Sans Mono" font-size="9.00">JSON result dataclasses · type aliases · logger + xarray display options</text>
-<text text-anchor="start" x="293.5" y="-8.8" font-family="DejaVu Sans Mono" font-size="9.00">imported by every package above</text>
+<path fill="lightgrey" stroke="black" stroke-width="1.1" d="M615,-40.25C615,-40.25 207,-40.25 207,-40.25 201,-40.25 195,-34.25 195,-28.25 195,-28.25 195,-12.25 195,-12.25 195,-6.25 201,-0.25 207,-0.25 207,-0.25 615,-0.25 615,-0.25 621,-0.25 627,-6.25 627,-12.25 627,-12.25 627,-28.25 627,-28.25 627,-34.25 621,-40.25 615,-40.25"/>
+<text text-anchor="start" x="326.5" y="-27.1" font-family="DejaVu Sans Mono" font-weight="bold" font-size="10.50">results · types · _bootstrap</text>
+<text text-anchor="start" x="221.5" y="-17.8" font-family="DejaVu Sans Mono" font-size="9.00">JSON result dataclasses · type aliases · logger + xarray display options</text>
+<text text-anchor="start" x="329.5" y="-8.8" font-family="DejaVu Sans Mono" font-size="9.00">imported by every package above</text>
 </g>
 
 </g>

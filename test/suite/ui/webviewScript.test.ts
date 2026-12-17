@@ -386,6 +386,46 @@ suite('Webview script (jsdom)', () => {
         harness.close();
     });
 
+    test('footprint: a section with a map for a group holding a STAC Item, none elsewhere', () => {
+        const data = sampleDataInfo();
+        data.attributes_flattened['/'].stac_discovery = {
+            type: 'Feature',
+            stac_version: '1.1.0',
+            id: `S2A${EVIL}`,
+            bbox: [6.5, 43.2, 7.9, 44.2],
+            properties: { datetime: '2026-10-29T10:20:51Z' },
+        };
+        harness.loadData(data);
+        const doc = harness.document;
+        const sections = doc.querySelectorAll('.footprint-map');
+        assert.strictEqual(sections.length, 1, 'only the root group');
+        const card = sections[0].closest('.group-card');
+        assert.match(card.textContent, /Footprint \(STAC\)/);
+        assert.match(
+            card.textContent,
+            /longitude 6\.5° to 7\.9°, latitude 43\.2° to 44\.2°/,
+        );
+        assert.ok(card.textContent.includes(`S2A${EVIL}`));
+        assert.strictEqual(harness.window.__pwned, undefined);
+        assert.strictEqual(doc.querySelectorAll('#content img').length, 0);
+        assert.strictEqual(
+            sections[0].querySelector('.map-area').getAttribute('d'),
+            'M6.5 -43.2L7.9 -43.2L7.9 -44.2L6.5 -44.2L6.5 -43.2Z',
+        );
+        assert.strictEqual(
+            sections[0].querySelectorAll('button[data-tool]').length,
+            0,
+            'no drawing tools',
+        );
+        // Fitted around the tile, at least 20° wide
+        const [, , width] = sections[0]
+            .querySelector('svg')
+            .getAttribute('viewBox')
+            .split(' ')
+            .map(Number);
+        assert.strictEqual(width, 20);
+    });
+
     test('renders file-derived names as text, never as markup', () => {
         harness.loadData(sampleDataInfo(), { nestedAttributesView: false });
 

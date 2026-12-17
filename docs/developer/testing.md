@@ -162,7 +162,7 @@ cd python && uv run --no-project --python 3.11 --with "xarray==2025.6.1" --with 
 
 - `.venv/bin/python scripts/qa/remote/live_credentials.py` checks the maintainer's private stores, read from `~/.config/sdv-dev/test-credentials.env` (outside the repository; variables in the script's docstring), through the backend CLI as the extension runs it: refused anonymously, opened with the credentials, refused with a wrong secret, the secret in no output. Report in `artefacts/qa/remote/live-credentials/`. Exit 125 (skipped) without the file; never run in CI. Paranoia step `remote-live` (`--full`).
 - The manual test plan `docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md` runs every feature on real public stores and catalogs (EOPF, Copernicus Marine, ERA5, GFS, Planetary Computer).
-- The screenshot tour plays the remote features in a fresh VS Code on the real catalogs (about 3.5 minutes, 33 screenshots in `artefacts/remote-tour/shots/`); it fails if the test token shows in the viewer, or if the Advanced Search loses a box. Details: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md#remote-tourmjs-screenshots-of-the-remote-features).
+- The screenshot tour plays the remote features in a fresh VS Code on the real catalogs (about 3.5 minutes, 34 screenshots in `artefacts/remote-tour/shots/`); it fails if the test token shows in the viewer, or if the Advanced Search loses a box. Details: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md#remote-tourmjs-screenshots-of-the-remote-features).
 
 ```bash
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \

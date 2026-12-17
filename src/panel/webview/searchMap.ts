@@ -3,6 +3,9 @@
  * world's coastlines offline (worldOutline.ts, no tile server, no request),
  * the area of the form, and tools to draw a box (drag) or a polygon (click
  * the corners). Plate carrée: x = longitude, y = -latitude, in degrees.
+ *
+ * Without callbacks the map only shows: the viewer draws the footprint of a
+ * STAC item with it (render/footprint.ts), with no drawing tools.
  */
 import { Area, Bbox, bboxRing } from '../../shared/cql2';
 import { WORLD_OUTLINE } from './worldOutline';
@@ -56,8 +59,11 @@ export function zoomView(view: View, factor: number, [lon, lat]: Point): View {
     });
 }
 
-/** The smallest view holding the points, with a margin; the world for none. */
-export function fitView(points: Point[]): View {
+/**
+ * The smallest view holding the points, with a margin, at least
+ * ``minWidth`` degrees wide; the world for none.
+ */
+export function fitView(points: Point[], minWidth = MIN_WIDTH): View {
     if (points.length === 0) {
         return { ...WORLD_VIEW };
     }
@@ -67,7 +73,7 @@ export function fitView(points: Point[]): View {
     const [south, north] = [Math.min(...lats), Math.max(...lats)];
     const w = clamp(
         Math.max(east - west, 2 * (north - south)) * 1.5,
-        MIN_WIDTH,
+        minWidth,
         360,
     );
     return keepInside({
@@ -108,15 +114,23 @@ function areaPoints(area: Area): Point[] {
 }
 
 /**
- * Build the map in ``container``. ``show`` draws the area of the form;
- * ``fit`` zooms on it.
+ * Build the map in ``container``. ``show`` draws the area of the form (or
+ * ``showRings`` any rings); ``fit`` zooms on it, to at least ``minFitWidth``
+ * degrees. Without ``callbacks``, no drawing tools.
  */
-export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
-    container.innerHTML = /*html*/ `
-        <div class="map-tools" role="toolbar" aria-label="Map">
+export function createMap(
+    container: HTMLElement,
+    callbacks?: MapCallbacks,
+    minFitWidth = MIN_WIDTH,
+) {
+    const drawTools = callbacks
+        ? /*html*/ `
             <button type="button" class="settings-chip" data-tool="move" title="Drag to move the map; the wheel zooms">Move</button>
             <button type="button" class="settings-chip" data-tool="box" title="Drag a box">Draw box</button>
-            <button type="button" class="settings-chip" data-tool="polygon" title="Click the corners; double-click, or click the first corner, to close. Escape cancels, Backspace removes the last corner">Draw polygon</button>
+            <button type="button" class="settings-chip" data-tool="polygon" title="Click the corners; double-click, or click the first corner, to close. Escape cancels, Backspace removes the last corner">Draw polygon</button>`
+        : '';
+    container.innerHTML = /*html*/ `
+        <div class="map-tools" role="toolbar" aria-label="Map">${drawTools}
             <span class="map-spacer"></span>
             <span class="map-cursor"></span>
             <button type="button" class="settings-chip" data-zoom="in" title="Zoom in" aria-label="Zoom in">+</button>
@@ -127,7 +141,10 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
     svg.setAttribute('class', 'map-svg');
     svg.setAttribute('tabindex', '0');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'World map with the search area');
+    svg.setAttribute(
+        'aria-label',
+        callbacks ? 'World map with the search area' : 'World map',
+    );
     const add = (tag: string, attributes: Record<string, string>) => {
         const node = document.createElementNS(SVG, tag);
         for (const [key, value] of Object.entries(attributes)) {
@@ -174,7 +191,7 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
               moved: boolean;
           }
         | undefined;
-    let current: Area = null;
+    let shown: Point[] = [];
 
     const lonLat = (event: { clientX: number; clientY: number }) =>
         clientToLonLat(
@@ -215,7 +232,7 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
                 point[1] !== corners[i - 1][1],
         );
         if (ring.length >= 3) {
-            callbacks.onPolygon([...ring, ring[0]]);
+            callbacks?.onPolygon([...ring, ring[0]]);
             setTool('move');
         }
     }
@@ -229,7 +246,7 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
             if (button?.dataset.tool) {
                 setTool(button.dataset.tool as MapTool);
             } else if (button?.dataset.zoom === 'fit') {
-                setView(fitView(areaPoints(current)));
+                setView(fitView(shown, minFitWidth));
             } else if (button?.dataset.zoom) {
                 const center: Point = [
                     view.x + view.w / 2,
@@ -320,7 +337,7 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
             draftPath.setAttribute('d', '');
             const bbox = boxOf(start, point);
             if (moved && bbox[0] < bbox[2] && bbox[1] < bbox[3]) {
-                callbacks.onBox(bbox);
+                callbacks?.onBox(bbox);
                 setTool('move');
             }
         } else if (tool === 'polygon' && !moved) {
@@ -368,12 +385,19 @@ export function createMap(container: HTMLElement, callbacks: MapCallbacks) {
     return {
         /** Draw the area of the form. */
         show(area: Area) {
-            current = area;
-            areaPath.setAttribute('d', pathOf(areaPoints(area), true));
+            this.showRings(area === null ? [] : [areaPoints(area)]);
         },
-        /** Zoom on the area (the world when there is none). */
+        /** Draw closed rings of [longitude, latitude] (a footprint). */
+        showRings(rings: Point[][]) {
+            shown = rings.flat();
+            areaPath.setAttribute(
+                'd',
+                rings.map((ring) => pathOf(ring, true)).join(''),
+            );
+        },
+        /** Zoom on what is shown (the world when there is nothing). */
         fit() {
-            setView(fitView(areaPoints(current)));
+            setView(fitView(shown, minFitWidth));
         },
         get view(): View {
             return view;

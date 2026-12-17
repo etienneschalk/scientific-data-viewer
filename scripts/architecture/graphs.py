@@ -78,6 +78,7 @@ HOST_LAYERS = [
         "shared/plotLayout",
         "shared/flags",
         "shared/cql2",
+        "shared/stacFootprint",
     ],
 ]
 # The main request path, drawn with a thick border
