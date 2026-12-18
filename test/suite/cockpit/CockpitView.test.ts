@@ -77,8 +77,22 @@ const state = (): CockpitState => ({
             kind: 'plot',
             target: `b04 · ${EVIL}`,
             startTime: Date.now() - 12000,
+            stoppable: true,
         },
-        { id: 'r2', kind: 'info', target: 'sample.nc', startTime: Date.now() },
+        {
+            id: 'r2',
+            kind: 'info',
+            target: 'sample.nc',
+            startTime: Date.now(),
+            stoppable: true,
+        },
+        {
+            id: 'r3',
+            kind: 'install',
+            target: 'cfgrib',
+            startTime: Date.now(),
+            stoppable: false,
+        },
     ],
 });
 
@@ -156,7 +170,13 @@ suite('Cockpit page Test Suite', () => {
         assert.deepStrictEqual(runs, [
             ['plot', `b04 · ${EVIL}`, '12 s', 'Stop'],
             ['info', 'sample.nc', '0 s', 'Stop'],
+            ['install', 'cfgrib', '0 s', 'Stop'],
         ]);
+        // The install's Stop only holds its place: hidden, disabled, no id
+        const placeholder = page.doc.querySelectorAll('.ck-run .ck-stop')[2];
+        assert.ok(placeholder.classList.contains('ck-invisible'));
+        assert.strictEqual(placeholder.disabled, true);
+        assert.strictEqual(placeholder.dataset.stop, undefined);
         assert.strictEqual(page.doc.querySelectorAll('img').length, 0);
         assert.strictEqual(page.window.pwned, undefined);
     });

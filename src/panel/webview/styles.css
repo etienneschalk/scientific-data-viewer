@@ -1895,9 +1895,21 @@ body.cockpit-page {
     overflow: visible;
 }
 
+/* A translucent color (disabledForeground has alpha) is painted twice where
+   two strokes of an icon cross. A dark lamp's icon is drawn in a solid color
+   and the whole SVG made translucent: one blend, even strokes */
 .ck-lamp .sdv-icon {
     width: 22px;
     height: 22px;
+    color: var(--vscode-foreground);
+    opacity: 0.5;
+}
+
+.ck-warning .sdv-icon,
+.ck-error .sdv-icon,
+.ck-busy .sdv-icon {
+    color: inherit;
+    opacity: 1;
 }
 
 .ck-lamp:disabled {
@@ -2015,6 +2027,10 @@ body.cockpit-page {
 
 .ck-running {
     margin-top: 8px;
+}
+
+.ck-invisible {
+    visibility: hidden;
 }
 
 .ck-run {

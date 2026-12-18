@@ -103,6 +103,8 @@ export class PythonManager {
     // Track active processes for timeout/abort handling
     private _activeProcesses: Map<string, ActiveProcess> = new Map();
     private _internalProcessCounter = 0;
+    /** Package installs in progress: listed, never aborted (a half install breaks an environment) */
+    private readonly _installs = new Map<string, RunningOperation>();
 
     private readonly _onDidChangeEnvironment = new vscode.EventEmitter<void>();
     /** An initialisation started or ended (the cockpit's Python lamp follows it). */
@@ -155,13 +157,16 @@ export class PythonManager {
         return this._initializationPromise !== null;
     }
 
-    /** The Python processes in progress, oldest first. */
+    /** The Python processes in progress, installs included, oldest first. */
     runningOperations(): RunningOperation[] {
-        return Array.from(this._activeProcesses, ([id, run]) => ({
-            id,
-            args: run.args,
-            startTime: run.startTime,
-        })).sort((a, b) => a.startTime - b.startTime);
+        return [
+            ...Array.from(this._activeProcesses, ([id, run]) => ({
+                id,
+                args: run.args,
+                startTime: run.startTime,
+            })),
+            ...this._installs.values(),
+        ].sort((a, b) => a.startTime - b.startTime);
     }
 
     /**
@@ -721,7 +726,25 @@ export class PythonManager {
         Logger.info(
             `🐍 📦 🔍 Installing packages: ${packages.join(', ')} using Python: ${pythonPath}`,
         );
+        const id = `install-${++this._internalProcessCounter}`;
+        this._installs.set(id, {
+            id,
+            args: ['install', ...packages],
+            startTime: Date.now(),
+        });
+        this._onDidChangeRuns.fire();
+        try {
+            await this.installWith(pythonPath, packages);
+        } finally {
+            this._installs.delete(id);
+            this._onDidChangeRuns.fire();
+        }
+    }
 
+    private async installWith(
+        pythonPath: string,
+        packages: string[],
+    ): Promise<void> {
         if (this._environmentSource === 'own-uv-env') {
             await this.extensionEnvManager.installIntoOwnEnvironment(packages);
             Logger.info(`🐍 📦 Installed with uv: ${packages.join(', ')}`);

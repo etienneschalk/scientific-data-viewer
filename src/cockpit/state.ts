@@ -45,8 +45,8 @@ export interface CockpitSources {
 
 /** Above it, the Viewers lamp warns (same threshold as the healthcheck). */
 const MANY_VIEWERS = 10;
-/** The backend commands listed under Running (not the package checks) */
-const LISTED_RUNS = new Set(['info', 'plot']);
+/** The backend commands of the viewers: listed under Running, with Stop */
+const VIEWER_RUNS = new Set(['info', 'plot']);
 
 /** Format each engine reads, for the tooltip of the Formats lamp. */
 const ENGINE_FORMATS: Record<string, string> = {
@@ -258,7 +258,9 @@ function viewersLamp({ viewers, runs }: CockpitSources): Lamp {
     if (viewers.open > MANY_VIEWERS) {
         return lamp('warning', `${open}: close the ones you do not use`);
     }
-    const running = listedRuns(runs).length;
+    const running = listedRuns(runs).filter((run) =>
+        VIEWER_RUNS.has(run.kind),
+    ).length;
     if (running > 0) {
         return lamp(
             'busy',
@@ -287,8 +289,9 @@ function errorsLamp({ errorsLast24h, report }: CockpitSources): Lamp {
                     ? `${errorsLast24h} error${errorsLast24h === 1 ? '' : 's'} in the last 24 h`
                     : memory.message,
             details,
-            action: 'showLogs',
-            actionLabel: 'Show Extension Logs',
+            // The report lists each recorded error, with its operation and time
+            action: 'healthcheck',
+            actionLabel: 'Run Healthcheck (lists the errors)',
         };
     }
     return {
@@ -356,23 +359,33 @@ export function displayName(location: string): string {
     return parts[parts.length - 1] ?? location;
 }
 
+/** The runs of the viewers and the package installs (not the package checks). */
 function listedRuns(runs: RunningOperation[]): CockpitRun[] {
     return runs
-        .filter((run) => LISTED_RUNS.has(run.args[0]) && run.args.length > 1)
+        .filter(
+            (run) =>
+                (VIEWER_RUNS.has(run.args[0]) || run.args[0] === 'install') &&
+                run.args.length > 1,
+        )
         .map((run) => ({
             id: run.id,
             kind: run.args[0],
             target:
-                run.args[0] === 'plot' && run.args[2]
-                    ? `${run.args[2]} · ${displayName(run.args[1])}`
-                    : displayName(run.args[1]),
+                run.args[0] === 'install'
+                    ? run.args.slice(1).join(', ')
+                    : run.args[0] === 'plot' && run.args[2]
+                      ? `${run.args[2]} · ${displayName(run.args[1])}`
+                      : displayName(run.args[1]),
             startTime: run.startTime,
+            stoppable: VIEWER_RUNS.has(run.args[0]),
         }));
 }
 
-/** The ids Stop all may stop: the runs listed, not the package checks. */
+/** The ids Stop all may stop: the viewer runs listed, not installs or package checks. */
 export function listedRunIds(runs: RunningOperation[]): string[] {
-    return listedRuns(runs).map((run) => run.id);
+    return listedRuns(runs)
+        .filter((run) => run.stoppable)
+        .map((run) => run.id);
 }
 
 /** The path with the home folder written ~ (what the page shows). */

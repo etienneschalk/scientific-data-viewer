@@ -230,11 +230,13 @@ All of §§ 4-7, in one go (branch `eschalk/cockpit`): `src/cockpit/CockpitView.
 - **Sizes from a real side bar.** At the default width the page gets 298 px (VS Code pads the view): the labels took the mockup's sizes (`0.78em`), the page's own side padding went from 10 to 4 px and the lamps lost their gap and border, so `Packages` and `Dev mode` fit with Linux's wide default font. `cockpit-tour.mjs` logs the labels that are still cut.
 - **Lamp labels at `0.74em`** (the buttons keep `0.78em`): at `0.78em`, `Packages` and `Formats` touched.
 - **The light of a lit lamp** is a soft disk (radial gradient) behind its icon, not a CSS `drop-shadow` on the SVG: a user saw the shadow badly drawn, which the headless tour never showed. Nothing is left to clip.
+- **The Errors lamp opens the healthcheck**, not the logs (§ 4.3 said Show Extension Logs): the report's Error History lists each recorded error with its operation and time, where the logs mix them with everything else. Maintainer's decision of 2026-12-18.
+- **A dark lamp's icon is solid, then translucent as a whole** (`color: --vscode-foreground` and `opacity: 0.5` on the SVG): `disabledForeground` has alpha, so strokes painted in it were brighter where they cross (159 against a median of 108 on a grey of 24; now 114 at most).
 - **Dev mode is a wrench**: a switch icon looked like a toggle control inside the button, which is the toggle itself.
 - **Use This Environment** first in the **uv env** menu (Manage Extension Virtual Environment), and **Use It Again** on the message of **Python**: the cockpit could leave the uv environment in one click but needed a settings edit to come back.
 - **Shorter source names** in the first readout (`uv environment`, `Python extension`, `override setting`, `system Python`): the longer names were cut at that width.
 - **Check Again** on the view title (command `scientificDataViewer.cockpit.refresh`, hidden from the palette); its `...` menu has **Run Healthcheck** and **Copy Diagnostics**.
-- **Running** lists info and plot runs only; the package check, installs and rebuilds show as a pulsing lamp, without Stop (Stop of a package check would leave the lamps in a wrong state).
+- **Running** lists info and plot runs, with Stop, and package installs, without Stop (asked by the maintainer on 2026-12-18: an install can take minutes; pip stopped halfway can leave a broken environment). The package check and rebuilds show as a pulsing lamp, without Stop (Stop of a package check would leave the lamps in a wrong state).
 - The narrow layout is a media query on the page width (no container queries in VS Code 1.74's Chromium), as § 4.2 expected.
 - **The badge** is drawn by VS Code on the extension's Activity Bar icon, not on the view title (§ 4.1 expected the title): it is seen while the Explorer is open, which serves the same purpose.
 - The slides keep the mockups; real screenshots: `artefacts/cockpit-tour/shots/` (paranoia step `cockpit`).

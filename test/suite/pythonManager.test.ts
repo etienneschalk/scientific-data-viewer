@@ -656,11 +656,13 @@ suite('PythonManager initialization and execution', () => {
         );
         const manager = new PythonManager(envManager);
         const calls: Array<[string, readonly string[]]> = [];
+        const runsDuring: unknown[][] = [];
         (envManager as any).uvInstallPackages = async (
             pythonPath: string,
             packages: readonly string[],
         ) => {
             calls.push([pythonPath, packages]);
+            runsDuring.push(manager.runningOperations().map((run) => run.args));
         };
         (envManager as any).extensionEnv.pythonPath = '/env/bin/python';
         (manager as any).hasPip = async () => {
@@ -674,6 +676,11 @@ suite('PythonManager initialization and execution', () => {
         assert.deepStrictEqual(calls, [
             ['/env/bin/python', ['cfgrib', 'zarr>=3']],
         ]);
+        // Listed under Running while it lasts (the cockpit)
+        assert.deepStrictEqual(runsDuring, [
+            [['install', 'cfgrib', 'zarr>=3']],
+        ]);
+        assert.deepStrictEqual(manager.runningOperations(), []);
     });
 
     test('an externally managed interpreter (PEP 668) gives ExternallyManagedError', async function () {
@@ -708,6 +715,7 @@ suite('PythonManager initialization and execution', () => {
                     return true;
                 },
             );
+            assert.deepStrictEqual(manager.runningOperations(), []);
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }

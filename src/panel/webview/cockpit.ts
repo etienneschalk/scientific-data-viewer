@@ -134,8 +134,14 @@ function render(next: CockpitState): void {
         ...next.runs.map((run) => {
             const row = element('div', 'ck-run');
             const stop = iconButton('ck-stop', 'stop', 'Stop');
-            stop.dataset.stop = run.id;
-            stop.title = `Stop this ${run.kind} run`;
+            if (run.stoppable) {
+                stop.dataset.stop = run.id;
+                stop.title = `Stop this ${run.kind} run`;
+            } else {
+                // Kept, invisible, so that the ages of the rows line up
+                stop.disabled = true;
+                stop.classList.add('ck-invisible');
+            }
             const age = element('span', 'ck-age');
             age.dataset.start = String(run.startTime);
             row.append(
@@ -144,11 +150,13 @@ function render(next: CockpitState): void {
                 age,
                 stop,
             );
-            row.title = run.target;
+            row.title = run.stoppable
+                ? run.target
+                : `${run.target}: cannot be stopped (a half install could break the environment)`;
             return row;
         }),
     );
-    if (next.runs.length > 1) {
+    if (next.runs.filter((run) => run.stoppable).length > 1) {
         const all = iconButton('ck-stop ck-stop-all', 'stop', 'Stop all');
         all.dataset.stopAll = '';
         running.append(all);

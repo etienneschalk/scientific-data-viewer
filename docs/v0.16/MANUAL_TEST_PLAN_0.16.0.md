@@ -54,7 +54,7 @@ Where to look: the **Cockpit** is the first view of the extension's side bar: cl
 1. Create a file `broken.nc` holding the text `not a netcdf file` and open it with the viewer.
    - The viewer shows its error page. Viewers lights **amber** (`1 of 1 viewer open with an error`); Errors lights amber too if the error was recorded (`1 error in the last 24 h`).
 2. Click another editor tab, then the Viewers lamp: the `broken.nc` tab comes to the front.
-3. Close it: Viewers goes dark. Errors stays lit for 24 hours; its click shows the logs.
+3. Close it: Viewers goes dark. Errors stays lit for 24 hours; its click opens the healthcheck report, whose Error History lists the `broken.nc` error.
 
 ## M6 — Remote lamp
 
@@ -68,6 +68,7 @@ Where to look: the **Cockpit** is the first view of the extension's side bar: cl
 2. Plot `2m_temperature` with the dimension slice `time = 0`. While it runs: `plot  2m_temperature · 1959-…zarr-v2`.
 3. Click **Stop** on that row: the row goes away and the plot stops without an image. With two runs listed, **Stop all** stops both.
 4. Hover a row: its tooltip is the store name, never the full URL.
+5. In an interpreter of yours where a package is missing (M3), click the lit Packages lamp and confirm: while it installs, **Running** shows `install  cfgrib` (the packages) with its age and no Stop button; its tooltip says it cannot be stopped. The row goes when the install ends.
 
 ## M8 — Copy Diagnostics and the status bar
 

@@ -20,14 +20,14 @@ The **Cockpit** is the first view of the extension's side bar (click the Scienti
 
 The six lamps stay **dark while all is well**. A lamp lights **amber** (warning) or **red** (error) when something needs you, and **pulses** while a check or a set-up runs. Hover a lamp for the reason; click a lit lamp to fix it. The extension's icon in the Activity Bar shows the number of lit lamps, so it is seen while another side bar is open.
 
-| Lamp         | Lights when                                                                                                                        | A click                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **Python**   | red: no interpreter, or it cannot run the viewer; amber: the extension's own environment is wanted but another interpreter is used | opens Getting Started; or **Manage Extension Virtual Environment**     |
-| **Packages** | packages are missing in the interpreter in use                                                                                     | asks to install them (the confirmation names them and the interpreter) |
-| **Formats**  | format engines are missing (the tooltip lists the formats you cannot open, e.g. `GRIB: cfgrib engine (cfgrib missing)`)            | asks to install the missing engine packages                            |
-| **Viewers**  | a viewer shows an error, or more than 10 viewers are open; pulses while a file opens or a plot runs                                | shows the viewer with the error                                        |
-| **Errors**   | the extension recorded errors in the last 24 hours, or uses a lot of memory                                                        | **Show Extension Logs**                                                |
-| **Remote**   | `scientificDataViewer.remote.catalogs` lists no catalog                                                                            | **Add STAC Catalog...**                                                |
+| Lamp         | Lights when                                                                                                                        | A click                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Python**   | red: no interpreter, or it cannot run the viewer; amber: the extension's own environment is wanted but another interpreter is used | opens Getting Started; or **Manage Extension Virtual Environment**                   |
+| **Packages** | packages are missing in the interpreter in use                                                                                     | asks to install them (the confirmation names them and the interpreter)               |
+| **Formats**  | format engines are missing (the tooltip lists the formats you cannot open, e.g. `GRIB: cfgrib engine (cfgrib missing)`)            | asks to install the missing engine packages                                          |
+| **Viewers**  | a viewer shows an error, or more than 10 viewers are open; pulses while a file opens or a plot runs                                | shows the viewer with the error                                                      |
+| **Errors**   | the extension recorded errors in the last 24 hours, or uses a lot of memory                                                        | **Run Healthcheck**: its Error History lists each error, with its operation and time |
+| **Remote**   | `scientificDataViewer.remote.catalogs` lists no catalog                                                                            | **Add STAC Catalog...**                                                              |
 
 Packages and Formats come from one check of the interpreter (one short Python process). It runs the first time the view shows, then after each change of environment (another interpreter, an install, a rebuild of the extension's environment). It never runs at start or on a timer. After installing a package from a terminal, click **Check Again** (the circular arrow on the view title).
 
@@ -51,7 +51,7 @@ In a narrow side bar (below about 240 px) the row names and labels are hidden an
 
 ## Running
 
-While a file opens or a plot is drawn, **Running** lists it under the buttons: `info` or `plot`, the variable and the file or store name (never its path or URL), and its age. **Stop** ends one; **Stop all** ends every run listed. Stopping loses nothing but the wait: open or plot again when you want.
+While a file opens or a plot is drawn, **Running** lists it under the buttons: `info` or `plot`, the variable and the file or store name (never its path or URL), and its age. **Stop** ends one; **Stop all** ends every run listed. Stopping loses nothing but the wait: open or plot again when you want. A package install is listed too (`install` and the packages), without **Stop**: pip stopped halfway can leave a broken environment.
 
 ## Copy Diagnostics
 

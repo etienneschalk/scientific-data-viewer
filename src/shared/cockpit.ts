@@ -17,6 +17,7 @@ export type LampAction =
     | 'installMissing'
     | 'revealViewer'
     | 'showLogs'
+    | 'healthcheck'
     | 'addCatalog';
 
 export interface Lamp {
@@ -35,12 +36,15 @@ export interface Lamp {
 /** A Python process in progress. */
 export interface CockpitRun {
     id: string;
-    /** info, plot */
+    /** info, plot, install */
     kind: string;
-    /** File or store name (never a path or a URL), with the variable of a plot */
+    /** File or store name (never a path or a URL), with the variable of a
+     *  plot; the packages of an install */
     target: string;
     /** Start time, ms since the epoch: the page counts the age */
     startTime: number;
+    /** False for an install: stopping pip halfway can break the environment */
+    stoppable: boolean;
 }
 
 export interface CockpitState {

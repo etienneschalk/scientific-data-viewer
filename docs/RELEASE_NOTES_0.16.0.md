@@ -2,10 +2,10 @@
 
 **TL;DR** — A **Cockpit** at the top of the extension's side bar: warning lamps that light up only when something needs you, the versions in two lines, the common commands as icon buttons, and the Python runs in progress with a Stop button.
 
-- **Warning lamps**: Python, Packages, Formats, Viewers, Errors, Remote. Dark while all is well; amber or red when something is wrong, with the reason in the tooltip. Click a lit lamp to fix it: set up Python, install the missing packages (after a confirmation), show the viewer with an error, show the logs, add a STAC catalog. The extension's icon in the Activity Bar shows the number of lit lamps, so it is seen while another side bar is open.
+- **Warning lamps**: Python, Packages, Formats, Viewers, Errors, Remote. Dark while all is well; amber or red when something is wrong, with the reason in the tooltip. Click a lit lamp to fix it: set up Python, install the missing packages (after a confirmation), show the viewer with an error, list the recent errors (healthcheck), add a STAC catalog. The extension's icon in the Activity Bar shows the number of lit lamps, so it is seen while another side bar is open.
 - **Readouts**: the Python version and where the interpreter comes from, the xarray version, how many engines are installed, and when this was checked.
 - **Icon buttons**, one row per group: Open, Python, Diagnose, Remote, Settings. Every one runs a command that already exists, but **Copy Diagnostics**.
-- **Running**: the info and plot runs in progress, with their age, **Stop** and **Stop all**.
+- **Running**: the info and plot runs in progress, with their age, **Stop** and **Stop all**; package installs too, without Stop.
 - **Copy Diagnostics**: versions, platform and lit lamps for a bug report, without paths, URLs or file names.
 - The status bar item `✓ SDV …` now opens the cockpit. **Run Healthcheck** is still in the command palette and on the cockpit's **Health** button.
 - **Back to the uv environment from its menu**: **Manage Extension Virtual Environment** (the cockpit's **uv env** button) starts with **Use This Environment** when another interpreter is used, and the message after **Use My Own Python Interpreter** has **Use It Again**. Before, switching back meant editing a setting.
@@ -59,7 +59,7 @@ The full procedure: [`docs/v0.16/MANUAL_TEST_PLAN_0.16.0.md`](v0.16/MANUAL_TEST_
 ## Known limitations
 
 - The lamps of Packages and Formats are only as fresh as the last check. A package installed from a terminal shows after **Check Again** or the next change of environment.
-- **Running** lists the runs of the viewers (info and plot) only: a package check, an install or a rebuild of the extension's environment shows as a pulsing Python lamp, without Stop.
+- **Running** lists the runs of the viewers (info and plot) and the package installs. An install has no Stop: pip stopped halfway can leave a broken environment. A package check or a rebuild of the extension's environment shows as a pulsing Python lamp, not under Running.
 - The cockpit learns that an interpreter refuses installs only when pip refuses: the Packages lamp still offers **Install** for it.
 - The narrow layout (icons only) starts below 240 px of page width, not from the side bar's own width.
 - The cockpit's slides (`scripts/slides/cockpit/`) still show the mockups of the design, not screenshots of the built view (those are in `artefacts/cockpit-tour/shots/` after the paranoia step `cockpit`).

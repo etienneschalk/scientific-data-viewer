@@ -183,6 +183,7 @@ suite('Cockpit state Test Suite', () => {
             lamp(state, 'errors').message,
             '3 errors in the last 24 h',
         );
+        assert.strictEqual(lamp(state, 'errors').action, 'healthcheck');
         assert.strictEqual(lamp(state, 'remote').action, 'addCatalog');
         assert.strictEqual(litCount(state), 3);
         assert.strictEqual(state.credentials, 1);
@@ -202,7 +203,7 @@ suite('Cockpit state Test Suite', () => {
         assert.strictEqual(litCount(running), 0);
     });
 
-    test('Running lists info and plot runs by name, never the path; Stop all stops only those', () => {
+    test('Running lists info and plot runs by name, never the path, and installs; Stop all stops only info and plot', () => {
         const runs = [
             {
                 id: 'p',
@@ -215,16 +216,27 @@ suite('Cockpit state Test Suite', () => {
                 startTime: 2,
             },
             { id: 'c', args: ['xarray', 'zarr'], startTime: 3 },
+            { id: 'n', args: ['install', 'cfgrib', 'zarr>=3'], startTime: 4 },
         ];
         const state = cockpitState(sources({ runs }));
         assert.deepStrictEqual(
-            state.runs.map((run) => [run.id, run.kind, run.target]),
+            state.runs.map((run) => [
+                run.id,
+                run.kind,
+                run.target,
+                run.stoppable,
+            ]),
             [
-                ['p', 'plot', 'b04 · S2A.zarr'],
-                ['i', 'info', 'store.zarr'],
+                ['p', 'plot', 'b04 · S2A.zarr', true],
+                ['i', 'info', 'store.zarr', true],
+                ['n', 'install', 'cfgrib, zarr>=3', false],
             ],
         );
         assert.deepStrictEqual(listedRunIds(runs), ['p', 'i']);
+
+        // An install alone is no viewer run: the Viewers lamp stays dark
+        const installing = cockpitState(sources({ runs: [runs[3]] }));
+        assert.strictEqual(lamp(installing, 'viewers').level, 'off');
     });
 
     test('Copy Diagnostics leaves out paths, URLs, file names and credential targets', () => {

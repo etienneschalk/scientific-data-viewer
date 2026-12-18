@@ -3,6 +3,7 @@ import * as vscode from 'vscode';
 import {
     CMD_COCKPIT_REFRESH,
     CMD_COPY_DIAGNOSTICS,
+    CMD_HEALTHCHECK,
     CMD_MANAGE_EXTENSION_OWN_ENVIRONMENT,
     CMD_OPEN_WALKTHROUGH,
     CMD_PYTHON_INSTALL_PACKAGES,
@@ -261,6 +262,9 @@ export class CockpitViewProvider implements vscode.WebviewViewProvider {
                 return;
             case 'showLogs':
                 await this.host.executeCommand(CMD_SHOW_LOGS);
+                return;
+            case 'healthcheck':
+                await this.host.executeCommand(CMD_HEALTHCHECK);
                 return;
             case 'addCatalog':
                 await this.host.executeCommand(
