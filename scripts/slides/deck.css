@@ -1,0 +1,82 @@
+/* Shared look of the slide decks (scripts/slides/build.py). */
+  :root { --bg: #15171c; --fg: #e8e8e8; --muted: #9aa0a6; --accent: #4fc1ff; --box: #1f232b; --line: #343a46;
+    --new: #89d185; --nav: 17rem; }
+  body.nonav { --nav: 0px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0c0d10; color: var(--fg);
+    font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+  /* Side navigation */
+  nav { position: fixed; left: 0; top: 0; bottom: 0; width: var(--nav); display: flex; flex-direction: column;
+    background: #111318; border-right: 1px solid var(--line); font-size: 13px; line-height: 1.35; }
+  body.nonav nav { display: none; }
+  .nav-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 14px;
+    border-bottom: 1px solid var(--line); font-weight: 600; }
+  .nav-head small { display: block; font-weight: 400; color: var(--muted); }
+  nav button, .nav-show { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 4px;
+    cursor: pointer; font: inherit; padding: 2px 7px; }
+  nav button:hover, .nav-show:hover { color: var(--fg); border-color: var(--muted); }
+  #nav-list { list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; flex: 1; counter-reset: part; }
+  .nav-part > a { display: flex; gap: 8px; align-items: baseline; padding: 6px 12px 6px 14px; color: var(--fg);
+    text-decoration: none; font-weight: 600; counter-increment: part; }
+  .nav-part > a::before { content: counter(part); color: var(--muted); font-weight: 400; min-width: 1em; }
+  .nav-part.current > a { color: var(--accent); }
+  .nav-part > a .count { margin-left: auto; color: var(--muted); font-weight: 400; }
+  .nav-part ol { list-style: none; margin: 0 0 6px; padding: 0; display: none; }
+  .nav-part.current ol { display: block; }
+  .nav-part li a { display: flex; gap: 6px; padding: 3px 12px 3px 36px; color: var(--muted); text-decoration: none;
+    border-left: 2px solid transparent; }
+  .nav-part li a:hover, .nav-part > a:hover { background: #1a1d24; }
+  .nav-part li a.current { color: var(--fg); background: #1f232b; border-left-color: var(--accent); }
+  .badge { font-size: 10px; line-height: 1; padding: 2px 4px; border-radius: 3px; color: #10130f; background: var(--new);
+    font-weight: 600; align-self: center; }
+  .nav-keys { padding: 8px 14px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .nav-show { position: fixed; left: 8px; top: 8px; z-index: 2; display: none; }
+  body.nonav .nav-show { display: block; }
+
+  /* The 16:9 slides, in what the navigation leaves */
+  .stage { position: fixed; left: var(--nav); right: 0; top: 0; bottom: 0; display: flex; align-items: center;
+    justify-content: center; }
+  .deck { --w: min(calc(100vw - var(--nav)), 177.78vh); width: var(--w); height: calc(var(--w) * 9 / 16);
+    position: relative; background: var(--bg); overflow: hidden; font-size: calc(var(--w) / 66); }
+  section { display: none; position: absolute; inset: 0; padding: 2.6% 4.5% 4.5%; flex-direction: column; }
+  section.active { display: flex; }
+  section:not(.title)::before { content: attr(data-part); color: var(--accent); font-size: .72em; letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: .35em; }
+  section.new:not(.title)::before { content: attr(data-part) "  ·  new since the last deck"; }
+  h1 { font-size: 2.6em; margin: 0 0 .4em; line-height: 1.15; }
+  h2 { font-size: 1.55em; margin: 0 0 .25em; }
+  p.lead { font-size: 1.25em; color: var(--fg); margin: 0 0 1.2em; max-width: 46em; }
+  p.cap { color: var(--muted); margin: 0 0 .8em; max-width: 66em; font-size: .92em; }
+  .small { color: var(--muted); font-size: .85em; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em;
+    background: #262b35; padding: .05em .3em; border-radius: 4px; }
+  ul, ol { margin: .2em 0; padding-left: 1.2em; }
+  li { margin: .35em 0; }
+  b { color: #fff; }
+  a[data-goto] { color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); cursor: pointer; }
+  .shot { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .shot img { max-width: 100%; max-height: 100%; border: 1px solid var(--line); border-radius: 6px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5em; flex: 1; min-height: 0; }
+  .flow { display: grid; grid-template-columns: 1fr 1.6em 1fr 1.6em 1.2fr; align-items: stretch; gap: .4em; margin-top: 1em; font-size: 1.02em; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .8em 1em; }
+  .box h3 { margin: 0 0 .4em; font-size: 1em; color: var(--accent); }
+  .box ul { font-size: .88em; }
+  .arrow { align-self: center; text-align: center; color: var(--accent); font-size: 1.6em; }
+  .title { justify-content: center; }
+  .foot { position: absolute; right: 1.2em; bottom: .7em; color: var(--muted); font-size: .75em; }
+  .ok { color: #89d185; } .no { color: #f48771; }
+  @media print {
+    nav, .nav-show, .foot { display: none !important; }
+    html, body { background: var(--bg); --nav: 0px; }
+    .stage { position: static; display: block; }
+    .deck { width: 100vw; height: auto; overflow: visible; font-size: calc(100vw / 66); }
+    section { display: flex !important; position: relative; height: 56.25vw; page-break-after: always; }
+  }
+
+  /* Tables of the deck */
+  table.t { border-collapse: collapse; font-size: .92em; max-width: 62em; }
+  table.t th, table.t td { text-align: left; vertical-align: top; padding: .35em .8em .35em 0; border-bottom: 1px solid var(--line); }
+  table.t th { color: var(--muted); font-weight: 600; }
+  pre.clip { margin: 0; background: #1f1f1f; border: 1px solid var(--line); border-radius: 6px; padding: .8em 1em;
+    font: .74em/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; color: #cccccc; white-space: pre; align-self: start; }

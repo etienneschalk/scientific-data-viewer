@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Remote Zarr in Scientific Data Viewer 0.15.0</title>
+<link rel="stylesheet" href="../deck.css">
+</head>
+<body data-nav-title="Remote Zarr" data-nav-subtitle="Scientific Data Viewer 0.15.0">
+<div class="stage"><div class="deck" id="deck">
+
+<!-- ============================================================ -->
+<div class="part" data-title="Overview">
+
+<section class="title" data-nav="Title">
+  <h1>Remote Zarr in Scientific Data Viewer 0.15.0</h1>
+  <p class="lead">Find Zarr data in STAC catalogs, search them with a form or CQL2 text, open them with a click or a URL, and plot them without downloading them. Stores behind a login too.</p>
+  <p class="small">Branch <code>eschalk/v0.15.0</code>: 32 commits since <code>main</code>, all on GitHub (2026-12-16).<br>
+  Screenshots: a fresh VS Code 1.147 driven by <code>scripts/demo-video/remote-tour.mjs</code>, on the real catalogs and stores, 2026-12-15.<br>
+  Keys: ← → slide, ↑ ↓ section, N navigation bar. A click on the right half goes forward.</p>
+</section>
+
+<section class="new" data-nav="Since the last deck">
+  <h2>Since the last version of this deck</h2>
+  <ul style="font-size:1.05em; max-width: 58em">
+    <li><b>Its own side bar</b>: the extension's icon in the Activity Bar opens the Remote Data (Zarr) view, now open by default, and the Scientific Data Structure outline, moved from the Explorer. <a data-goto="catalogs">See it</a>.</li>
+    <li><b>Advanced Search of a STAC collection</b> (phases S1 to S4): a form and its CQL2 text, which follow each other both ways; a map to draw a box or a polygon; saved searches; <b>Filter...</b> on a catalog; Copy as Python / curl. The page has the look of the plot settings editor. <a data-goto="search-form">Section 3</a>.</li>
+    <li><b>Security review</b> of the remote stores and their credentials: secrets out of plot errors and logs, no <code>.netrc</code> passwords, tokens over <code>http://</code> to this machine only, tighter catalog address checks. <a data-goto="security">The fixes</a>.</li>
+    <li><b>Nested attributes view</b> for variables and encodings too: every EOPF variable has an <code>_eopf_attrs</code> object, now shown as a tree like group attributes.</li>
+    <li><b>Coastlines and borders over maps</b> (issue #151): Natural Earth lines shipped with the extension, offline, placed from the CRS each product declares. <a data-goto="basemap">See it</a>. And the <b>footprint of a STAC Item</b> on a world map, in its own section of the group card. <a data-goto="footprint">See it</a>.</li>
+    <li>441 VS Code tests and 458 Python tests pass (434 and 448 at the last deck); the tour takes 34 screenshots.</li>
+  </ul>
+</section>
+
+<section data-nav="What 0.15.0 adds">
+  <h2>What 0.15.0 adds</h2>
+  <ul style="font-size:.98em; max-width: 60em">
+    <li><b>Remote Data (Zarr) view</b> in its own side bar: STAC catalogs ➜ collections ➜ items ➜ Zarr assets; a quick search by date, area and cloud cover; <b>Recent</b>. <span class="small">(P2)</span></li>
+    <li><b>Advanced Search</b>: form and CQL2 text both ways, a map, saved searches, <b>Filter...</b>, Copy as Python / curl. <span class="small">(S1 to S4)</span></li>
+    <li><b>Open Remote Dataset (Zarr URL)...</b>: any store over <code>https://</code>, <code>s3://</code>, <code>gs://</code>, shown like a local file. <span class="small">(P1)</span></li>
+    <li><b>Download budget</b>: before a plot, the viewer adds up the chunks it needs. Above <code>remote.maxDownloadMB</code> (64 MB) the plot is refused at once, with the size and the chunk shape. <span class="small">(P1)</span></li>
+    <li><b>P3</b>: the cheaper plots that fit; the size of each plot next to Create Plot; overview levels of the newer EOPF products; Microsoft Planetary Computer stores; the dimensions and variables a catalog declares, in tooltips.</li>
+    <li><b>Stores behind a login</b> (P4): a token, a user and password, or S3 keys for one bucket or server, in VS Code's secret storage. A refused store has an <b>Add credentials</b> button.</li>
+    <li><b>Basemap</b>: coastlines and country borders over every map whose axes are georeferenced, local files included; the plot control <b>basemap</b> turns them off. A group holding a STAC Item shows its <b>footprint</b> on a world map. <span class="small">(#151)</span></li>
+    <li><code>fsspec</code>, <code>aiohttp</code> and <code>obstore</code> join the extension's own Python environment (rebuilt once). Zarr states its floor: Python 3.11, zarr-python 3, xarray 2025.3.</li>
+  </ul>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Browse catalogs">
+
+<section id="catalogs" class="new" data-nav="The Remote Data view">
+  <h2>The Remote Data view, in its own side bar</h2>
+  <p class="cap">The extension's icon in the Activity Bar (left) opens its side bar. Three catalogs by default: ESA EOPF (a STAC API, 16 collections), Copernicus Marine (a static catalog, 364 products) and Microsoft Planetary Computer (a STAC API, no login; mostly COG imagery, which the viewer does not open yet). Nothing is requested before you unfold a catalog. The button on the catalog row is <b>Filter...</b>.</p>
+  <div class="shot"><img src="shots/01-catalog-collections.png" alt=""></div>
+</section>
+<section data-nav="Quick search">
+  <h2>Quick search of a collection</h2>
+  <p class="cap">Magnifier on Sentinel-2 Level-2A: last 365 days, area around Nice, least cloudy first. The results come first under the collection. Its last step offers <b>Refine in Advanced Search...</b>.</p>
+  <div class="shot"><img src="shots/02-search-results.png" alt=""></div>
+</section>
+<section data-nav="The assets of a product">
+  <h2>The assets of a product</h2>
+  <p class="cap">The store first, then the 3 groups <code>{ }</code> and 16 bands <code>[ ]</code> inside it, then the other assets (zip, JSON) with a plain file icon: listed, not opened.</p>
+  <div class="shot"><img src="shots/03-item-assets.png" alt=""></div>
+</section>
+<section data-nav="A group opens the product">
+  <h2>A group opens the whole product, at the group</h2>
+  <p class="cap">Clicking <b>SR_10m</b> opens the product root (only it has consolidated metadata: the group alone shows nothing) and scrolls to <code>/measurements/reflectance/r10m</code>, unfolded.</p>
+  <div class="shot"><img src="shots/04-product-at-group.png" alt=""></div>
+</section>
+<section data-nav="Copernicus Marine">
+  <h2>Copernicus Marine: a static catalog</h2>
+  <p class="cap">Product ➜ dataset ➜ its Zarr stores: <code>static</code> (full resolution) and <code>downsampled4</code>, next to a NetCDF file and a WMTS service, which are listed but not opened.</p>
+  <div class="shot"><img src="shots/16-cmems-static-catalog.png" alt=""></div>
+</section>
+<section data-nav="What the catalog declares">
+  <h2>What the catalog declares, before opening</h2>
+  <p class="cap">Hover <code>static</code>: the STAC datacube extension of its item, the dimensions with extent and step, and the variables with label and unit. Copernicus Marine and Planetary Computer declare it; EOPF does not.</p>
+  <div class="shot"><img src="shots/17-datacube-tooltip.png" alt=""></div>
+</section>
+<section data-nav="Recent">
+  <h2>Recent</h2>
+  <p class="cap">The last 10 remote stores opened, from the view or by URL, the last one first. A product opened at a group is listed once.</p>
+  <div class="shot"><img src="shots/19-recent.png" alt=""></div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Advanced Search" data-new>
+
+<section id="search-form" class="new" data-nav="The search tab">
+  <h2>The Advanced Search tab</h2>
+  <p class="cap">The funnel on a collection row (or <b>Advanced Search...</b> in its menu) opens one tab per collection, for catalogs that take CQL2 text filters (EOPF, Planetary Computer). The look of the plot settings editor: one card, a part per parameter with its STAC name (<code>datetime</code>, <code>geometry</code>, <code>queryables</code>, <code>sortby</code>).</p>
+  <div class="shot"><img src="shots/26-search-form.png" alt=""></div>
+</section>
+<section class="new" data-nav="Draw a box">
+  <h2>Draw a box on the map</h2>
+  <p class="cap"><b>Box</b>, <b>Draw box</b>, then a drag over Western Europe: the fields say -10 : 20 and 36 : 60, and the two-handle sliders follow, like the slices of the plot settings. The map works offline: Natural Earth coastlines, 27.5 kB in the page. A box is sent as a <code>POLYGON</code>: EOPF answers 0 items to <code>BBOX</code>.</p>
+  <div class="shot"><img src="shots/27-search-box.png" alt=""></div>
+</section>
+<section class="new" data-nav="Or click a polygon">
+  <h2>Or click a polygon</h2>
+  <p class="cap">The wheel zooms (up to 64×), <b>Draw polygon</b> clicks the corners, a double-click closes it. The WKT goes in the field, where a GeoJSON Polygon or Feature can be pasted too. Back to <b>Box</b>, the box drawn first comes back (your review of S1; the tour checks it).</p>
+  <div class="shot"><img src="shots/28-search-polygon.png" alt=""></div>
+</section>
+<section class="new" data-nav="Form and CQL2 text">
+  <h2>The form and the CQL2 text follow each other</h2>
+  <p class="cap">Typed at the end of the text: <code>eo:cloud_cover &lt; 20</code> becomes a filter row; <code>(eo:snow_cover &lt; 1 OR view:sun_elevation &gt; 20)</code> has no row to show it, so it is listed under <b>Other conditions</b> and kept. Sorted least cloudy first, last 90 days. A name that is not a queryable gets a warning.</p>
+  <div class="shot"><img src="shots/29-search-text.png" alt=""></div>
+</section>
+<section class="new" data-nav="Search">
+  <h2>Search: the items come first under the collection</h2>
+  <p class="cap">One <code>GET /search</code> with <code>filter-lang=cql2-text</code>, the text on one line (EOPF answers HTTP 500 to a line break). 20 items per page and <b>Load more</b>; the footer says 20+ items.</p>
+  <div class="shot"><img src="shots/30-search-results.png" alt=""></div>
+</section>
+<section class="new" data-nav="Edit, save or copy">
+  <h2>Edit, save or copy the search</h2>
+  <p class="cap">On the search row: <b>Edit Search...</b> opens the tab with its form, <b>Save Search...</b> names it, <b>Copy Search as curl</b> and <b>as Python</b> (pystac-client, with <code>method="GET"</code>: EOPF finds nothing for CQL2 text in a POST) give the same request outside VS Code.</p>
+  <div class="shot"><img src="shots/31-search-menu.png" alt=""></div>
+</section>
+<section class="new" data-nav="Saved searches">
+  <h2>Saved searches</h2>
+  <p class="cap"><b>Saved Searches</b>, first under the catalog: unfolding one runs it again. Written by the form, “last 90 days” stays relative to the day you run it; a text edited by hand is sent as saved. Kept on this machine (VS Code global state), not synced.</p>
+  <div class="shot"><img src="shots/32-saved-search.png" alt=""></div>
+</section>
+<section class="new" data-nav="Filter... on a catalog">
+  <h2>Filter... on a catalog</h2>
+  <p class="cap">Copernicus Marine has no search API. <b>Filter...</b> on its row keeps the products whose name or id holds the text, as you type: <code>filter: medsea · 26 of 364</code> in the catalog's description. Works on every catalog; lost at <b>Refresh</b>.</p>
+  <div class="shot"><img src="shots/33-catalog-filter.png" alt=""></div>
+</section>
+<section class="new" data-nav="Shaped by the EOPF API">
+  <h2>Shaped by what the live EOPF API answers</h2>
+  <ul style="font-size:1.08em; max-width: 56em">
+    <li><code>BBOX(…)</code> and <code>BETWEEN</code> return <b>0 items, without an error</b>: a box is written as its five-corner <code>POLYGON</code>, and there is no <i>between</i>.</li>
+    <li>A <b>line break</b> in the filter gives <b>HTTP 500</b>: the text is sent on one line (the text box keeps the lines).</li>
+    <li>CQL2 text in a <b>POST body finds nothing</b>: the request is a GET, and Copy as Python passes <code>method="GET"</code> (pystac-client sends a POST by default).</li>
+    <li>A name that is not a queryable returns 0 items: the page warns before you search. HTTP errors of a catalog show the first line of its message.</li>
+    <li><code>west &gt; east</code> is refused: as a polygon, 170 to -170 would cover the rest of the world. Draw a polygon, or search each side.</li>
+    <li>The CQL2 text is written and read back in <code>src/shared/cql2.ts</code>, pure TypeScript shared by the page and the host, tested with jsdom and mocha.</li>
+  </ul>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Plots and the budget">
+
+<section data-nav="Plot a band">
+  <h2>Plot a band</h2>
+  <p class="cap"><code>b04</code> at 60 m: the coast near Nice, in a few seconds, with the coastline and the France–Italy border (dashed) drawn over it. Next to Create Plot, what the plot reads before you click: <code>Reads at most 6.7 MB</code>.</p>
+  <div class="shot"><img src="shots/05-plot-r60m.png" alt=""></div>
+</section>
+<section id="basemap" class="new" data-nav="Coastlines and borders">
+  <h2>Coastlines and borders over maps</h2>
+  <p class="cap">Natural Earth 1:50m lines, shipped with the extension (152 kB, no cartopy, no download). Each product says how its axes sit on the Earth, and the viewer reads it: the EOPF tile from its STAC properties (<code>EPSG:32632</code>, UTM metres; the <code>EPSG:4326</code> of the v3 root is skipped), Daymet Hawaii from its CF grid mapping (Lambert conformal), ERA5 from the CF units of its longitude and latitude (0 to 360). The layout line says which one: <code>basemap EPSG:32632</code>. The plot control <b>basemap</b> (Axes) set to <code>off</code> removes them.</p>
+  <div class="shot" style="gap: 1.2em">
+    <img src="basemap/eopf-v300-r720m.png" alt="" style="max-width: 32%">
+    <img src="basemap/daymet-hawaii.png" alt="" style="max-width: 26%">
+    <img src="basemap/era5.png" alt="" style="max-width: 32%">
+  </div>
+</section>
+<section id="footprint" class="new" data-nav="Footprint of a STAC Item">
+  <h2>The footprint of a STAC Item</h2>
+  <p class="cap">The root group of every EOPF product holds its STAC Item, in the attribute <code>stac_discovery</code>. Its card gets a <b>Footprint (STAC)</b> section: the Item's id, date and extent, and the world map of the Advanced Search (offline coastlines, drag and wheel, no drawing tools), 20° wide around the tile. The geometry is used before the <code>bbox</code>: EOPF publishes its <code>bbox</code> with west and east swapped. Any group with such attributes gets it, local files included.</p>
+  <div class="shot"><img src="shots/34-stac-footprint.png" alt=""></div>
+</section>
+<section data-nav="The budget, and what fits">
+  <h2>The download budget, and what fits instead</h2>
+  <p class="cap"><code>b04</code> at 10 m would read 302 MB: the note next to Create Plot says so in yellow, and a click is refused at once, before any download. The refusal lists the plots that fit, each with its size, in the syntax of the Dimension slices fields: a window of whole chunks (50.3 MB) and the same band at 60 m (6.7 MB).</p>
+  <div class="shot"><img src="shots/06-budget-refusal.png" alt=""></div>
+</section>
+<section data-nav="The size follows the slices">
+  <h2>The size follows the slices you type</h2>
+  <p class="cap">Settings ➜ Dimension slices: <code>y</code> 4096 : 8192, <code>x</code> 2048 : 8192, the window the refusal offered. The note becomes <code>Reads at most 50.3 MB</code>. Computed in the webview from the chunk grid: no request, no Python.</p>
+  <div class="shot"><img src="shots/07-window-estimate.png" alt=""></div>
+</section>
+<section data-nav="The window, plotted">
+  <h2>The window, plotted</h2>
+  <p class="cap">4096 × 6144 values of the 10 m band, in a few seconds. Pale because xarray picks a colormap centred on 0: the decoded reflectance goes slightly below 0.</p>
+  <div class="shot"><img src="shots/08-window-plot.png" alt=""></div>
+</section>
+<section data-nav="How this file was opened">
+  <h2>How this file was opened</h2>
+  <p class="cap">The Troubleshooting section gives the xarray call for the remote store. Copied into Python (with fsspec and aiohttp), it opens the same product.</p>
+  <div class="shot"><img src="shots/09-open-report.png" alt=""></div>
+</section>
+<section data-nav="EOPF v3 overview levels">
+  <h2>Overview levels of an EOPF v3 product</h2>
+  <p class="cap">The test plan product (2026-10-29, tile T32TLP) in the newer EOPF format (Zarr v3, GeoZarr <code>multiscales</code>) has overview levels <code>r10m</code> to <code>r720m</code>. A refused 10 m band offers them finest first: <code>r60m</code> (8.4 MB), <code>r120m</code>, <code>r360m</code>, <code>r720m</code> (46.2 kB).</p>
+  <div class="shot"><img src="shots/14-overview-levels.png" alt=""></div>
+</section>
+<section data-nav="The 720 m overview">
+  <h2>The 720 m overview</h2>
+  <p class="cap"><code>r720m/b04</code>: 152 × 152 pixels, the whole tile (the coast near Nice), in about 2 seconds.</p>
+  <div class="shot"><img src="shots/15-overview-r720m.png" alt=""></div>
+</section>
+<section data-nav="Bathymetry">
+  <h2>World bathymetry from <code>downsampled4</code></h2>
+  <p class="cap"><code>deptho</code> of Copernicus Marine plots in about 2 s. From the full-resolution <code>static</code> store it would read 83.9 MB: refused by the budget.</p>
+  <div class="shot"><img src="shots/18-cmems-bathymetry.png" alt=""></div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Any store by URL">
+
+<section data-nav="ERA5 on Google Cloud">
+  <h2>Any public store by URL: ERA5 on Google Cloud</h2>
+  <p class="cap"><code>gs://gcp-public-data-arco-era5/…</code>: 31 variables, hourly from 1959 to 2022 (552,264 steps). Opening reads the metadata only.</p>
+  <div class="shot"><img src="shots/10-era5-info.png" alt=""></div>
+</section>
+<section data-nav="ERA5: one hour, one map">
+  <h2>ERA5: one hour, one map</h2>
+  <p class="cap"><code>2m_temperature</code> with <code>time</code> = 0: 1959-01-01. Without a slice the plot would read 2.3 TB; it is refused in about a second, and the refusal offers <code>time = 0</code> (4.2 MB).</p>
+  <div class="shot"><img src="shots/11-era5-plot.png" alt=""></div>
+</section>
+<section data-nav="Planetary Computer">
+  <h2>Microsoft Planetary Computer</h2>
+  <p class="cap">Daymet, Hawaii, annual (<code>https://daymeteuwest.blob.core.windows.net/…</code>). Azure refuses anonymous reads (HTTP 409); the viewer then asks Planetary Computer for an anonymous read token and sends it to that store only. <code>tmax</code> with <code>time</code> = 0: 1980.</p>
+  <div class="shot"><img src="shots/12-planetary-computer.png" alt=""></div>
+</section>
+<section data-nav="The token is shown nowhere">
+  <h2>The token is shown nowhere</h2>
+  <p class="cap">How this file was opened says <code># remote store (fsspec HTTP, Planetary Computer token)</code>. The token is in no output and no log line. A public Azure store never reaches Microsoft.</p>
+  <div class="shot"><img src="shots/13-planetary-computer-report.png" alt=""></div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Stores behind a login">
+
+<section data-nav="A private store">
+  <h2>A private store</h2>
+  <p class="cap">NASA VEDA on S3 refuses anonymous access (HTTP 403): the viewer says so, names the bucket to save credentials for, and shows <b>Add credentials</b> under the message.</p>
+  <div class="shot"><img src="shots/20-private-store.png" alt=""></div>
+</section>
+<section data-nav="A store behind a login">
+  <h2>A store behind a login</h2>
+  <p class="cap">A local test server (<code>scripts/qa/remote/private_store.py</code>) asks for a token: HTTP 401. The message names the target, <code>http://127.0.0.1:8765</code>: credentials are saved per bucket or server, never per path.</p>
+  <div class="shot"><img src="shots/21-login-refused.png" alt=""></div>
+</section>
+<section data-nav="Add credentials: the kind">
+  <h2>Add credentials: the kind</h2>
+  <p class="cap">The button asks for the target (filled with the panel's store), then the kind: a token, a user and password, or S3 keys (an <code>s3://</code> bucket goes straight to S3 keys). The secret is typed in a masked box.</p>
+  <div class="shot"><img src="shots/22-login-kind.png" alt=""></div>
+</section>
+<section data-nav="Saved: the panel reloads">
+  <h2>Saved: the panel reloads by itself</h2>
+  <p class="cap">Kept in VS Code's secret storage (the OS keychain), never in the settings. Each Python run gets the credentials of its own store's target only, in an environment variable, removed from the environment once read.</p>
+  <div class="shot"><img src="shots/23-login-opened.png" alt=""></div>
+</section>
+<section data-nav="Plotted like a public store">
+  <h2>Plotted like a public store</h2>
+  <p class="cap">The download budget and the size next to Create Plot work the same. A wrong secret is told apart: "refused the credentials saved for …", with the same button to replace them.</p>
+  <div class="shot"><img src="shots/24-login-plot.png" alt=""></div>
+</section>
+<section data-nav="The open report">
+  <h2>The open report names the credentials, not their value</h2>
+  <p class="cap"><code># remote store (fsspec HTTP, credentials of http://127.0.0.1:8765)</code>. The tour fails if the token appears anywhere in the viewer page.</p>
+  <div class="shot"><img src="shots/25-login-open-report.png" alt=""></div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Under the hood">
+
+<section data-nav="How it works">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="box"><h3>Remote Data view and Advanced Search</h3><ul>
+      <li>TypeScript, in the extension host (<code>src/remote/</code>)</li>
+      <li>STAC JSON over Node's <code>https</code>: VS Code's proxy settings apply</li>
+      <li>No Python needed to browse or search</li>
+      <li>The search tab: a second webview bundle (<code>search.js</code>) with the viewer's <code>styles.css</code>; CQL2 text in <code>src/shared/cql2.ts</code>; the host sends the GET</li>
+      <li>Saved searches in VS Code's global state</li></ul></div>
+    <div class="arrow">➜</div>
+    <div class="box"><h3>Viewer tab</h3><ul>
+      <li>Its URI is the store URL; the group to reveal is the fragment (<code>….zarr#/measurements/…/r10m</code>)</li>
+      <li>The size next to Create Plot: computed in the webview from the chunk grid of the encoding, with the backend's rule</li></ul></div>
+    <div class="arrow">➜</div>
+    <div class="box"><h3>Python backend</h3><ul>
+      <li>xarray + zarr over fsspec HTTP; <code>s3://</code> and <code>gs://</code> read as plain HTTPS</li>
+      <li>No default indexes at opening; HTTP 403 for a missing key read as "absent"</li>
+      <li>Budget from the chunk grid before reading, bytes counted while reading; cheaper plots from the same grid</li>
+      <li>Planetary Computer token only after a refusal, in that store's request parameters</li>
+      <li>Saved credentials: a header for a token or a password; S3 keys sign the requests through <code>obstore</code></li></ul></div>
+  </div>
+</section>
+
+<section data-nav="What VS Code may request">
+  <h2>What VS Code may request</h2>
+  <ul style="font-size:1.08em; max-width: 54em">
+    <li><code>remote.catalogs</code> is <b>machine-scoped and read from the user settings only</b>: a cloned repository cannot add a catalog through its <code>.vscode/settings.json</code>.</li>
+    <li>A public catalog's <b>links and redirects to private addresses</b> (localhost, 10.x, 172.16-31.x, 192.168.x, 169.254.x cloud metadata, local IPv6) are <b>not followed</b>.</li>
+    <li><b>Planetary Computer</b> is asked for a token only when a <code>*.blob.core.windows.net</code> store refused an anonymous request. The token goes to that store only; it is never shown or logged.</li>
+    <li>A Zarr asset in a scheme the viewer cannot read (<code>abfs://</code>) is refused with the reason, without a tab.</li>
+    <li><b>Credentials go to their target only</b>: one bucket or server each; never in settings, command lines, logs, the open report or an exported page. aiohttp drops a token when a store redirects to another host (tested). A URL with <code>user:password@</code> is refused: use the command.</li>
+    <li><b>The credentials of other tools are never read</b> (<code>~/.aws/credentials</code>, Earthdata <code>.netrc</code>, <code>gcloud</code> logins): only what you typed in the extension is sent. Your decision of 2026-12-15, safety first.</li>
+    <li>No telemetry. A plot reads at most 64 MB by default.</li>
+  </ul>
+</section>
+
+<section id="security" class="new" data-nav="Security review: fixes">
+  <h2>Security review: what was fixed</h2>
+  <ul style="font-size:1.08em; max-width: 56em">
+    <li><b>Secrets out of plot errors and logs.</b> A failed chunk read during a plot printed aiohttp's error, which holds the request headers: the saved token or <code>user:password</code> went to the log, the plot error and an exported page. Now: status and URL only (<code>RemoteReadError</code>), every log line and error JSON of the backend goes through <code>redact()</code>, and <code>SDV_REMOTE_CREDENTIALS</code> is read once, then removed from the environment.</li>
+    <li><b>No <code>~/.netrc</code> passwords.</b> <code>trust_env</code> (for <code>HTTPS_PROXY</code>) also made aiohttp send <code>.netrc</code> passwords, after redirects too: <code>NETRC</code> now points to an empty file.</li>
+    <li><b>Tokens over <code>http://</code> to this machine only.</b> Another <code>http://</code> server gets S3 keys only: they sign, the key is not sent.</li>
+    <li><b>Tighter address checks.</b> <code>isPrivateHost</code> knows IPv4 written as IPv6 and <code>[::]</code>; a catalog's search body goes to its own host only (next links, redirects); a Recent URL passes the URL box checks again.</li>
+  </ul>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Status">
+
+<section data-nav="How it was checked">
+  <h2>How it was checked</h2>
+  <div class="cols">
+    <div><h3 class="ok">Checked</h3><ul style="font-size:.95em">
+      <li><code>npm test</code>: 434 passing (twice, after S4); <code>pytest</code>: 448 items (37 for remote stores, offline, with local HTTP servers: token, password, an S3 server that verifies Signature V4)</li>
+      <li>Remote tests on the oldest stack: Python 3.11, xarray 2025.6.1, zarr 3.0.8, obstore</li>
+      <li>This tour, 33 screenshots in a real VS Code, on the live catalogs and stores and a local store behind a login (2026-12-15). It fails if the token shows, or if Box does not bring the box back</li>
+      <li>The Advanced Search on the live EOPF API: box drag, sliders, wheel zoom, polygon, Search, Save Search, Copy as curl; Filter... medsea: 26 of 364</li>
+      <li>pre-commit, architecture check, <code>vsce ls</code>: 95 files; docs check: 36 guide pages resolve</li></ul></div>
+    <div><h3 class="no">Not checked</h3><ul style="font-size:.95em">
+      <li>The manual test plan by a person: M1 to M23 in <code>docs/v0.15/MANUAL_TEST_PLAN_0.15.0.md</code> (about 2 h)</li>
+      <li><b>Real private stores</b> (AWS, CDSE, DestinE): no test credentials yet</li>
+      <li>The search page in the Light and High Contrast themes; Escape in Filter... on screen</li>
+      <li><code>scripts/upgrade-sandbox.sh</code> (environment revision 4)</li>
+      <li>Behind a corporate proxy (obstore too); Windows and macOS, their keychains</li></ul></div>
+  </div>
+</section>
+
+<section data-nav="Left open">
+  <h2>Left open</h2>
+  <ul style="font-size:.95em; max-width: 60em">
+    <li><b>A chunk cache on disk</b>: plotting the same slice again (another colormap) downloads it again. Needs a decision: folder, size cap, expiry.</li>
+    <li><b>Remote Kerchunk</b>: no public reference file found to test against. <b><code>.zarr.zip</code> over HTTP</b>: EOPF lists one, next to the unzipped product.</li>
+    <li>Cheaper plots are text, not buttons; no <b>Plot anyway</b>. A store at another URL (Copernicus Marine <code>downsampled4</code> next to <code>static</code>) is not offered.</li>
+    <li>Every plot reopens the store (0.2 to 2 s). Remote tabs are closed when VS Code closes (after 0.15.0: restored, setting <code>remote.restoreTabs</code>, true by default). No item thumbnail. A new <code>maxDownloadMB</code> reaches the size next to Create Plot at the next <b>Refresh</b>.</li>
+    <li><b>Search</b>: only catalogs that take CQL2 text (Copernicus Marine: Filter... only); the map shows no footprints of the results; a box across the 180th meridian must be a polygon; saved searches are not synced; a filter is lost at Refresh.</li>
+    <li>Tokens that expire (DestinE, CDSE): pasted again when refused, no refresh. A private STAC catalog cannot be browsed (the view calls catalogs anonymously).</li>
+    <li>Remote NetCDF / HDF5 / COG by range requests, <code>abfs://</code> assets: not started (COG: about 2 days, listed as nice to have).</li>
+    <li>Basemap: lines only (no land fill, no rivers), coarse below a few km. The footprint shows once a product is open, not yet in the Remote Data view before opening it.</li>
+  </ul>
+</section>
+
+<section data-nav="Next steps for you">
+  <h2>Next steps for you</h2>
+  <ol style="font-size:1.05em; max-width: 56em">
+    <li><b>Test credentials</b>, in <code>~/.config/sdv-dev/test-credentials.env</code> (<code>chmod 600</code>, never in a chat): S3 keys for a private Zarr store (your bucket or CDSE), and a DestinE Earth Data Hub token with a store URL. Then <code>.venv/bin/python scripts/qa/remote/live_credentials.py</code>.</li>
+    <li><b>Run the manual test plan</b> (about 2 h), at least M4 (budget, cheaper plots, EOPF v3), M20 (Planetary Computer), M21 (a store behind a login: the local server needs no account), M22 (Advanced Search), M23 (saved searches and Filter...), M24 (coastlines and borders) and M25 (footprint).</li>
+    <li><b>Run <code>scripts/upgrade-sandbox.sh</code></b>: the extension's own environment is rebuilt once (revision 4, now with obstore).</li>
+    <li>Then <code>./paranoia.sh --full</code>, push, merge into <code>main</code>, <code>./publish.sh --dry-run</code>.</li>
+  </ol>
+</section>
+
+</div>
+
+<div class="foot" id="foot"></div>
+</div></div>
+<script src="../deck.js"></script>
+</body>
+</html>

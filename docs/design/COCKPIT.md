@@ -221,4 +221,4 @@ Taken by the maintainer on 2026-12-17:
 
 ## 11. Slides
 
-`artefacts/cockpit/slides/index.html` (local, not in git): the problem, the inventory, mockups of the cockpit in its states (all well, a missing package, a failing viewer, runs in progress, narrow side bar), how it works, the phases and these decisions.
+`scripts/slides/cockpit/index.html` (built by `scripts/slides/build.py` into `artefacts/slides/cockpit/`): the problem, the inventory, mockups of the cockpit in its states (all well, a missing package, a failing viewer, runs in progress, narrow side bar), how it works, the phases and these decisions.

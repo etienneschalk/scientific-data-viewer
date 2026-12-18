@@ -23,6 +23,7 @@ The file-by-file inventory (every test file, every QA script, known flaky cases)
 | Demo video                     | `node scripts/demo-video/record.mjs`, then `montage.py`           | about 1 min with `--skip-setup` | uv, network                         | `artefacts/demo-video/`                      |
 | Stores behind a login, live    | `.venv/bin/python scripts/qa/remote/live_credentials.py`          | not measured                    | network, the test credentials file  | `artefacts/qa/remote/live-credentials/`      |
 | Screenshot tour of remote data | `record.mjs --scenario scripts/demo-video/remote-tour.mjs`        | about 3 min                     | network                             | `artefacts/remote-tour/shots/`               |
+| Slide decks                    | `.venv/bin/python scripts/slides/build.py`                        | about 1 s (after the tour)      | the tour's screenshots              | `artefacts/slides/<deck>/`                   |
 | Everything, with a verdict     | `./paranoia.sh --quick` / `--standard` / `--full`                 | about 5 / 20 / 45 min           | all of the above                    | `artefacts/paranoia/<date-time>/`            |
 
 Durations come from the scripts' own notes and past runs on a laptop; "not measured" means no run recorded one.
@@ -169,6 +170,7 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
     --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
 ```
 
+- The slide decks of the releases and designs are in git, their pictures are not: `scripts/slides/<deck>/index.html` (remote Zarr, cockpit), with the shared `deck.css` and `deck.js`. `.venv/bin/python scripts/slides/build.py` writes them to `artefacts/slides/` with the tour's screenshots (`<img src="shots/...">`) and the pictures of `basemap_check.py --remote` (`src="basemap/..."`), and exits 1 when one is missing. Paranoia extra `slides` (`--full-with-extras`) runs the tour, the basemap check and the build.
 - `npm run screenshots -- --file <URL>` takes the viewer screenshots of a remote store, with the extension's download budget.
 - `scripts/prototypes/basemap_check.py` plots 3 sample files with the basemap (and 4 live stores with `--remote`) and fails when the layout line does not name the expected CRS.
 - `scripts/prototypes/remote_zarr.py`, the exploration behind the design, reads the catalogs only without arguments (about 5 s: the paranoia step `prototypes`); `--full` measures every store (about 5 minutes). Output in `artefacts/prototypes/remote_zarr/`.
@@ -181,7 +183,7 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
 ./paranoia.sh --quick              # npm audit, release documents, docs links, pre-commit, build, package, pytest, npm test (~5 min)
 ./paranoia.sh                      # + golden snapshots, backend and webview vs the last release, CI status (~20 min)
 ./paranoia.sh --full               # + e2e suites, walkthrough, stores behind a login (live), migration, failed rebuilds, screenshots (~45 min)
-./paranoia.sh --full-with-extras   # + the demo video (~50 min)
+./paranoia.sh --full-with-extras   # + the demo video and the slide decks (~55 min)
 ./paranoia.sh --list               # step ids; then --only a,b or --skip a,b
 ```
 

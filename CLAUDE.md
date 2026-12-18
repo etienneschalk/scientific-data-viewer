@@ -28,6 +28,7 @@ python python/non_regression_test_plot.py   # plot gallery -> artefacts/non-regr
 .venv/bin/python scripts/prototypes/cf_flags.py   # exploration behind a proposal -> artefacts/prototypes/<name>/
 .venv/bin/python scripts/prototypes/remote_zarr.py [--full]   # remote Zarr / STAC exploration behind docs/design/REMOTE_ZARR.md (network; catalogs only without --full) -> artefacts/prototypes/remote_zarr/
 .venv/bin/python scripts/prototypes/basemap_check.py [--remote]   # plot basemap (issue #151) on sample files, with --remote on EOPF / Daymet / ERA5 too; fails on an unexpected basemap item -> artefacts/prototypes/basemap_check/
+.venv/bin/python scripts/slides/build.py   # slide decks of scripts/slides/ (remote Zarr, cockpit) -> artefacts/slides/<deck>/index.html; pictures from the remote tour and basemap_check.py --remote (paranoia extra `slides`)
 scripts/release-vsix.sh 0.12.1      # rebuild an old release's .vsix from its tag -> artefacts/vsix-releases/
 .venv/bin/python scripts/world_outline.py <path>/ne_110m_coastline.shp   # rewrite src/panel/webview/worldOutline.ts (coastlines of the Advanced Search map; cartopy's Natural Earth copy works)
 .venv/bin/python scripts/basemap_lines.py <path>/ne_50m_coastline.shp <path>/ne_50m_admin_0_boundary_lines_land.shp   # rewrite python/sdv_backend/plotting/basemap_lines.npz (plot basemap, Natural Earth 1:50m)

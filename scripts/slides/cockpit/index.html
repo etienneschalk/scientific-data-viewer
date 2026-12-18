@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A cockpit for Scientific Data Viewer (design for 0.16.0)</title>
+<link rel="stylesheet" href="../deck.css">
+<link rel="stylesheet" href="mock.css">
+</head>
+<body data-nav-title="Cockpit" data-nav-subtitle="Design for 0.16.0, issue #152">
+<div class="stage"><div class="deck" id="deck">
+
+<!-- ============================================================ -->
+<div class="part" data-title="Overview">
+
+<section class="title" data-nav="Title">
+  <h1>A cockpit for Scientific Data Viewer</h1>
+  <p class="lead">One small view at the top of the extension's side bar: warning lamps for its state, the common actions as buttons with icons, and the Python runs in progress. Like the dashboard and the stalk switches of a car.</p>
+  <p class="small">Design for issue #152 ("Dashboard in own Pane"), 2026-12-17, decided the same day, for release 0.16.0. Nothing is built: the cockpits in this deck are HTML mockups, drawn from a state object like the real view would be.<br>
+  Design: <code>docs/design/COCKPIT.md</code> (committed on <code>eschalk/v0.15.0</code>).<br>
+  Keys: ← → slide, ↑ ↓ section, N navigation bar. A click on the right half goes forward.</p>
+</section>
+
+<section data-nav="In one picture">
+  <h2>In one picture</h2>
+  <div class="cols" style="grid-template-columns: auto 1fr; align-items: start">
+    <div class="mock" data-mock="ok" data-frame="side"></div>
+    <ul style="font-size:.98em">
+      <li><b>Warning lamps</b>: Python, Packages, Formats, Viewers, Errors, Remote. <b>Off when all is well</b>; amber or red when something needs you. A click on a lit lamp runs the fix.</li>
+      <li><b>Readouts</b>: the interpreter and where it comes from, the Python and xarray versions, the engines found, the age of the last check.</li>
+      <li><b>Controls</b>: the common commands, with an icon, in five groups. All exist today; only <b>Copy Diagnostics</b> is new.</li>
+      <li><b>Running</b>: the Python runs in progress, each with <b>Stop</b>, and <b>Stop all</b>. Shown only while something runs.</li>
+      <li>About 4 days in three phases. No new dependency, no new setting.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="The metaphor">
+  <h2>Why "cockpit"</h2>
+  <p class="cap">The car gives the rules of the layout. The main one: a lamp is dark when all is well. Six green lights tell nothing after a day; one amber lamp among dark ones is seen at once.</p>
+  <table class="t">
+    <tr><th>In a car</th><th>In the cockpit</th></tr>
+    <tr><td>Warning lamps, dark when all is well</td><td>Six lamps, lit amber (warning) or red (error) only when something needs you</td></tr>
+    <tr><td>Gauges: speed, fuel</td><td>Readouts: interpreter, versions, engines, last check</td></tr>
+    <tr><td>Stalk switches ("commodo"), dashboard buttons</td><td>Buttons with an icon, grouped by what they act on</td></tr>
+    <tr><td>Hazard button</td><td><b>Stop all</b> Python runs</td></tr>
+    <tr><td>Service light, then the garage</td><td>A lit lamp's click runs the fix; <b>Healthcheck</b> gives the full report</td></tr>
+  </table>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Today">
+
+<section data-nav="The side bar today">
+  <h2>The side bar today</h2>
+  <p class="cap">0.15.0 gave the extension its own Activity Bar icon. Its side bar holds the <b>Remote Data (Zarr)</b> view and the <b>Scientific Data Structure</b> outline (shown when a viewer is active). Nothing in it is about the extension itself: Python, packages, logs, errors.</p>
+  <div class="shot"><img src="shots/01-catalog-collections.png" alt=""></div>
+</section>
+
+<section data-nav="Five doors">
+  <h2>34 commands behind five doors</h2>
+  <table class="t" style="font-size:.86em">
+    <tr><th>Door</th><th>What it holds</th><th>Problem</th></tr>
+    <tr><td>Command palette</td><td>19 commands (20 with a viewer active)</td><td>You must know the name. "Run Healthcheck", "Show Extension Logs", "Manage Extension Virtual Environment" are not guessed.</td></tr>
+    <tr><td>Status bar <code>✓ SDV uv</code></td><td>Click: healthcheck. Tooltip: interpreter path</td><td>One action. Shown only after the first Python refresh.</td></tr>
+    <tr><td>Explorer context menu</td><td>Open viewer, folder, selection, Kerchunk</td><td>Only on a file.</td></tr>
+    <tr><td>Remote Data view title</td><td>Open URL, add catalog, refresh; credentials in <code>...</code></td><td>Remote only. Credentials two clicks deep.</td></tr>
+    <tr><td>Getting Started walkthrough</td><td>Sample file, uv environment, own interpreter</td><td>Seen once, at the first start.</td></tr>
+  </table>
+</section>
+
+<section data-nav="State, spread out">
+  <h2>The state is spread out too</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>Where a user finds it today</h3>
+      <ul>
+        <li>Interpreter: a status bar tooltip.</li>
+        <li>Packages and engines: the healthcheck report, a Markdown file written in a new editor, when asked.</li>
+        <li>Errors: the Output channel, mixed with the info lines.</li>
+        <li>Open viewers and their errors: nowhere (the report counts them).</li>
+        <li>Python runs in progress: nowhere. A slow remote plot can only be waited for.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>What the host already holds</h3>
+      <ul>
+        <li><code>PythonManager</code>: initialized, ready, source, path, why not ready, active runs (with abort).</li>
+        <li><code>ExtensionVirtualEnvironmentManager</code>: revision, last update, why it needs one.</li>
+        <li><code>runHealthcheck</code>: 8 components, each healthy / warning / error with a message.</li>
+        <li><code>DataViewerPanel</code>: open, active, with errors. <code>ErrorBoundary</code>: error history.</li>
+        <li>Catalogs (setting), Recent and Saved Searches (<code>globalState</code>), credential targets (<code>SecretStorage</code>).</li>
+      </ul>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:.8em">Almost all of it is free to read. What is missing: change events. The status bar is updated by <code>refreshPython</code> calls spread in <code>extension.ts</code>.</p>
+</section>
+
+<section data-nav="The healthcheck today">
+  <h2>The healthcheck stays, the cockpit reads it</h2>
+  <div class="cols" style="grid-template-columns: 1.1fr 1fr">
+    <div class="box">
+      <h3>8 components of <code>runHealthcheck</code></h3>
+      <table class="t" style="font-size:.85em">
+        <tr><th>Component</th><th>Lamp</th></tr>
+        <tr><td>Python Environment</td><td>Python</td></tr>
+        <tr><td>Dependencies</td><td>Packages</td></tr>
+        <tr><td>Supported Formats</td><td>Formats</td></tr>
+        <tr><td>Panes, Panes with Error</td><td>Viewers</td></tr>
+        <tr><td>Error Boundary, Memory, Configuration</td><td>Errors (named in its tooltip)</td></tr>
+        <tr><td>(not checked today)</td><td>Remote: no catalog</td></tr>
+      </table>
+    </div>
+    <ul>
+      <li>No second health logic: a lamp is a view of the same report.</li>
+      <li>One Python process (<code>check_package_availability.py</code>, about 1 s), run at the first show of the cockpit and after each environment change. No timer.</li>
+      <li>The full Markdown report stays one click away (title bar <code>...</code> and the Healthcheck button).</li>
+      <li>Six lamps fit a 300 px side bar; eight do not. That is why three components share the Errors lamp.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="The cockpit">
+
+<section id="window" data-nav="In the window">
+  <h2>In the window: the first view of the side bar</h2>
+  <p class="cap">Above Remote Data and the outline, open by default, about 320 px tall at VS Code's 13 px font. The user can fold, move or hide it like any view. Folded, its title shows a badge with the number of lit lamps. The status bar item keeps its text; its click focuses the cockpit (decision 1).</p>
+  <div class="shot"><div class="mock" data-mock="ok" data-frame="window"></div></div>
+</section>
+
+<section data-nav="The lamps">
+  <h2>The lamps</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; align-items:start">
+    <div>
+      <div class="lamp-demo mock-theme"><div class="ck-lamps" data-lamps="ok"></div><span>All well: every lamp dark.</span></div>
+      <div class="lamp-demo mock-theme"><div class="ck-lamps" data-lamps="pkg"></div><span>Warning: amber.</span></div>
+      <div class="lamp-demo mock-theme"><div class="ck-lamps" data-lamps="nopython"></div><span>Error: red.</span></div>
+      <div class="lamp-demo mock-theme"><div class="ck-lamps" data-lamps="busy"></div><span>Busy: blue, pulsing (a check, a rebuild).</span></div>
+    </div>
+    <table class="t" style="font-size:.8em">
+      <tr><th>Lamp</th><th>Lit when</th><th>Click</th></tr>
+      <tr><td>Python</td><td>no interpreter, not ready (red); own env. not used (amber)</td><td>Set up Python</td></tr>
+      <tr><td>Packages</td><td>core missing (red), optional missing (amber)</td><td>Install those packages</td></tr>
+      <tr><td>Formats</td><td>no engine (red), some missing (amber)</td><td>Install; tooltip names the formats lost</td></tr>
+      <tr><td>Viewers</td><td>a viewer has an error, or more than 10 open (amber)</td><td>Reveal the first viewer with an error</td></tr>
+      <tr><td>Errors</td><td>errors in the last 24 h (amber)</td><td>Show Extension Logs</td></tr>
+      <tr><td>Remote</td><td>no catalog in <code>remote.catalogs</code> (amber)</td><td>Add STAC Catalog...</td></tr>
+    </table>
+  </div>
+  <p class="cap">Colors are the theme's: <code>--vscode-disabledForeground</code>, <code>editorWarning-foreground</code>, <code>editorError-foreground</code>, <code>progressBar-background</code>.</p>
+</section>
+
+<section data-nav="A package is missing">
+  <h2>A package is missing</h2>
+  <div class="cols" style="grid-template-columns: auto 1fr; align-items: start">
+    <div class="mock" data-mock="pkg" data-frame="side"></div>
+    <ul>
+      <li>The interpreter has no <code>cfgrib</code>: <b>Packages</b> and <b>Formats</b> light amber.</li>
+      <li>The tooltip gives the healthcheck's message, what is lost (GRIB files) and what a click does.</li>
+      <li>The click runs <b>Install Python Packages</b> with <code>cfgrib</code>. The host decides which packages, from its own state: the page never sends arguments.</li>
+      <li>After the install the check runs again and the lamps go dark.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="No Python yet">
+  <h2>First start: no Python yet</h2>
+  <div class="cols" style="grid-template-columns: auto 1fr; align-items: start">
+    <div class="mock" data-mock="nopython" data-frame="side"></div>
+    <ul>
+      <li>Red <b>Python</b> lamp; Packages and Formats stay dark: they cannot be checked without an interpreter, so they claim nothing.</li>
+      <li>The readout says it in words, and the click opens the walkthrough step <b>Set up Python</b> (uv environment or own interpreter).</li>
+      <li>The Python buttons below do the same in one click each, for a user who knows what they want.</li>
+      <li>While the extension's environment is built, the lamp is blue and pulses.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="A viewer failed">
+  <h2>A viewer failed to open a file</h2>
+  <div class="cols" style="grid-template-columns: auto 1fr; align-items: start">
+    <div class="mock" data-mock="viewer" data-frame="side"></div>
+    <ul>
+      <li><b>Viewers</b> lights: one of 3 open viewers has an error. Click: that tab comes to the front.</li>
+      <li><b>Errors</b> lights: 2 errors in the last 24 h. Click: the Output channel.</li>
+      <li>The badge on the folded view would read 2.</li>
+      <li>The error itself stays in the viewer (its error card and Troubleshooting section): the cockpit only says where to look.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="Runs in progress">
+  <h2>Runs in progress, and the hazard button</h2>
+  <div class="cols" style="grid-template-columns: auto 1fr; align-items: start">
+    <div class="mock" data-mock="running" data-frame="side"></div>
+    <ul>
+      <li><b>Running</b> appears while a Python process works: its kind (info, plot), its file or store, its age.</li>
+      <li><b>Stop</b> aborts one run, <b>Stop all</b> every run (<code>abortProcess</code>, <code>abortAllProcesses</code> exist today). Nothing asked: stopping loses only the wait.</li>
+      <li>Useful for a slow remote plot, or a run stuck on a large local file, without closing the tab.</li>
+      <li>The section goes away when the last run ends.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="A narrow side bar">
+  <h2>A narrow side bar, and the light theme</h2>
+  <div class="cols" style="grid-template-columns: auto auto 1fr; align-items: start; gap: 2em">
+    <div class="mock" data-mock="ok" data-frame="side" data-width="narrow"></div>
+    <div class="mock light" data-mock="pkg" data-frame="side"></div>
+    <ul>
+      <li>Below about 240 px, buttons keep only their icon; the label becomes the tooltip (a container query on the view's width). One button per command, always.</li>
+      <li>Every color is a <code>--vscode-*</code> variable, like the viewer: Light, Dark and High Contrast follow.</li>
+      <li>Icons come from <code>src/shared/icons.ts</code>: inline SVG, no emoji, no icon font to load under the CSP.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-nav="Copy Diagnostics">
+  <h2>Copy Diagnostics: the one new command</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr">
+    <pre class="clip">Scientific Data Viewer 0.15.0
+VS Code 1.147.0 · linux x64
+Python 3.13.1 · extension's environment (uv), revision 4
+xarray 2026.4.0 · engines: netcdf4 h5netcdf scipy zarr
+  rasterio cdflib (cfgrib missing)
+Lamps lit:
+  Packages (warning): Missing optional packages: cfgrib
+  Formats (warning): Limited format support: 6/7 engines
+Viewers: 3 open, 0 with an error
+Errors: 0 in the last 24 h</pre>
+    <ul>
+      <li>Puts on the clipboard a text to paste in a GitHub issue. Button in Diagnose.</li>
+      <li><b>Left out</b>: paths (the home folder names the user), URLs of open remote stores, catalogs the user added, credential targets.</li>
+      <li>The full healthcheck report keeps the paths, for the user's own eyes.</li>
+      <li>Needs one Python change: <code>check_package_availability.py</code> also prints each package's version.</li>
+    </ul>
+  </div>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="How it works">
+
+<section data-nav="Pieces">
+  <h2>Pieces</h2>
+  <div class="flow" style="grid-template-columns: 1.1fr 1.6em 1fr 1.6em 1fr; font-size:.9em">
+    <div class="box"><h3>Sources (exist)</h3><ul>
+      <li><code>runHealthcheck</code></li><li><code>PythonManager</code> + runs</li><li><code>DataViewerPanel</code> counts</li><li><code>ErrorBoundary</code> history</li><li>config, <code>globalState</code>, credential targets</li></ul>
+      <p class="small">+ 4 change events (new)</p></div>
+    <div class="arrow">➜</div>
+    <div class="box"><h3><code>src/cockpit/state.ts</code></h3><ul>
+      <li><code>cockpitState(sources)</code>, pure</li><li>lamps, readouts, running list</li><li>the diagnostics text</li></ul>
+      <p class="small">tested alone</p></div>
+    <div class="arrow">➜</div>
+    <div class="box"><h3><code>CockpitView</code> ⇄ page</h3><ul>
+      <li><code>WebviewViewProvider</code>, CSP like the viewer</li><li>page: <code>src/panel/webview/cockpit.ts</code> → <code>out/webview/cockpit.js</code></li><li>loads the viewer's <code>styles.css</code></li></ul></div>
+  </div>
+  <p class="cap" style="margin-top:1em">About 400 lines of TypeScript in the host and 300 in the page. <code>package.json</code>: one view (<code>"type": "webview"</code>), one command, one title menu. <code>.vscodeignore</code>: <code>!out/webview/cockpit.js</code>.</p>
+</section>
+
+<section data-nav="Protocol and safety">
+  <h2>Protocol and safety</h2>
+  <div class="cols">
+    <div class="box">
+      <h3>One message each way</h3>
+      <ul>
+        <li>host → page: <code>{type: 'state', state}</code>, the whole state each time (under 2 kB).</li>
+        <li>page → host: <code>{type: 'run', command}</code>, <code>{type: 'stop', id?}</code>, <code>{type: 'refresh'}</code>.</li>
+        <li>Kept apart from the viewer's <code>MessageBus</code>: no request / answer pair here.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Rules</h3>
+      <ul>
+        <li><code>command</code> is checked against a fixed list; anything else is ignored. No arguments from the page.</li>
+        <li>No <code>command:</code> links, no <code>enableCommandUris</code>.</li>
+        <li>No secret and no URL in the page: credentials as a count, targets only in a tooltip.</li>
+        <li>CSP of the viewer: <code>default-src 'none'</code>, scripts by nonce.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-nav="Not in the cockpit">
+  <h2>What the cockpit does not do</h2>
+  <ul style="font-size:1.05em; max-width: 56em">
+    <li><b>No plot or file controls</b>: they belong to a viewer tab, where they are.</li>
+    <li><b>No settings editor</b>: <b>Settings</b> opens VS Code's, filtered on the extension. Dev mode is the one switch, because it is a toggle already.</li>
+    <li><b>No history</b>: no memory graph, no timings. A cockpit shows what needs you now; the healthcheck report keeps the error history.</li>
+    <li><b>No second health logic</b>: lamps come from <code>runHealthcheck</code> and the free sources.</li>
+    <li><b>Not at activation</b>: a user who never opens the side bar pays nothing; the check runs at the first show of the view.</li>
+  </ul>
+</section>
+
+<section data-nav="Tests">
+  <h2>How it would be checked</h2>
+  <ul style="font-size:1em; max-width: 60em">
+    <li><code>test/suite/cockpit/state.test.ts</code>: each healthcheck status gives the right lamp and action; the running list; the diagnostics text has no path, URL or credential target (fixture with all three).</li>
+    <li><code>test/suite/cockpit/CockpitView.test.ts</code>: a command off the list does nothing; <code>stop</code> aborts the run named; one state message per change.</li>
+    <li>Page test like <code>webviewScript.test.ts</code>: lamps drawn from a state, buttons send the right message, the narrow layout keeps one button per command.</li>
+    <li>Remote tour: a last chapter with the cockpit dark, then with <code>cfgrib</code> hidden (amber Formats).</li>
+    <li>Manual test plan of 0.16.0: an interpreter without <code>zarr</code> (amber Packages, click installs), a failing file (amber Viewers, click reveals it), a long remote plot stopped from Running.</li>
+  </ul>
+</section>
+
+</div>
+
+<!-- ============================================================ -->
+<div class="part" data-title="Plan">
+
+<section data-nav="Phases">
+  <h2>Three phases, about 4 days</h2>
+  <table class="t">
+    <tr><th>Phase</th><th>What</th><th>Estimate</th></tr>
+    <tr><td>C1</td><td>The view; lamps from the healthcheck at first show; readouts; the five button groups; the allowlist; the status bar click; tests</td><td>2 days</td></tr>
+    <tr><td>C2</td><td>Live updates (four events); <b>Running</b> with Stop and Stop all; the lamp actions; the badge</td><td>1 to 1.5 days</td></tr>
+    <tr><td>C3</td><td>Copy Diagnostics; package versions in the readouts; narrow layout; tour chapter; manual test step; user and developer docs</td><td>1 day</td></tr>
+  </table>
+  <p class="cap" style="margin-top:1em">C1 alone already gives the "all buttons in one place" of the issue. For release 0.16.0 (decision 5): the remote features of 0.15.0 do not depend on any of it.</p>
+</section>
+
+<section class="new" data-nav="Decisions">
+  <h2>Decisions, 2026-12-17</h2>
+  <ol style="font-size:1em; max-width: 62em">
+    <li><b>Status bar click</b>: focuses the cockpit. The healthcheck stays a cockpit button.</li>
+    <li><b>Lamps off when all is well</b>: no green lamps.</li>
+    <li><b>The check runs lazily</b>: at the first show of the view, then after each environment change. Never at activation, never on a timer.</li>
+    <li><b>Copy Diagnostics</b>: without paths and URLs. The full report keeps them.</li>
+    <li><b>Release: 0.16.0</b>. 0.15.0 ships the side bar with its two views.</li>
+    <li><b>Name</b>: "Cockpit".</li>
+  </ol>
+</section>
+
+</div>
+
+<div class="foot" id="foot"></div>
+</div></div>
+<script src="mock.js"></script>
+<script src="../deck.js"></script>
+</body>
+</html>

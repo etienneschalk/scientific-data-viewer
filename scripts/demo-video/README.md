@@ -143,6 +143,10 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
 The Director reads the first viewer tab it finds: the tour closes a viewer
 before opening the next one.
 
+The slides of the release show these screenshots: `scripts/slides/build.py`
+writes the decks of `scripts/slides/` with them to `artefacts/slides/`. A new
+shot goes at the end of the tour, since the decks name the files by number.
+
 ## Publishing the video
 
 - **GitHub** (README, release notes, discussions): drag the MP4 into the editor.

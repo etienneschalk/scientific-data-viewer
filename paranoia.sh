@@ -24,8 +24,8 @@
 #                 and interrupted rebuilds; screenshots, CI status
 #   dependencies  npm audit, third step: a new advisory fails the CI, so it is
 #                 found before the long steps run
-#   extras        not checks, but useful before a release: the demo video
-#                 (--full-with-extras only)
+#   extras        not checks, but useful before a release: the demo video, the
+#                 slide decks (--full-with-extras only)
 #
 # Usage: ./paranoia.sh [options]
 #   --quick            npm audit, static checks, build, package, unit tests (~5 min)
@@ -34,7 +34,7 @@
 #   --full             + e2e suites, migration from every release, upgrade
 #                      failure modes, screenshots (~45 min). Only a full run
 #                      can conclude READY.
-#   --full-with-extras + extras, not checks: the demo video (~50 min). Same
+#   --full-with-extras + extras, not checks: the demo video, the slides (~55 min). Same
 #                      verdict as --full; a --full run lists the extras as
 #                      EXTRA, not run, without lowering its verdict
 #   --only a,b         run only these steps (ids: --list)
@@ -116,6 +116,7 @@ STEPS=(
     "upgrade|full|Users|Failed and interrupted environment rebuilds|2400"
     "screenshots|full|Users|Viewer screenshots|1200"
     "demo-video|full-with-extras|Extras|Demo video: first use filmed in a fresh VS Code, then edited|1800"
+    "slides|full-with-extras|Extras|Slide decks: remote tour screenshots, basemap pictures, decks built|1200"
 )
 
 PROFILE=standard
@@ -844,6 +845,26 @@ step_demo_video() {
         ARTIFACTS+=("Demo video (first use, from Python set up to plots): \`$out/scientific-data-viewer-demo.mp4\`")
     else
         fail "montage.py failed"
+    fi
+}
+
+# Slide decks (scripts/slides/): the remote tour takes the screenshots in a fresh
+# VS Code (live catalogs and stores, about 4 min), the basemap check draws its
+# pictures on remote products, then build.py writes the decks with them to
+# artefacts/slides/. Needs the network; no display.
+step_slides() {
+    [ -n "$VSIX" ] || { skip "no package (package step failed or not run)"; return; }
+    if ! run node scripts/demo-video/record.mjs --vsix "$VSIX" --skip-setup \
+        --scenario scripts/demo-video/remote-tour.mjs --out "$ARTEFACTS/remote-tour"; then
+        fail "remote tour failed: see artefacts/remote-tour/recording/failure.png"
+        return
+    fi
+    run "$PY" scripts/prototypes/basemap_check.py --remote || { fail "basemap_check.py --remote failed"; return; }
+    if run "$PY" scripts/slides/build.py --out "$ARTEFACTS/slides"; then
+        note "artefacts/slides/<deck>/index.html"
+        ARTIFACTS+=("Slide decks (remote Zarr, cockpit): \`$ARTEFACTS/slides/\`")
+    else
+        fail "build.py: a picture is missing"
     fi
 }
 

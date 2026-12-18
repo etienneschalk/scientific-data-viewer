@@ -207,7 +207,7 @@ Full note: [`docs/SCREENSHOTS.md`](../SCREENSHOTS.md).
 | `montage.py`                                                            | `uv run --no-project --with pillow --with imageio-ffmpeg python scripts/demo-video/montage.py`; options `--sheet`, `--stills`, `--scale`, `--crf` (26), `--gif`, `--gif-range`, `--fps` (30), `--recording`, `--out`. Output `artefacts/demo-video/scientific-data-viewer-demo.mp4` (1920 x 1080, 88 s and 8.9 MB at 0.14.0)                                                                                                                                                                                                                                                                   |
 | `lib/cdp.mjs`, `lib/director.mjs`, `lib/vscode.mjs`, `lib/watchdog.mjs` | DevTools protocol client, user simulation and screencast, VS Code download / install / launch / kill (`cleanEnv`), watchdog process                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-Full note: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md).
+Full note: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md). The slide decks that show the tour's screenshots: `scripts/slides/` (`build.py` -> `artefacts/slides/`; paranoia extra `slides`).
 
 ## Known flaky and environment-dependent cases
 

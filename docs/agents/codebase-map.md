@@ -328,6 +328,15 @@ No script ships. Every output goes to `artefacts/`, except `scripts/architecture
 | `scripts/demo-video/remote-tour.mjs`  | Storyboard of the remote features (0.15.0), kept as screenshots: Remote Data view, EOPF search, download budget, Planetary Computer, Recent, a private store, a local store behind a login | `scenario`; writes 25 shots to `artefacts/remote-tour/shots/`; needs the network and `.venv` (starts `scripts/qa/remote/private_store.py`)                                                              |
 | `scripts/demo-video/scenario.mjs`     | Storyboard of the video (walkthrough, open a NetCDF file, browse, plot, tune)                                                                                                              | `scenario`                                                                                                                                                                                              |
 
+### `scripts/slides/`: slide decks
+
+| File                                    | Purpose                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `scripts/slides/build.py`               | Writes the decks to `artefacts/slides/` with the pictures they show (not in git); exit 1 when one is missing |
+| `scripts/slides/deck.css`, `deck.js`    | Shared look and navigation (side bar, keys, a click on the right half goes forward)                          |
+| `scripts/slides/remote-zarr/index.html` | Remote Zarr in 0.15.0, on the remote tour's screenshots and the basemap pictures                             |
+| `scripts/slides/cockpit/`               | Design of the cockpit (#152, 0.16.0); `mock.js` / `mock.css` draw its mockups from a state                   |
+
 ### `scripts/lib/`, `scripts/paranoia/`, `scripts/prototypes/`
 
 | File                                  | Purpose                                                                                                         | Details                                                                                                                                                                                                                   |
