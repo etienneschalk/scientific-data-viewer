@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { Logger } from '../common/Logger';
 import {
+    CMD_SET_UP_EXTENSION_OWN_ENVIRONMENT,
     getOverridePythonInterpreter,
     getOverridePythonInterpreterConfigFullKey,
     getUseExtensionOwnEnvironment,
@@ -23,6 +24,7 @@ export function getWalkthroughFullId(extensionId: string): string {
 }
 
 export const PYTHON_SET_INTERPRETER = 'python.setInterpreter';
+const USE_IT_AGAIN = 'Use It Again';
 
 /** The interpreter settings read and written by selectPythonInterpreter. */
 export interface InterpreterSettings {
@@ -76,9 +78,19 @@ export async function selectPythonInterpreter(
                 `${getUseExtensionOwnEnvironmentConfigFullKey()} is on in the workspace settings, which take precedence: turn it off there to use your own interpreter.`,
             );
         } else {
-            vscode.window.showInformationMessage(
-                `The extension's own Python environment is no longer used (${getUseExtensionOwnEnvironmentConfigFullKey()} turned off). It is kept: turn the setting on again to use it.`,
-            );
+            // Not awaited: Python: Select Interpreter opens meanwhile
+            void vscode.window
+                .showInformationMessage(
+                    `The extension's own Python environment is no longer used (${getUseExtensionOwnEnvironmentConfigFullKey()} turned off). It is kept: Use It Again, or Manage Extension Virtual Environment > Use This Environment, switches back.`,
+                    USE_IT_AGAIN,
+                )
+                .then((choice) =>
+                    choice === USE_IT_AGAIN
+                        ? vscode.commands.executeCommand(
+                              CMD_SET_UP_EXTENSION_OWN_ENVIRONMENT,
+                          )
+                        : undefined,
+                );
         }
     }
     // Looked up at each click: the Python extension may have been installed

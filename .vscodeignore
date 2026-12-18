@@ -32,6 +32,7 @@
 # advanced search (SEARCH_SCRIPT in src/remote/searchPanel.ts)
 !out/webview/webview.js
 !out/webview/search.js
+!out/webview/cockpit.js
 !src/panel/webview/styles.css
 
 # Python backend run by the extension (no tests, tools, sample generators,

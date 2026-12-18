@@ -1,6 +1,6 @@
 # Cockpit — design
 
-Status: **designed, decided, not built** (2026-12-17); for **0.16.0**. Issue [#152](https://github.com/etienneschalk/scientific-data-viewer/issues/152) ("Dashboard in own Pane"). The maintainer's decisions of 2026-12-17 are in § 10.
+Status: **built** in **0.16.0** (2026-12-18: phases C1 to C3, § 12); designed and decided 2026-12-17. Issue [#152](https://github.com/etienneschalk/scientific-data-viewer/issues/152) ("Dashboard in own Pane"). The maintainer's decisions of 2026-12-17 are in § 10.
 
 ## 0. TL;DR
 
@@ -202,7 +202,7 @@ One message each way, kept apart from the viewer's `MessageBus` (the cockpit has
 | C2    | Live updates (the four events), **Running** with Stop and Stop all, the lamp actions of § 4.3, the badge                    | 1–1.5 days |
 | C3    | Copy Diagnostics, package versions in the readouts, narrow layout, tour chapter, manual test step, user and developer docs  | 1 day      |
 
-About 4 days. C1 alone is already useful: it is the "all buttons in one place" of the issue.
+About 4 days. C1 alone is already useful: it is the "all buttons in one place" of the issue. All three were built together (§ 12).
 
 ## 9. Release
 
@@ -222,3 +222,19 @@ Taken by the maintainer on 2026-12-17:
 ## 11. Slides
 
 `scripts/slides/cockpit/index.html` (built by `scripts/slides/build.py` into `artefacts/slides/cockpit/`): the problem, the inventory, mockups of the cockpit in its states (all well, a missing package, a failing viewer, runs in progress, narrow side bar), how it works, the phases and these decisions.
+
+## 12. What was built (0.16.0)
+
+All of §§ 4-7, in one go (branch `eschalk/cockpit`): `src/cockpit/CockpitView.ts` (provider, events, allowlist), `src/cockpit/state.ts` (lamp rules, readouts, Running, Copy Diagnostics), `src/shared/cockpit.ts` (control table, messages), `src/panel/webview/cockpit.ts` (page, third bundle `out/webview/cockpit.js`). Differences from the design, found while building it:
+
+- **Sizes from a real side bar.** At the default width the page gets 298 px (VS Code pads the view): the labels took the mockup's sizes (`0.78em`), the page's own side padding went from 10 to 4 px and the lamps lost their gap and border, so `Packages` and `Dev mode` fit with Linux's wide default font. `cockpit-tour.mjs` logs the labels that are still cut.
+- **Lamp labels at `0.74em`** (the buttons keep `0.78em`): at `0.78em`, `Packages` and `Formats` touched.
+- **The light of a lit lamp** is a soft disk (radial gradient) behind its icon, not a CSS `drop-shadow` on the SVG: a user saw the shadow badly drawn, which the headless tour never showed. Nothing is left to clip.
+- **Dev mode is a wrench**: a switch icon looked like a toggle control inside the button, which is the toggle itself.
+- **Use This Environment** first in the **uv env** menu (Manage Extension Virtual Environment), and **Use It Again** on the message of **Python**: the cockpit could leave the uv environment in one click but needed a settings edit to come back.
+- **Shorter source names** in the first readout (`uv environment`, `Python extension`, `override setting`, `system Python`): the longer names were cut at that width.
+- **Check Again** on the view title (command `scientificDataViewer.cockpit.refresh`, hidden from the palette); its `...` menu has **Run Healthcheck** and **Copy Diagnostics**.
+- **Running** lists info and plot runs only; the package check, installs and rebuilds show as a pulsing lamp, without Stop (Stop of a package check would leave the lamps in a wrong state).
+- The narrow layout is a media query on the page width (no container queries in VS Code 1.74's Chromium), as § 4.2 expected.
+- **The badge** is drawn by VS Code on the extension's Activity Bar icon, not on the view title (§ 4.1 expected the title): it is seen while the Explorer is open, which serves the same purpose.
+- The slides keep the mockups; real screenshots: `artefacts/cockpit-tour/shots/` (paranoia step `cockpit`).

@@ -23,12 +23,9 @@ suite('Healthcheck Test Suite', () => {
                 source: availability ? 'system' : null,
                 path: availability ? '/usr/bin/python3' : null,
             }),
-            checkPackagesAvailability: async (
-                _pythonPath: string,
-                packages: string[],
-            ) => {
+            checkPackages: async (_pythonPath: string, packages: string[]) => {
                 checks.push(packages);
-                return availability;
+                return { availability, versions: {}, python: '3.13.1' };
             },
         };
         return { manager, checks };

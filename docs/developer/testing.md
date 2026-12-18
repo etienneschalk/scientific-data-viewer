@@ -23,6 +23,7 @@ The file-by-file inventory (every test file, every QA script, known flaky cases)
 | Demo video                     | `node scripts/demo-video/record.mjs`, then `montage.py`           | about 1 min with `--skip-setup` | uv, network                         | `artefacts/demo-video/`                      |
 | Stores behind a login, live    | `.venv/bin/python scripts/qa/remote/live_credentials.py`          | not measured                    | network, the test credentials file  | `artefacts/qa/remote/live-credentials/`      |
 | Screenshot tour of remote data | `record.mjs --scenario scripts/demo-video/remote-tour.mjs`        | about 3 min                     | network                             | `artefacts/remote-tour/shots/`               |
+| Cockpit tour                   | `record.mjs --scenario scripts/demo-video/cockpit-tour.mjs`       | about 1 min                     | no network                          | `artefacts/cockpit-tour/shots/`              |
 | Slide decks                    | `.venv/bin/python scripts/slides/build.py`                        | about 1 s (after the tour)      | the tour's screenshots              | `artefacts/slides/<deck>/`                   |
 | Everything, with a verdict     | `./paranoia.sh --quick` / `--standard` / `--full`                 | about 5 / 20 / 45 min           | all of the above                    | `artefacts/paranoia/<date-time>/`            |
 
@@ -169,6 +170,8 @@ cd python && uv run --no-project --python 3.11 --with "xarray==2025.6.1" --with 
 env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
     --scenario scripts/demo-video/remote-tour.mjs --out artefacts/remote-tour
 ```
+
+- The Cockpit (0.16.0) has its own tour, offline, about 1 minute: the check at first show, a tile, Copy Diagnostics pasted without a path, the status bar focusing the view, a broken file lighting the Viewers lamp; 5 screenshots in `artefacts/cockpit-tour/shots/`, paranoia step `cockpit` (`--full`). Details: [`scripts/demo-video/README.md`](../../scripts/demo-video/README.md#cockpit-tourmjs-the-cockpit-in-a-real-vs-code).
 
 - The slide decks of the releases and designs are in git, their pictures are not: `scripts/slides/<deck>/index.html` (remote Zarr, cockpit), with the shared `deck.css` and `deck.js`. `.venv/bin/python scripts/slides/build.py` writes them to `artefacts/slides/` with the tour's screenshots (`<img src="shots/...">`) and the pictures of `basemap_check.py --remote` (`src="basemap/..."`), and exits 1 when one is missing. Paranoia extra `slides` (`--full-with-extras`) runs the tour, the basemap check and the build.
 - `npm run screenshots -- --file <URL>` takes the viewer screenshots of a remote store, with the extension's download budget.

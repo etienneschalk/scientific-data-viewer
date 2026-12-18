@@ -339,6 +339,7 @@ Everything a development script writes goes to `artefacts/` at the repository ro
 | `artefacts/screenshots/v<major.minor>/`       | `npm run screenshots`                                                                                                                                      |
 | `artefacts/demo-video/`                       | `scripts/demo-video/record.mjs` (profile, footage) and `montage.py` (`scientific-data-viewer-demo.mp4`)                                                    |
 | `artefacts/remote-tour/`, `artefacts/slides/` | `record.mjs --scenario scripts/demo-video/remote-tour.mjs` (screenshots), `scripts/slides/build.py` (slide decks)                                          |
+| `artefacts/cockpit-tour/`                     | `record.mjs --scenario scripts/demo-video/cockpit-tour.mjs` (screenshots of the Cockpit)                                                                   |
 | `artefacts/qa/`                               | the QA harnesses of `scripts/qa/` (`$SDV_QA_OUT`)                                                                                                          |
 | `artefacts/paranoia/<date-time>/`, `latest`   | `./paranoia.sh` (its own QA outputs, package, logs and report)                                                                                             |
 | `artefacts/vsix-releases/`                    | `npm run package`, `publish.sh`, and `scripts/release-vsix.sh <version>`, which rebuilds a release from its git tag (Open VSX download if the build fails) |

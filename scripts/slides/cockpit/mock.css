@@ -45,7 +45,7 @@
   .ck-lamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: .2em; }
   .ck-lamp { display: flex; flex-direction: column; align-items: center; gap: .15em; padding: .3em 0 .25em; border-radius: 4px;
     color: var(--vdis); font-size: .82em; position: relative; }
-  .ck-lamp svg { width: 1.9em; height: 1.9em; }
+  .ck-lamp svg { width: 1.9em; height: 1.9em; overflow: visible; }
   .ck-lamp.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 13%, transparent); }
   .ck-lamp.error { color: var(--err); background: color-mix(in srgb, var(--err) 13%, transparent); }
   .ck-lamp.busy { color: var(--busy); animation: pulse 1.4s ease-in-out infinite; }
@@ -90,8 +90,6 @@
     background: var(--btn); color: var(--btnfg); border-radius: 3px; padding: .3em 0 .2em; font-size: .78em; white-space: nowrap; }
   .ck-tile svg { width: 1.5em; height: 1.5em; }
   .ck-tile .n { position: absolute; top: .1em; right: .3em; font-size: .85em; color: var(--vdesc); font-weight: 600; }
-  .ck-tile i.sw { width: 2em; height: 1.05em; margin: .2em 0 .25em; border-radius: 1em; border: 1px solid var(--vdesc); position: relative; display: block; }
-  .ck-tile i.sw::after { content: ""; position: absolute; left: .15em; top: .13em; width: .65em; height: .65em; border-radius: 50%; background: var(--vdesc); }
   .mock[data-width="narrow"] .ck-g { grid-template-columns: repeat(4, 1fr); }
   .mock[data-width="narrow"] .ck-g .ck-gt { display: none; }
   .mock[data-width="narrow"] .ck-tile span { display: none; }

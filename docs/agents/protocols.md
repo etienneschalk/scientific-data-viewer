@@ -138,6 +138,18 @@ The search tab of the Remote Data view (`src/remote/searchPanel.ts`, page `src/p
 | `{ type: 'copy', format: 'python' \| 'curl', request }` | page → host | **Copy as Python / curl**: the host writes `copyText` to the clipboard.                                                                                                   |
 | `{ type: 'status', text, error? }`                      | host → page | Result of a search or a copy: `8 items, in the Remote Data view.`, `Search failed: HTTP 500 for <url>: <server message>`, `The request is … kB long, above 8 kB …`.       |
 
+### Cockpit page messages
+
+The Cockpit view (`src/cockpit/CockpitView.ts`, page `src/panel/webview/cockpit.ts`, 0.16.0) has plain messages too. Types: `CockpitPageMessage` and `CockpitHostMessage` in `src/shared/cockpit.ts`, shared by both sides. The page only names what was clicked; the host decides what it does.
+
+| Message                    | Direction   | When, and what the other side does                                                                                                                                                       |
+| -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `{ type: 'ready' }`        | page → host | Page built. The host answers `state`.                                                                                                                                                    |
+| `{ type: 'state', state }` | host → page | `CockpitState`: 6 lamps (level, message, details, action), 2 readouts and their tooltip, `checkedAt`, `checking`, the credential count, dev mode, the runs listed. Sent on every change. |
+| `{ type: 'run', control }` | page → host | A tile: the host runs the command of `CONTROLS.get(control)` (unknown ids ignored); `install` installs the missing packages of the last check after a modal confirmation.                |
+| `{ type: 'lamp', lamp }`   | page → host | A lamp: the host runs the action of that lamp in its own last state, if the lamp is lit.                                                                                                 |
+| `{ type: 'stop', id? }`    | page → host | **Stop** (`id`) or **Stop all** (no `id`): the host aborts the info and plot runs it lists (`listedRunIds`) among them; a package check, an install or an unknown id is never stopped.   |
+
 ## Extension host to Python
 
 `DataProcessor` (`src/python/DataProcessor.ts`) runs `python/get_data_info.py` (resolved from `__dirname` as `../../../python/get_data_info.py`) with the selected interpreter, through `PythonManager.executePythonFile` and `runProcess` (`src/common/runProcess.ts`: `spawn` without a shell, stdin ignored, stdout and stderr captured). The script is the same as `python -m sdv_backend`; its parser is `parse_cli_args` in `python/sdv_backend/cli.py`. Both runs throw `Python environment not ready: <reason>` before spawning when the interpreter is not ready. The data location is `datasetLocation(uri)` (`src/common/remote.ts`): the file path, or the URL of a remote store without its fragment.
@@ -430,7 +442,7 @@ A remote store that cannot be opened raises `RemoteOpenError(message, suggestion
 
 ### Package check output
 
-`PythonManager.checkPackagesAvailability` runs `python/check_package_availability.py <package>...` (60 s limit). The script prints `{"<package>": true | false, ...}` from `importlib.util.find_spec`, exit 0. On Python older than 3.10 or an unexpected exception it prints `{"_error": "<message>"}`, still exit 0; the host turns that into `Package availability check failed: <message>`. A response that is not an object gives `Invalid response format from package availability check`.
+`PythonManager.checkPackagesAvailability` runs `python/check_package_availability.py <package>...` (60 s limit). The script prints `{"<package>": true | false, ..., "_python": "3.13.1", "_versions": {"<package>": "<version>"}}`: availability from `importlib.util.find_spec`, versions of the packages found from `importlib.metadata` (a package without metadata of its name is left out; nothing is imported), exit 0. `PythonManager.checkPackages` returns `{availability, versions, python}` (0.16.0; the cockpit's readouts and Copy Diagnostics), `checkPackagesAvailability` the availability only. On Python older than 3.10 or an unexpected exception it prints `{"_error": "<message>"}`, still exit 0; the host turns that into `Package availability check failed: <message>`. A response that is not an object gives `Invalid response format from package availability check`.
 
 ## Settings and where they go
 

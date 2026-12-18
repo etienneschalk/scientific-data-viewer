@@ -147,6 +147,23 @@ The slides of the release show these screenshots: `scripts/slides/build.py`
 writes the decks of `scripts/slides/` with them to `artefacts/slides/`. A new
 shot goes at the end of the tour, since the decks name the files by number.
 
+## cockpit-tour.mjs: the Cockpit in a real VS Code
+
+The Cockpit view of 0.16.0, offline, in about 1 minute: the package check at
+the first show of the view, the **Sample** tile opening the viewer, **Copy
+Diagnostics** pasted in a new editor (the tour fails if it holds a path), and
+the status bar item bringing the side bar back from the Explorer, and a broken
+`.nc` file lighting the Viewers lamp and the badge of the Activity Bar icon. It also logs
+the button and lamp labels cut by the width of the side bar (fonts differ
+between systems). 5 screenshots in `artefacts/cockpit-tour/shots/`; paranoia
+step `cockpit` (`--full`). Add `--package` after a code change, else the last
+package of `artefacts/cockpit-tour/build/` is installed:
+
+```bash
+env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --skip-setup \
+    --scenario scripts/demo-video/cockpit-tour.mjs --out artefacts/cockpit-tour
+```
+
 ## Publishing the video
 
 - **GitHub** (README, release notes, discussions): drag the MP4 into the editor.

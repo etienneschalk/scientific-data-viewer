@@ -183,16 +183,17 @@ Every operation that changes the folder (create, recreate, update, prepare, dele
 
 "Scientific Data Viewer: Manage Extension Virtual Environment" (`scientificDataViewer.manageExtensionOwnEnvironment`) opens a quick pick:
 
-| Action                      | Effect                                                                                                    |
-| --------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Create (no environment yet) | `create`, then turn `useExtensionOwnEnvironment` on in the user settings                                  |
-| Update Packages             | `uv pip install --upgrade` of the requirements, then a new state file                                     |
-| Recreate                    | the rebuild above, with the backup restored on failure                                                    |
-| Delete                      | after a confirmation, delete the folder and turn the setting off                                          |
-| Open in Explorer            | reveal the folder in the system file manager                                                              |
-| Information                 | a Markdown tab with the paths, uv and Python version, installed versions of each requirement, last update |
+| Action                                                | Effect                                                                                                                                                                                                                                |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use This Environment / Use My Own Interpreter Instead | first item, by `getUseExtensionOwnEnvironment() && !getOverridePythonInterpreter()`: `setUp` (with an override set: a warning with Clear Override, `clearOverridePythonInterpreter`) / `scientificDataViewer.selectPythonInterpreter` |
+| Create (no environment yet)                           | `create`, then turn `useExtensionOwnEnvironment` on in the user settings                                                                                                                                                              |
+| Update Packages                                       | `uv pip install --upgrade` of the requirements, then a new state file                                                                                                                                                                 |
+| Recreate                                              | the rebuild above, with the backup restored on failure                                                                                                                                                                                |
+| Delete                                                | after a confirmation, delete the folder and turn the setting off                                                                                                                                                                      |
+| Open in Explorer                                      | reveal the folder in the system file manager                                                                                                                                                                                          |
+| Information                                           | a Markdown tab with the paths, uv and Python version, installed versions of each requirement, last update                                                                                                                             |
 
-The Getting Started walkthrough uses two commands: "Set Up Extension-Managed Python Environment (uv)" (`scientificDataViewer.setUpExtensionOwnEnvironment`, `ExtensionVirtualEnvironmentManagerUI.setUp`: create the environment if needed and turn the setting on) and "Use My Own Python Interpreter" (`scientificDataViewer.selectPythonInterpreter`, `src/onboarding/walkthrough.ts`: turns the own environment off, keeps it on disk, and opens "Python: Select Interpreter", or the override setting when the Python extension is missing). Both write the user settings; a workspace value still wins, and the user is warned when it does.
+The Getting Started walkthrough uses two commands: "Set Up Extension-Managed Python Environment (uv)" (`scientificDataViewer.setUpExtensionOwnEnvironment`, `ExtensionVirtualEnvironmentManagerUI.setUp`: create the environment if needed and turn the setting on) and "Use My Own Python Interpreter" (`scientificDataViewer.selectPythonInterpreter`, `src/onboarding/walkthrough.ts`: turns the own environment off, keeps it on disk, and opens "Python: Select Interpreter", or the override setting when the Python extension is missing; its message has **Use It Again**, which runs the set-up command). Both write the user settings; a workspace value still wins, and the user is warned when it does.
 
 ## Installing packages into an interpreter
 
@@ -203,6 +204,8 @@ The command "Install Python Packages" (`scientificDataViewer.python.installPacka
 | own environment                          | `uv pip install --python <env interpreter> <packages> <constraints>`, queued with the other environment operations (`installIntoOwnEnvironment`) |
 | any other, with pip                      | `<python> -m pip install <packages>`                                                                                                             |
 | any other, without pip, uv on the `PATH` | `uv pip install --python <python> <packages>` (no constraints)                                                                                   |
+
+When pip or uv refuses because the interpreter is marked externally managed (PEP 668: Pythons installed by uv or by the system), `installPackages` throws `ExternallyManagedError` and the command offers **Use the Extension Environment (uv)** (`setUpExtensionOwnEnvironment`) or **Select Another Interpreter** (`selectPythonInterpreter`). Never pass `--break-system-packages`.
 
 The Python environment is refreshed afterwards. This explicit user action is the only way the extension changes an interpreter it does not own. Interpreters from the Python extension or from `overridePythonInterpreter` are never rebuilt or deleted: `ENVIRONMENT_REVISION`, the state file and the backup logic only apply to `python-environment/`.
 

@@ -33,4 +33,19 @@ def test_scripts_load_without_evaluating_annotations() -> None:
         text=True,
         check=True,
     ).stdout
-    assert json.loads(out.strip().splitlines()[-1]) == {"json": True}
+    payload = json.loads(out.strip().splitlines()[-1])
+    assert payload == {"json": True, "_python": payload["_python"], "_versions": {}}
+
+
+def test_versions_of_the_packages_found(monkeypatch, capsys) -> None:
+    """The cockpit shows the Python and xarray versions: read from metadata."""
+    monkeypatch.setattr(
+        sys, "argv", ["check_package_availability.py", "xarray", "no_such_pkg"]
+    )
+    cpa.main()
+    payload = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert payload["xarray"] is True
+    assert payload["no_such_pkg"] is False
+    assert payload["_python"] == ".".join(map(str, sys.version_info[:3]))
+    assert set(payload["_versions"]) == {"xarray"}
+    assert payload["_versions"]["xarray"][0].isdigit()

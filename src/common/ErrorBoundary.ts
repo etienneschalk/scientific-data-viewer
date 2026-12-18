@@ -17,6 +17,9 @@ export class ErrorBoundary {
         timestamp: Date;
     }> = [];
     private maxHistorySize = 100;
+    private readonly _onDidRecordError = new vscode.EventEmitter<void>();
+    /** An error was added to the history (the cockpit's Errors lamp). */
+    readonly onDidRecordError = this._onDidRecordError.event;
 
     // No process-wide hooks (e.g. process.on('uncaughtException')): the
     // extension host is shared with other extensions, whose errors must not be
@@ -99,6 +102,7 @@ export class ErrorBoundary {
         if (this.errorHistory.length > this.maxHistorySize) {
             this.errorHistory.shift();
         }
+        this._onDidRecordError.fire();
     }
 
     private defaultErrorHandler(error: Error, context: ErrorContext): void {

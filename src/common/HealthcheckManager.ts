@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { Logger } from './Logger';
 import { DataViewerPanel } from '../DataViewerPanel';
-import { PythonManager } from '../python/PythonManager';
+import { PackageCheck, PythonManager } from '../python/PythonManager';
 import {
     CORE_PACKAGES,
     EXTENDED_PACKAGES,
@@ -44,6 +44,8 @@ export interface HealthcheckReport {
         memory: HealthcheckResult;
     };
     recommendations: string[];
+    /** The package check behind dependencies and supportedFormats (none without an interpreter or when it failed) */
+    packages?: PackageCheck;
 }
 
 const COMPONENT_LABELS: Record<keyof HealthcheckReport['components'], string> =
@@ -59,7 +61,7 @@ const COMPONENT_LABELS: Record<keyof HealthcheckReport['components'], string> =
     };
 
 /** xarray engine → package providing it. */
-const FORMAT_ENGINES: Record<string, string> = {
+export const FORMAT_ENGINES: Record<string, string> = {
     netcdf4: 'netCDF4',
     h5netcdf: 'h5netcdf',
     scipy: 'scipy',
@@ -129,6 +131,7 @@ export async function runHealthcheck(
         issues,
         components,
         recommendations: generateRecommendations(components),
+        packages: packages.check,
     };
 }
 
@@ -362,6 +365,7 @@ const listOrNone = (items: readonly string[]) =>
 async function checkPackages(pythonManager: PythonManager): Promise<{
     dependencies: HealthcheckResult;
     supportedFormats: HealthcheckResult;
+    check?: PackageCheck;
 }> {
     const pythonPath = pythonManager.pythonPath;
     if (!pythonPath) {
@@ -374,12 +378,13 @@ async function checkPackages(pythonManager: PythonManager): Promise<{
         return { dependencies: result, supportedFormats: result };
     }
 
-    let availability: Record<string, boolean>;
+    let check: PackageCheck;
     try {
-        availability = await pythonManager.checkPackagesAvailability(
-            pythonPath,
-            [...CORE_PACKAGES, ...PLOT_PACKAGES, ...EXTENDED_PACKAGES],
-        );
+        check = await pythonManager.checkPackages(pythonPath, [
+            ...CORE_PACKAGES,
+            ...PLOT_PACKAGES,
+            ...EXTENDED_PACKAGES,
+        ]);
     } catch (error) {
         const result: HealthcheckResult = {
             status: 'error',
@@ -390,8 +395,9 @@ async function checkPackages(pythonManager: PythonManager): Promise<{
     }
 
     return {
-        dependencies: dependenciesResult(availability),
-        supportedFormats: supportedFormatsResult(availability),
+        dependencies: dependenciesResult(check.availability),
+        supportedFormats: supportedFormatsResult(check.availability),
+        check,
     };
 }
 

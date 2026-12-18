@@ -33,7 +33,7 @@ The item `SDV <source>` at the right of the status bar shows the source in use (
 | cross         | Not ready: no interpreter, or one that cannot be used. |
 | question mark | Not checked yet (the extension is still starting).     |
 
-Its tooltip gives the interpreter path. Click it to run **Scientific Data Viewer: Run Healthcheck**.
+Its tooltip gives the interpreter path. Click it to open the [Cockpit](cockpit.md): its lamps and readouts show the interpreter, the packages and the engines found (since 0.16.0; before, the click ran **Run Healthcheck**).
 
 ## Option A: the extension's own environment (recommended)
 
@@ -107,24 +107,25 @@ Interpreters you chose yourself (override, Python extension, system) are never r
 
 Run **Scientific Data Viewer: Manage Extension Virtual Environment** (`scientificDataViewer.manageExtensionOwnEnvironment`). Without an environment, it offers **Create** and **Cancel**. With one:
 
-| Item                 | Effect                                                                                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Update Packages**  | `uv pip install --upgrade` of the requirements: newer versions within the same requirements. Logs the versions before and after.                     |
-| **Recreate**         | Deletes the environment and builds it again from scratch. The previous one is restored if the new one cannot be created. Fixes a broken environment. |
-| **Delete**           | After a confirmation, deletes the folder and turns `useExtensionOwnEnvironment` off.                                                                 |
-| **Open in Explorer** | Opens the environment folder in your file manager.                                                                                                   |
-| **Information**      | Opens a Markdown tab with the path, the interpreter, the number of packages installed, the date of the last update and the version of each package.  |
-| **Cancel**           | Closes the menu.                                                                                                                                     |
+| Item                     | Effect                                                                                                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Use This Environment** | First, when another interpreter is used (the menu title says `not in use`): turns `useExtensionOwnEnvironment` on. When the environment is used, the first item is **Use My Own Interpreter Instead**, which runs **Use My Own Python Interpreter**. |
+| **Update Packages**      | `uv pip install --upgrade` of the requirements: newer versions within the same requirements. Logs the versions before and after.                                                                                                                     |
+| **Recreate**             | Deletes the environment and builds it again from scratch. The previous one is restored if the new one cannot be created. Fixes a broken environment.                                                                                                 |
+| **Delete**               | After a confirmation, deletes the folder and turns `useExtensionOwnEnvironment` off.                                                                                                                                                                 |
+| **Open in Explorer**     | Opens the environment folder in your file manager.                                                                                                                                                                                                   |
+| **Information**          | Opens a Markdown tab with the path, the interpreter, the number of packages installed, the date of the last update and the version of each package.                                                                                                  |
+| **Cancel**               | Closes the menu.                                                                                                                                                                                                                                     |
 
 ### Stop using it
 
-Turn off `scientificDataViewer.python.useExtensionOwnEnvironment`, or run **Scientific Data Viewer: Use My Own Python Interpreter**. The environment stays on disk; turn the setting on again to use it. To free the disk space, use **Delete** in the Manage menu, or close VS Code and delete the `python-environment` folder.
+Turn off `scientificDataViewer.python.useExtensionOwnEnvironment`, or run **Scientific Data Viewer: Use My Own Python Interpreter**. The environment stays on disk. To use it again: **Use It Again** on the message, **Use This Environment** in the Manage menu (the cockpit's **uv env** button), or turn the setting on. `overridePythonInterpreter` wins over all of them: **Use This Environment** then says so and offers **Clear Override**. To free the disk space, use **Delete** in the Manage menu, or close VS Code and delete the `python-environment` folder.
 
 The commands write the setting in your user settings. A value in a workspace `.vscode/settings.json` takes precedence over it: the extension then warns `scientificDataViewer.python.useExtensionOwnEnvironment is set to <value> in the workspace settings, which take precedence over the user setting just written.`
 
 ## Option B: your own interpreter
 
-Use an interpreter of yours when you want the viewer to see the same packages as your notebooks, or when you cannot install uv. It needs Python 3.10 or newer and xarray 2024.10 or newer; Zarr stores, local or remote, need Python 3.11 or newer and xarray 2025.3 or newer.
+Use an interpreter of yours when you want the viewer to see the same packages as your notebooks, or when you cannot install uv. It needs Python 3.10 or newer and xarray 2024.10 or newer; Zarr stores, local or remote, need Python 3.11 or newer and xarray 2025.3 or newer. To let the extension install missing packages, pick a virtual environment: a Python installed by uv (`uv python install`) or by the system is marked externally managed (PEP 668), and pip refuses to install into it.
 
 **Scientific Data Viewer: Use My Own Python Interpreter** (`scientificDataViewer.selectPythonInterpreter`, the **Use My Own Interpreter** button of the walkthrough) does the following:
 
@@ -191,7 +192,7 @@ A zarr 2.x installation is reported as missing: the viewer needs `zarr>=3`. Deta
 
 ## Check what is installed
 
-- **Scientific Data Viewer: Run Healthcheck** (`scientificDataViewer.healthcheck`, or a click on the status bar item) opens a report in a new tab: the interpreter, its source and status, the core, plotting and extended packages found or missing, the format engines available (7 engines: `netcdf4`, `h5netcdf`, `scipy`, `zarr`, `cfgrib`, `rasterio`, `cdflib`), configuration warnings and recommendations.
+- **Scientific Data Viewer: Run Healthcheck** (`scientificDataViewer.healthcheck`, or the **Health** button of the [Cockpit](cockpit.md)) opens a report in a new tab: the interpreter, its source and status, the core, plotting and extended packages found or missing, the format engines available (7 engines: `netcdf4`, `h5netcdf`, `scipy`, `zarr`, `cfgrib`, `rasterio`, `cdflib`), configuration warnings and recommendations.
 - **Manage Extension Virtual Environment** → **Information** lists the version of each package of the extension's own environment.
 - In a viewer, **File Information** shows `Available Engines` for the file's format, and **Troubleshooting** at the end of the page shows the **Python Interpreter Path** and the output of `xarray.show_versions()`.
 - **Scientific Data Viewer: Show Extension Logs**: lines starting with `[uv]` describe the extension's own environment.

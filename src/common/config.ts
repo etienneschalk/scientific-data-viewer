@@ -32,6 +32,11 @@ export const CMD_SET_UP_EXTENSION_OWN_ENVIRONMENT =
 export const CMD_SELECT_PYTHON_INTERPRETER =
     'scientificDataViewer.selectPythonInterpreter';
 export const CMD_OPEN_WALKTHROUGH = 'scientificDataViewer.openWalkthrough';
+export const CMD_COPY_DIAGNOSTICS = 'scientificDataViewer.copyDiagnostics';
+export const CMD_COCKPIT_REFRESH = 'scientificDataViewer.cockpit.refresh';
+/** The cockpit view (docs/design/COCKPIT.md); VS Code adds `<id>.focus`. */
+export const COCKPIT_VIEW_ID = 'scientificDataViewer.cockpit';
+export const CMD_COCKPIT_FOCUS = `${COCKPIT_VIEW_ID}.focus`;
 
 // Tree view ID
 export const OUTLINE_TREE_VIEW_ID = 'scientificDataViewer.outline';
@@ -463,6 +468,15 @@ export function getExtensionConfigForWebview(): Record<string, unknown> {
  * Write useExtensionOwnEnvironment in the user (global) settings, which works
  * with or without an open folder. A workspace value, if any, still wins.
  */
+/** Clear overridePythonInterpreter (user settings: the only ones it is read from). */
+export async function clearOverridePythonInterpreter(): Promise<void> {
+    await getWorkspaceConfig().update(
+        OVERRIDE_PYTHON_INTERPRETER,
+        undefined,
+        vscode.ConfigurationTarget.Global,
+    );
+}
+
 export async function updateUseExtensionOwnEnvironment(
     value: boolean,
 ): Promise<void> {

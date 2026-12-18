@@ -92,6 +92,26 @@ suite('Onboarding: Use My Own Interpreter', () => {
         );
     });
 
+    test('Use It Again on the message switches back to the own environment', async () => {
+        (vscode.window as any).showInformationMessage = async (
+            m: string,
+            ...buttons: string[]
+        ) => {
+            messages.push(`info: ${m}`);
+            return buttons[0];
+        };
+        await selectPythonInterpreter(
+            fakeSettings('', true),
+            findPythonExtension,
+        );
+        // The message is not awaited: it may answer before or after the picker opens
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        assert.deepStrictEqual(executed.map(([command]) => command).sort(), [
+            PYTHON_SET_INTERPRETER,
+            'scientificDataViewer.setUpExtensionOwnEnvironment',
+        ]);
+    });
+
     test('warns when a workspace setting keeps the own environment on', async () => {
         const settings = fakeSettings('', true, { workspaceForcesOwn: true });
         await selectPythonInterpreter(settings, findPythonExtension);

@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { DataViewerPanel } from './DataViewerPanel';
-import { PythonManager } from './python/PythonManager';
+import { ExternallyManagedError, PythonManager } from './python/PythonManager';
 import { DataProcessor } from './python/DataProcessor';
 import { Logger } from './common/Logger';
 import { ErrorBoundary } from './common/ErrorBoundary';
@@ -60,6 +60,7 @@ import {
 } from './common/HealthcheckManager';
 import { openSampleFile } from './onboarding/sampleFile';
 import { registerRemoteDataView } from './remote/RemoteDataView';
+import { registerCockpit } from './cockpit/CockpitView';
 import {
     CredentialStore,
     registerCredentialCommands,
@@ -206,6 +207,13 @@ export function activate(context: vscode.ExtensionContext) {
         // Remote Data view + Open Remote Dataset (Zarr URL)...
         ...registerRemoteDataView(context, openPanel),
         ...registerCredentialCommands(credentials),
+        // Cockpit view + Copy Diagnostics (docs/design/COCKPIT.md)
+        ...registerCockpit(
+            context,
+            pythonManager,
+            extensionEnvManager,
+            credentials,
+        ),
         vscode.commands.registerCommand(
             CMD_OPEN_AS_KERCHUNK,
             commandHandlerOpenWithDialog(
@@ -710,11 +718,39 @@ function commandHandlerPythonInstallPackages(
             );
         } catch (error) {
             Logger.error(`🐍 📦 ❌ Failed to install packages: ${error}`);
+            if (error instanceof ExternallyManagedError) {
+                showExternallyManagedChoices(error);
+                return;
+            }
             vscode.window.showErrorMessage(
                 `Failed to install packages: ${error}`,
             );
         }
     };
+}
+
+const USE_UV_ENVIRONMENT = 'Use the Extension Environment (uv)';
+const SELECT_ANOTHER_INTERPRETER = 'Select Another Interpreter';
+
+/** The way out of an interpreter that refuses installs. Not awaited: the command ends. */
+function showExternallyManagedChoices(error: ExternallyManagedError): void {
+    void vscode.window
+        .showErrorMessage(
+            error.message,
+            USE_UV_ENVIRONMENT,
+            SELECT_ANOTHER_INTERPRETER,
+        )
+        .then((choice) => {
+            if (choice === USE_UV_ENVIRONMENT) {
+                void vscode.commands.executeCommand(
+                    CMD_SET_UP_EXTENSION_OWN_ENVIRONMENT,
+                );
+            } else if (choice === SELECT_ANOTHER_INTERPRETER) {
+                void vscode.commands.executeCommand(
+                    CMD_SELECT_PYTHON_INTERPRETER,
+                );
+            }
+        });
 }
 
 function commandHandlerScrollToHeader(

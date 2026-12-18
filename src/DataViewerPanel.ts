@@ -24,6 +24,11 @@ export class DataViewerPanel {
     private static _extensionUri?: vscode.Uri;
     private static readonly _panels: Map<number, DataViewerPanel> = new Map();
     private static _createdCount = 0; // Used for identifying the panel
+    private static readonly _onDidChangePanels =
+        new vscode.EventEmitter<void>();
+    /** A viewer opened, closed, failed or recovered (the cockpit's Viewers lamp). */
+    public static readonly onDidChangePanels =
+        DataViewerPanel._onDidChangePanels.event;
 
     private readonly _uiController: UIController;
     private readonly _webviewPanel: vscode.WebviewPanel;
@@ -188,6 +193,7 @@ export class DataViewerPanel {
         Logger.debug(
             `[DataViewerPanel.addPanel]    (after add) ${DataViewerPanel._panels.size} panels ok`,
         );
+        DataViewerPanel._onDidChangePanels.fire();
     }
 
     private static removePanel(panel: DataViewerPanel) {
@@ -198,6 +204,7 @@ export class DataViewerPanel {
         Logger.debug(
             `[DataViewerPanel.removePanel]    (after remove) ${DataViewerPanel._panels.size} panels ok`,
         );
+        DataViewerPanel._onDidChangePanels.fire();
     }
 
     /**
@@ -253,11 +260,11 @@ export class DataViewerPanel {
             webviewPanel.webview,
             (error) => {
                 Logger.error(`[UIController] Error: ${error.message}`);
-                this._hasError = true;
+                this.setHasError(true);
             },
             (success) => {
                 Logger.info(`[UIController] Success: ${success}`);
-                this._hasError = false;
+                this.setHasError(false);
                 if (this._pendingGroup) {
                     this.revealGroup(this._pendingGroup);
                     this._pendingGroup = undefined;
@@ -468,6 +475,18 @@ export class DataViewerPanel {
     /**
      * Get the unique ID of this data viewer panel
      */
+    private setHasError(hasError: boolean): void {
+        if (this._hasError !== hasError) {
+            this._hasError = hasError;
+            DataViewerPanel._onDidChangePanels.fire();
+        }
+    }
+
+    /** Bring this viewer's tab to the front. */
+    public reveal(): void {
+        this._webviewPanel.reveal();
+    }
+
     public getId(): number {
         return this._id;
     }

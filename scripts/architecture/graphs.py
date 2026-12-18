@@ -38,6 +38,8 @@ WEBVIEW_PREFIX = "panel/webview/"
 # Host modules by dependency layer, top (activation) to bottom (leaves)
 HOST_LAYERS = [
     ["extension"],
+    # The cockpit view reads every other part of the host
+    ["cockpit/CockpitView"],
     [
         "ScientificDataEditorProvider",
         "StatusBarItem",
@@ -46,6 +48,7 @@ HOST_LAYERS = [
         "onboarding/sampleFile",
         "onboarding/walkthrough",
         "remote/RemoteDataView",
+        "cockpit/state",
     ],
     ["DataViewerPanel"],
     ["panel/UIController", "outline/OutlineProvider", "outline/HeaderExtractor"],
@@ -79,6 +82,7 @@ HOST_LAYERS = [
         "shared/flags",
         "shared/cql2",
         "shared/stacFootprint",
+        "shared/cockpit",
     ],
 ]
 # The main request path, drawn with a thick border
@@ -98,6 +102,8 @@ FOLDER_CLASS = {
     "onboarding": "f-entry",
     # Remote Data view (STAC catalogs): a tree view, like the outline
     "remote": "f-outline",
+    # Cockpit view of the side bar: drawn like the other views
+    "cockpit": "f-outline",
 }
 WEBVIEW_KEY = {"main", "bus", "plotParams", "plotSettings"}
 

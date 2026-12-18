@@ -37,7 +37,7 @@ The command also turns on the setting `scientificDataViewer.python.useExtensionO
 If uv is not found, an error says `Failed to create extension environment: UvNotAvailableError: uv is not available`. Click **Install uv** in that notification, install uv, then restart VS Code (it reads the `PATH` when it starts) and click the button again.
 
 > [!TIP]
-> Not sure what Python the viewer uses? Click the `SDV ...` item in the status bar: it runs **Scientific Data Viewer: Run Healthcheck** and opens a report with the interpreter and the packages it finds.
+> Not sure what Python the viewer uses? Click the `SDV ...` item in the status bar: it opens the [Cockpit](cockpit.md), whose readouts show the Python and xarray versions and the engines found. Its **Health** button opens the full report.
 
 ## 3. Open the sample file
 

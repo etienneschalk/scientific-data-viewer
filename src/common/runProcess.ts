@@ -106,17 +106,13 @@ export function runProcess(
         }
         options.signal?.addEventListener('abort', onAbort);
 
-        // Decode as streams: a UTF-8 character split between two chunks
-        // (e.g. a non-ASCII path in an error message) stays intact.
-        child.stdout?.setEncoding('utf8');
-        child.stderr?.setEncoding('utf8');
-        child.stdout?.on('data', (chunk: string) => {
-            stdout += chunk;
-            options.onStdout?.(chunk);
+        readText(child.stdout, (text) => {
+            stdout += text;
+            options.onStdout?.(text);
         });
-        child.stderr?.on('data', (chunk: string) => {
-            stderr += chunk;
-            options.onStderr?.(chunk);
+        readText(child.stderr, (text) => {
+            stderr += text;
+            options.onStderr?.(text);
         });
 
         child.on('error', (error) => {
@@ -136,6 +132,32 @@ export function runProcess(
             cleanup();
             resolve({ code, signal, stdout, stderr, timedOut, aborted });
         });
+    });
+}
+
+/**
+ * Decode a stream as UTF-8 text: a character split between two chunks (e.g.
+ * a non-ASCII path in an error message) stays intact. TextDecoder, not
+ * `setEncoding`: `setEncoding` uses the `string_decoder` module, which all
+ * extensions of the extension host share, and another extension once broke
+ * it for all ("StringDecoder is not a constructor").
+ */
+function readText(
+    stream: NodeJS.ReadableStream | null,
+    onText: (text: string) => void,
+): void {
+    const decoder = new TextDecoder();
+    stream?.on('data', (data: Buffer) => {
+        const text = decoder.decode(data, { stream: true });
+        if (text) {
+            onText(text);
+        }
+    });
+    stream?.on('end', () => {
+        const text = decoder.decode();
+        if (text) {
+            onText(text);
+        }
     });
 }
 

@@ -9,6 +9,7 @@ How to open, explore and plot scientific data files and remote Zarr stores in VS
 ## Do a task
 
 - [Set up Python](python-environment.md): the extension's own environment, your own interpreter, the packages each format needs.
+- [Use the cockpit](cockpit.md): the lamps, readouts and buttons at the top of the extension's side bar, the runs in progress, Copy Diagnostics.
 - [Open files](opening-files.md): every way to open a file, groups, zipped Zarr, Kerchunk references, raw or decoded values.
 - [Open remote data](remote-data.md): find Zarr stores in STAC catalogs (Remote Data view), open one by URL, the download budget of plots, stores behind a login, Microsoft Planetary Computer.
 - [Explore a file](exploring-data.md): the viewer page section by section, the outline, export to HTML.

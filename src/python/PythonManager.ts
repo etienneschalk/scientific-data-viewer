@@ -34,6 +34,24 @@ const PROBE_TIMEOUT_MS = 15_000;
 interface ActiveProcess {
     controller: AbortController;
     startTime: number;
+    /** Arguments of the script (never a secret: credentials go in its environment) */
+    args: readonly string[];
+}
+
+/** A Python process in progress, as the cockpit lists it. */
+export interface RunningOperation {
+    id: string;
+    args: readonly string[];
+    startTime: number;
+}
+
+/** Result of check_package_availability.py. */
+export interface PackageCheck {
+    availability: Record<string, boolean>;
+    /** Installed version of each package found (when its distribution has its name) */
+    versions: Record<string, string>;
+    /** Version of the interpreter, e.g. 3.13.1 */
+    python: string | null;
 }
 
 /** Interpreter chosen by an initialisation run. */
@@ -86,6 +104,13 @@ export class PythonManager {
     private _activeProcesses: Map<string, ActiveProcess> = new Map();
     private _internalProcessCounter = 0;
 
+    private readonly _onDidChangeEnvironment = new vscode.EventEmitter<void>();
+    /** An initialisation started or ended (the cockpit's Python lamp follows it). */
+    readonly onDidChangeEnvironment = this._onDidChangeEnvironment.event;
+    private readonly _onDidChangeRuns = new vscode.EventEmitter<void>();
+    /** A Python process started or ended. */
+    readonly onDidChangeRuns = this._onDidChangeRuns.event;
+
     constructor(
         private readonly extensionEnvManager: ExtensionVirtualEnvironmentManager,
     ) {}
@@ -125,6 +150,20 @@ export class PythonManager {
         return this._ownEnvironmentIssue;
     }
 
+    /** True while an initialisation runs (a refresh, a rebuild of the own environment). */
+    get initializing(): boolean {
+        return this._initializationPromise !== null;
+    }
+
+    /** The Python processes in progress, oldest first. */
+    runningOperations(): RunningOperation[] {
+        return Array.from(this._activeProcesses, ([id, run]) => ({
+            id,
+            args: run.args,
+            startTime: run.startTime,
+        })).sort((a, b) => a.startTime - b.startTime);
+    }
+
     /**
      * Wait for Python initialization to complete
      * This method should be called before any file operations to prevent race conditions
@@ -162,8 +201,10 @@ export class PythonManager {
             .then(() => this.runInitializations())
             .finally(() => {
                 this._initializationPromise = null;
+                this._onDidChangeEnvironment.fire();
             });
         this._initializationPromise = run;
+        this._onDidChangeEnvironment.fire();
         return run;
     }
 
@@ -283,7 +324,9 @@ export class PythonManager {
         this._activeProcesses.set(processKey, {
             controller,
             startTime: Date.now(),
+            args,
         });
+        this._onDidChangeRuns.fire();
 
         let result: RunProcessResult;
         try {
@@ -312,6 +355,7 @@ export class PythonManager {
                 this._activeProcesses.get(processKey)?.controller === controller
             ) {
                 this._activeProcesses.delete(processKey);
+                this._onDidChangeRuns.fire();
             }
         }
 
@@ -333,6 +377,7 @@ export class PythonManager {
             return false;
         }
         this._activeProcesses.delete(operationId);
+        this._onDidChangeRuns.fire();
         Logger.info(
             `🐍 🛑 Aborting process for operation: ${operationId} (duration: ${
                 Date.now() - activeProcess.startTime
@@ -594,6 +639,18 @@ export class PythonManager {
         pythonPath: string,
         packageNames: readonly string[],
     ): Promise<Record<string, boolean>> {
+        return (await this.checkPackages(pythonPath, packageNames))
+            .availability;
+    }
+
+    /**
+     * Availability of packages, with their versions and the interpreter's
+     * version (one run of check_package_availability.py).
+     */
+    public async checkPackages(
+        pythonPath: string,
+        packageNames: readonly string[],
+    ): Promise<PackageCheck> {
         const scriptPath = path.join(
             __dirname,
             '../../../python/check_package_availability.py',
@@ -626,7 +683,20 @@ export class PythonManager {
                 `Package availability check failed: ${resultObj._error}`,
             );
         }
-        return result as Record<string, boolean>;
+        const { _python: python, _versions: versions, ...rest } = resultObj;
+        return {
+            availability: Object.fromEntries(
+                Object.entries(rest).filter(
+                    (entry): entry is [string, boolean] =>
+                        typeof entry[1] === 'boolean',
+                ),
+            ),
+            versions:
+                typeof versions === 'object' && versions !== null
+                    ? (versions as Record<string, string>)
+                    : {},
+            python: typeof python === 'string' ? python : null,
+        };
     }
 
     /**
@@ -660,10 +730,13 @@ export class PythonManager {
 
         if (!(await this.hasPip(pythonPath))) {
             if (await this.extensionEnvManager.isUvAvailable()) {
-                await this.extensionEnvManager.uvInstallPackages(
-                    pythonPath,
-                    packages,
-                );
+                await this.extensionEnvManager
+                    .uvInstallPackages(pythonPath, packages)
+                    .catch((error) => {
+                        throw isExternallyManaged(String(error))
+                            ? new ExternallyManagedError(pythonPath)
+                            : error;
+                    });
                 Logger.info(`🐍 📦 Installed with uv: ${packages.join(', ')}`);
                 return;
             }
@@ -698,6 +771,9 @@ export class PythonManager {
             );
             return;
         }
+        if (isExternallyManaged(result.stderr)) {
+            throw new ExternallyManagedError(pythonPath);
+        }
         throw new Error(pipFailureMessage(pythonPath, packages, result));
     }
 
@@ -714,6 +790,25 @@ export class PythonManager {
             return false;
         }
     }
+}
+
+/**
+ * pip and uv refuse to install into an interpreter marked externally managed
+ * (PEP 668): Pythons installed by uv or by the system. Never bypass it with
+ * --break-system-packages: the packages belong in a virtual environment.
+ */
+export class ExternallyManagedError extends Error {
+    constructor(pythonPath: string) {
+        super(
+            `${pythonPath} is managed by uv or by the system (marked externally managed, PEP 668): packages cannot be installed into it. Use the extension's own environment (uv), which has every package, or select a virtual environment.`,
+        );
+        this.name = 'ExternallyManagedError';
+    }
+}
+
+/** pip says `externally-managed-environment`, uv `is externally managed`. */
+function isExternallyManaged(output: string): boolean {
+    return /externally[- ]managed/i.test(output);
 }
 
 /** eccodes variables tied to one eccodes version, dropped for the own environment. */

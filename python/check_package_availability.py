@@ -2,16 +2,21 @@
 """
 Script to check package availability in the current Python environment.
 Takes a list of package names as command line arguments and returns a JSON dict
-mapping package names to boolean availability status.
+mapping package names to boolean availability status, plus ``_python`` (the
+interpreter's version) and ``_versions`` (the installed version of each package
+found, when its distribution has the same name).
 """
 
 # Lazy annotations: an interpreter older than the backend supports must still
 # load this file to say so (``list[str]`` fails at definition on Python 3.8).
 from __future__ import annotations
 
+import contextlib
 import json
+import platform
 import sys
 import traceback
+from importlib.metadata import PackageNotFoundError, version
 from importlib.util import find_spec
 
 
@@ -69,6 +74,18 @@ def check_package_availability(package_names: list[str]) -> dict[str, bool]:
     return availability
 
 
+def package_versions(availability: dict[str, bool]) -> dict[str, str]:
+    """Installed version of each available package, read from its metadata
+    (nothing is imported); a module without a distribution of its name is left out."""
+    versions: dict[str, str] = {}
+    for package_name, available in availability.items():
+        if not available:
+            continue
+        with contextlib.suppress(PackageNotFoundError, ValueError):
+            versions[package_name] = version(package_name)
+    return versions
+
+
 MIN_PYTHON = (3, 10)
 
 
@@ -111,7 +128,13 @@ def main() -> None:
     _log("DEBUG", f"check_package_availability() returned: {availability}")
 
     # Output as JSON. Flush so piped stdout is visible on Windows (Issue #118).
-    result_json = json.dumps(availability)
+    result_json = json.dumps(
+        {
+            **availability,
+            "_python": platform.python_version(),
+            "_versions": package_versions(availability),
+        }
+    )
     _log("DEBUG", f"About to print JSON to stdout: {result_json}")
     print(result_json, flush=True)
     _log("INFO", "check_package_availability script finished successfully")

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { EnvironmentInfo } from './types';
 import { getProductName } from './common/vscodeutils';
-import { CMD_HEALTHCHECK } from './common/config';
+import { CMD_COCKPIT_FOCUS } from './common/config';
 
 // Function to update status bar with current Python interpreter
 export function updateStatusBarItem(
@@ -39,9 +39,9 @@ ${source}
 Environment Python interpreter path:
 ${envInfo.path ?? 'Not set'}
 
-Click to run healthcheck
+Click to open the cockpit
 `;
 
-    statusBarItem.command = CMD_HEALTHCHECK;
+    statusBarItem.command = CMD_COCKPIT_FOCUS;
     statusBarItem.show();
 }

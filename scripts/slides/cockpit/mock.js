@@ -50,6 +50,9 @@ const I = {
     settings: svg(
         '<path d="M2.5 4.5h2M7.5 4.5h6M2.5 8h6.5M12 8h1.5M2.5 11.5h1M6.5 11.5h7"/><circle cx="6" cy="4.5" r="1.5"/><circle cx="10.5" cy="8" r="1.5"/><circle cx="5" cy="11.5" r="1.5"/>',
     ),
+    wrench: svg(
+        '<path d="M9.32 8.45A3.5 3.5 0 0 0 13.88 3.68L12.16 5.39 10.61 3.84 12.32 2.12A3.5 3.5 0 0 0 7.55 6.68L3.29 10.94A1.25 1.25 0 0 0 5.06 12.71Z"/>',
+    ),
     help: svg(
         '<circle cx="8" cy="8" r="6"/><path d="M6.25 6.25a1.75 1.75 0 1 1 2.5 1.6c-.5.25-.75.6-.75 1.15M8 11.25v.25"/>',
     ),
@@ -163,7 +166,7 @@ const GROUPS = [
         'Settings',
         [
             ['settings', 'Settings', 'Show Settings'],
-            ['switch', 'Dev mode', 'Toggle Dev Mode'],
+            ['wrench', 'Dev mode', 'Toggle Dev Mode'],
             ['help', 'Guide', 'Open Getting Started Walkthrough'],
         ],
     ],
@@ -177,9 +180,7 @@ const lampsHtml = (s) =>
         return `<div class="ck-lamp ${s.lamps[k] || ''}">${I[k]}<span>${label}</span>${tip}</div>`;
     }).join('');
 const btn = ([icon, label, title, n]) =>
-    icon === 'switch'
-        ? `<span class="ck-tile" title="${title}"><i class="sw"></i><span>${label}</span></span>`
-        : `<span class="ck-tile" title="${title}">${I[icon]}<span>${label}</span>${n ? `<b class="n">${n}</b>` : ''}</span>`;
+    `<span class="ck-tile" title="${title}">${I[icon]}<span>${label}</span>${n ? `<b class="n">${n}</b>` : ''}</span>`;
 const stopBtn = (label) =>
     `<span class="ck-btn stop">${I.stop}<span>${label}</span></span>`;
 function cockpitHtml(s) {

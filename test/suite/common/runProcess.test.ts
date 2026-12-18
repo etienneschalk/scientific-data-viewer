@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { Readable } from 'stream';
 import {
     formatCommandForDisplay,
     runProcess,
@@ -76,6 +77,23 @@ suite('runProcess Test Suite', () => {
             { env: NODE_ENV },
         );
         assert.strictEqual(result.stderr, 'é');
+    });
+
+    test('output is read while setEncoding fails for the whole extension host', async () => {
+        // An extension host where streams captured a broken StringDecoder
+        // (seen in VS Code 1.150): every setEncoding throws
+        const setEncoding = Readable.prototype.setEncoding;
+        Readable.prototype.setEncoding = () => {
+            throw new TypeError('StringDecoder is not a constructor');
+        };
+        try {
+            const result = await runProcess(NODE, ['-e', 'console.log("é")'], {
+                env: NODE_ENV,
+            });
+            assert.strictEqual(result.stdout, 'é\n');
+        } finally {
+            Readable.prototype.setEncoding = setEncoding;
+        }
     });
 
     test('timeout stops the process', async () => {

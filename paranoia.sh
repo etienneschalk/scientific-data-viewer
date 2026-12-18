@@ -115,6 +115,7 @@ STEPS=(
     "migration|full|Users|Migration from every release (uv environment, settings, viewer)|3600"
     "upgrade|full|Users|Failed and interrupted environment rebuilds|2400"
     "screenshots|full|Users|Viewer screenshots|1200"
+    "cockpit|full|Users|Cockpit view in a fresh VS Code: first check, a tile, Copy Diagnostics, status bar|600"
     "demo-video|full-with-extras|Extras|Demo video: first use filmed in a fresh VS Code, then edited|1800"
     "slides|full-with-extras|Extras|Slide decks: remote tour screenshots, basemap pictures, decks built|1200"
 )
@@ -845,6 +846,20 @@ step_demo_video() {
         ARTIFACTS+=("Demo video (first use, from Python set up to plots): \`$out/scientific-data-viewer-demo.mp4\`")
     else
         fail "montage.py failed"
+    fi
+}
+
+# Cockpit view (scripts/demo-video/cockpit-tour.mjs) in a fresh VS Code: the
+# check at its first show, a tile opening the sample, Copy Diagnostics pasted
+# without a path, the status bar item focusing the view. Offline; no display.
+step_cockpit() {
+    [ -n "$VSIX" ] || { skip "no package (package step failed or not run)"; return; }
+    if run node scripts/demo-video/record.mjs --vsix "$VSIX" --skip-setup \
+        --scenario scripts/demo-video/cockpit-tour.mjs --out "$ARTEFACTS/cockpit-tour"; then
+        note "screenshots in artefacts/cockpit-tour/shots/"
+        ARTIFACTS+=("Cockpit view, real VS Code: \`$ARTEFACTS/cockpit-tour/shots/\`")
+    else
+        fail "cockpit tour failed: see artefacts/cockpit-tour/recording/failure.png"
     fi
 }
 

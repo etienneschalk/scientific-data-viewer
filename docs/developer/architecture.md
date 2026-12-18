@@ -66,7 +66,8 @@ Where to look for the code that does a given job. Names, not links: search for t
 - **`src/onboarding/`**: the Getting Started walkthrough commands (`openSampleFile`, `selectPythonInterpreter`, `openWalkthrough`).
 - **`src/common/`**: `config.ts` (every setting getter, command ids), `Logger`, `ErrorBoundary`, `runProcess`, `PerformanceTimer`, `HealthcheckManager`, `vscodeutils` (notifications with Show Logs, package.json access, context keys), `remote.ts` (remote URIs: `isRemoteUri`, `datasetLocation`, `remoteUrlError`, `remoteSaveBase`, `promptRemoteDatasetUri`).
 - **`src/remote/`**: the Remote Data (Zarr) view and the credentials. `stac.ts` is a small STAC client on Node's `http` / `https` (`fetchJson`, Zarr assets of an item, search body, `isPrivateHost`, `datacubeLines`); `RemoteDataView.ts` is the tree provider, its commands and Recent (in `globalState`); `credentials.ts` keeps credentials in VS Code's `SecretStorage` (`credentialTarget`, `CredentialStore`, the two prompts). See [extension host](extension-host.md#remote-data-view).
-- **`src/StatusBarItem.ts`, `src/types.ts`, `src/package-types.ts`**: the status bar item (`SDV <source>`, click runs the healthcheck), the backend JSON types, the typed parts of `package.json`.
+- **`src/cockpit/`**: the Cockpit view (0.16.0), first in the extension's side bar. `state.ts` computes the lamps, readouts and Running from what the host holds (pure); `CockpitView.ts` is the `WebviewViewProvider`: it checks the packages once the view has shown, posts the state on host events, sets the badge and runs only the commands of the control table of `src/shared/cockpit.ts`. Its page is `src/panel/webview/cockpit.ts` (bundle `out/webview/cockpit.js`).
+- **`src/StatusBarItem.ts`, `src/types.ts`, `src/package-types.ts`**: the status bar item (`SDV <source>`, click focuses the cockpit), the backend JSON types, the typed parts of `package.json`.
 
 ### Webview: `src/panel/webview/`
 

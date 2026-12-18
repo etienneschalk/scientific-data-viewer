@@ -9,9 +9,17 @@ import {
     ExtensionVirtualEnvironmentManager,
 } from './ExtensionVirtualEnvironmentManager';
 import {
+    clearOverridePythonInterpreter,
+    CMD_SELECT_PYTHON_INTERPRETER,
+    getOverridePythonInterpreter,
+    getOverridePythonInterpreterConfigFullKey,
     getUseExtensionOwnEnvironment,
     updateUseExtensionOwnEnvironment,
 } from '../common/config';
+
+const USE_THIS = '$(check) Use This Environment';
+const USE_MY_OWN = '$(arrow-swap) Use My Own Interpreter Instead';
+const CLEAR_OVERRIDE = 'Clear Override';
 
 export class ExtensionVirtualEnvironmentManagerUI {
     /**
@@ -57,8 +65,23 @@ export class ExtensionVirtualEnvironmentManagerUI {
                 return;
             }
 
+            // The override setting wins over this environment (PythonManager)
+            const inUse =
+                getUseExtensionOwnEnvironment() &&
+                !getOverridePythonInterpreter();
             const action = await vscode.window.showQuickPick(
                 [
+                    inUse
+                        ? {
+                              label: USE_MY_OWN,
+                              description:
+                                  'Stop using this environment (it is kept) and pick another interpreter',
+                          }
+                        : {
+                              label: USE_THIS,
+                              description:
+                                  'Switch the extension to this environment (uv)',
+                          },
                     {
                         label: '$(sync) Update Packages',
                         description: 'Update all packages in the environment',
@@ -89,11 +112,21 @@ export class ExtensionVirtualEnvironmentManagerUI {
                 ],
                 {
                     placeHolder: 'Extension Virtual Environment Management',
-                    title: 'Extension Environment Status',
+                    title: inUse
+                        ? 'Extension Environment (uv): in use'
+                        : 'Extension Environment (uv): not in use',
                 },
             );
 
             switch (action?.label) {
+                case USE_THIS:
+                    await this.setUp();
+                    break;
+                case USE_MY_OWN:
+                    await vscode.commands.executeCommand(
+                        CMD_SELECT_PYTHON_INTERPRETER,
+                    );
+                    break;
                 case '$(sync) Update Packages':
                     await this.update();
                     break;
@@ -134,11 +167,26 @@ export class ExtensionVirtualEnvironmentManagerUI {
             return;
         }
         await this.setUseExtensionOwnEnvironment(true);
-        vscode.window.showInformationMessage(
-            getUseExtensionOwnEnvironment()
-                ? 'The extension now uses its own Python environment.'
-                : 'The extension own Python environment already exists.',
+        const override = getOverridePythonInterpreter();
+        if (!override) {
+            vscode.window.showInformationMessage(
+                getUseExtensionOwnEnvironment()
+                    ? 'The extension now uses its own Python environment.'
+                    : 'The extension own Python environment already exists.',
+            );
+            return;
+        }
+        const choice = await vscode.window.showWarningMessage(
+            `${getOverridePythonInterpreterConfigFullKey()} (${override}) takes precedence over the extension's own environment. Clear it to use the environment.`,
+            CLEAR_OVERRIDE,
         );
+        if (choice === CLEAR_OVERRIDE) {
+            // The configuration change refreshes the Python environment
+            await clearOverridePythonInterpreter();
+            vscode.window.showInformationMessage(
+                'The extension now uses its own Python environment.',
+            );
+        }
     }
 
     /**

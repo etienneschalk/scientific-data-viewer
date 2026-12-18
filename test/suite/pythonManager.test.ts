@@ -5,6 +5,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { DataProcessor } from '../../src/python/DataProcessor';
 import {
+    ExternallyManagedError,
     isRequirementSpecifier,
     PythonManager,
     pythonScriptEnvironment,
@@ -673,6 +674,43 @@ suite('PythonManager initialization and execution', () => {
         assert.deepStrictEqual(calls, [
             ['/env/bin/python', ['cfgrib', 'zarr>=3']],
         ]);
+    });
+
+    test('an externally managed interpreter (PEP 668) gives ExternallyManagedError', async function () {
+        if (process.platform === 'win32') {
+            this.skip();
+        }
+        // Answers like the pip of a Python installed by uv
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sdv-pm-pep668-'));
+        const python = path.join(dir, 'python3');
+        fs.writeFileSync(
+            python,
+            [
+                '#!/bin/sh',
+                'if [ "$3" = "--version" ]; then echo "pip 25.3"; exit 0; fi',
+                'echo "error: externally-managed-environment" >&2',
+                'echo "This Python installation is managed by uv and should not be modified." >&2',
+                'exit 1',
+            ].join('\n'),
+            { mode: 0o755 },
+        );
+        const manager = newManager();
+        (manager as any)._pythonPath = python;
+        (manager as any)._environmentSource = 'python-extension';
+        try {
+            await assert.rejects(
+                manager.installPackages(['cdflib']),
+                (error) => {
+                    assert.ok(error instanceof ExternallyManagedError);
+                    assert.ok(
+                        error.message.startsWith(`${python} is managed by uv`),
+                    );
+                    return true;
+                },
+            );
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     suite('executePythonFile', () => {

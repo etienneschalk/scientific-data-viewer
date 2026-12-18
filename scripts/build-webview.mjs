@@ -2,7 +2,9 @@
 // script, out/webview/webview.js. A single file is required: exported HTML
 // inlines it (HTMLGenerator.inlineWebviewAssets). The page of the advanced
 // search of the Remote Data view (src/panel/webview/searchPage.ts) is a
-// second bundle, out/webview/search.js (src/remote/searchPanel.ts).
+// second bundle, out/webview/search.js (src/remote/searchPanel.ts), and the
+// Cockpit view (src/panel/webview/cockpit.ts) a third, out/webview/cockpit.js
+// (src/cockpit/CockpitView.ts).
 //
 //   node scripts/build-webview.mjs          one-off build (npm run compile)
 //   node scripts/build-webview.mjs --watch  rebuild on change
@@ -33,6 +35,7 @@ const options = {
     entryPoints: {
         webview: join(root, 'src', 'panel', 'webview', 'main.ts'),
         search: join(root, 'src', 'panel', 'webview', 'searchPage.ts'),
+        cockpit: join(root, 'src', 'panel', 'webview', 'cockpit.ts'),
     },
     outdir: join(root, 'out', 'webview'),
     bundle: true,

@@ -2,7 +2,7 @@
     "name": "scientific-data-viewer",
     "displayName": "Scientific Data Viewer – NetCDF, Zarr, HDF5, GRIB, GeoTIFF",
     "description": "View NetCDF, Zarr, HDF5, GRIB, GeoTIFF, CDF and Kerchunk files in VS Code: browse dimensions, variables and attributes, and plot any variable with xarray.",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "publisher": "eschalk0",
     "icon": "media/icon.png",
     "galleryBanner": {
@@ -255,6 +255,19 @@
                 "description": "Run a health check on the Python environment and required packages"
             },
             {
+                "command": "scientificDataViewer.copyDiagnostics",
+                "title": "Copy Diagnostics",
+                "category": "Scientific Data Viewer",
+                "description": "Copies the versions, engines and lit cockpit lamps for an issue, without paths or URLs"
+            },
+            {
+                "command": "scientificDataViewer.cockpit.refresh",
+                "title": "Check Again",
+                "category": "Scientific Data Viewer",
+                "icon": "$(refresh)",
+                "description": "Checks the Python packages of the cockpit again"
+            },
+            {
                 "command": "scientificDataViewer.openSampleFile",
                 "title": "Open Sample File",
                 "category": "Scientific Data Viewer",
@@ -368,6 +381,14 @@
                     "when": "true"
                 },
                 {
+                    "command": "scientificDataViewer.copyDiagnostics",
+                    "when": "true"
+                },
+                {
+                    "command": "scientificDataViewer.cockpit.refresh",
+                    "when": "false"
+                },
+                {
                     "command": "scientificDataViewer.openSampleFile",
                     "when": "true"
                 },
@@ -437,6 +458,21 @@
                 }
             ],
             "view/title": [
+                {
+                    "command": "scientificDataViewer.cockpit.refresh",
+                    "when": "view == scientificDataViewer.cockpit",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "scientificDataViewer.healthcheck",
+                    "when": "view == scientificDataViewer.cockpit",
+                    "group": "1_diagnose@1"
+                },
+                {
+                    "command": "scientificDataViewer.copyDiagnostics",
+                    "when": "view == scientificDataViewer.cockpit",
+                    "group": "1_diagnose@2"
+                },
                 {
                     "command": "scientificDataViewer.expandAll",
                     "when": "config.scientificDataViewer.outlineEnabled && view == scientificDataViewer.outline",
@@ -696,6 +732,13 @@
         },
         "views": {
             "scientificDataViewer": [
+                {
+                    "id": "scientificDataViewer.cockpit",
+                    "name": "Cockpit",
+                    "type": "webview",
+                    "visibility": "visible",
+                    "accessibilityHelpContent": "Scientific Data Viewer - warning lamps of the Python environment, packages, viewers and remote catalogs, the common commands as buttons, and the Python runs in progress"
+                },
                 {
                     "id": "scientificDataViewer.outline",
                     "name": "Scientific Data Structure",

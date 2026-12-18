@@ -1850,3 +1850,225 @@ pre:not(.html-representation pre) {
 .map-draft { fill: none; stroke: var(--vscode-focusBorder); stroke-width: 1.5px; stroke-dasharray: 4 3;
     vector-effect: non-scaling-stroke; }
 .footprint-map { max-width: 720px; }
+
+/* Cockpit view (src/panel/webview/cockpit.ts): side bar colors, small padding */
+html.cockpit {
+    scrollbar-gutter: auto;
+}
+
+body.cockpit-page {
+    max-width: none;
+    /* VS Code pads the view already: the labels need the width */
+    padding: 6px 4px 10px;
+    background-color: var(--vscode-sideBar-background);
+}
+
+.ck-lamps {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ck-lamp,
+.ck-tile {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
+    padding: 4px 0 3px;
+    font-size: 0.78em;
+    line-height: 1.2;
+    border-radius: 3px;
+}
+
+/* Indicators more than buttons: no border; a label may pass its cell by a pixel */
+.ck-lamp {
+    position: relative;
+    z-index: 0;
+    /* A little smaller than the tiles: Packages and Formats stay apart */
+    font-size: 0.74em;
+    color: var(--vscode-disabledForeground);
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.ck-lamp .ck-label {
+    overflow: visible;
+}
+
+.ck-lamp .sdv-icon {
+    width: 22px;
+    height: 22px;
+}
+
+.ck-lamp:disabled {
+    opacity: 1;
+    cursor: default;
+}
+
+.ck-lamp:hover:not(:disabled) {
+    background-color: var(--vscode-toolbar-hoverBackground);
+}
+
+.ck-warning {
+    color: var(--vscode-editorWarning-foreground);
+}
+
+.ck-error {
+    color: var(--vscode-editorError-foreground);
+}
+
+/* The light of a lit lamp: a soft disk behind its icon. No CSS filter: a
+   drop-shadow on an inline SVG is clipped or half redrawn by some renderers */
+.ck-warning::before,
+.ck-error::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 50%;
+    width: 36px;
+    height: 30px;
+    margin-left: -18px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, currentColor, transparent);
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.ck-busy {
+    color: var(--vscode-progressBar-background);
+    animation: ck-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ck-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+.ck-read {
+    margin-top: 2px;
+    color: var(--vscode-descriptionForeground);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ck-read + .ck-read {
+    margin-top: 0;
+}
+
+.ck-sep {
+    margin: 8px 0 6px;
+    border-top: 1px solid var(--vscode-sideBarSectionHeader-border, var(--sdv-border));
+}
+
+.ck-group {
+    display: grid;
+    grid-template-columns: 4.6em repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    margin: 3px 0;
+}
+
+.ck-group-title {
+    align-self: center;
+    font-size: 0.72em;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--vscode-descriptionForeground);
+}
+
+.ck-tile {
+    position: relative;
+    color: var(--vscode-button-secondaryForeground);
+    background-color: var(--vscode-button-secondaryBackground);
+}
+
+.ck-tile:hover:not(:disabled) {
+    background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+.ck-tile .sdv-icon {
+    width: 17px;
+    height: 17px;
+}
+
+.ck-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ck-count {
+    position: absolute;
+    top: 1px;
+    right: 4px;
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--vscode-descriptionForeground);
+}
+
+.ck-tile.ck-on {
+    color: var(--vscode-button-foreground);
+    background-color: var(--vscode-button-background);
+}
+
+.ck-running {
+    margin-top: 8px;
+}
+
+.ck-run {
+    display: grid;
+    grid-template-columns: 2.6em minmax(0, 1fr) auto auto;
+    gap: 6px;
+    align-items: center;
+    padding: 1px 0;
+}
+
+.ck-kind,
+.ck-age {
+    color: var(--vscode-descriptionForeground);
+}
+
+.ck-target {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ck-stop {
+    min-height: 0;
+    padding: 1px 6px;
+    gap: 4px;
+    color: var(--vscode-button-secondaryForeground);
+    background-color: var(--vscode-button-secondaryBackground);
+}
+
+.ck-stop:hover:not(:disabled) {
+    background-color: var(--vscode-button-secondaryHoverBackground);
+}
+
+.ck-stop-all {
+    display: flex;
+    margin: 4px 0 0 auto;
+}
+
+/* Narrow side bar: the icons stay, group names and labels go */
+@media (max-width: 240px) {
+    .ck-lamps {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .ck-group {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .ck-group-title,
+    .ck-tile .ck-label {
+        display: none;
+    }
+
+    .ck-running .ck-group-title {
+        display: block;
+    }
+}
