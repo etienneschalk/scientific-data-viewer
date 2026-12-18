@@ -1851,11 +1851,9 @@ pre:not(.html-representation pre) {
     vector-effect: non-scaling-stroke; }
 .footprint-map { max-width: 720px; }
 
-/* Cockpit view (src/panel/webview/cockpit.ts): side bar colors, small padding */
-html.cockpit {
-    scrollbar-gutter: auto;
-}
-
+/* Cockpit view (src/panel/webview/cockpit.ts): side bar colors, small padding.
+   The gutter of the scrollbar stays reserved (html rule above): a short view
+   that starts to scroll does not move its buttons */
 body.cockpit-page {
     max-width: none;
     /* VS Code pads the view already: the labels need the width */
@@ -1977,8 +1975,9 @@ body.cockpit-page {
 
 .ck-group {
     display: grid;
-    grid-template-columns: 4.6em repeat(4, minmax(0, 1fr));
-    gap: 3px;
+    /* Narrow enough for Dev mode with the scrollbar gutter reserved */
+    grid-template-columns: 4.3em repeat(4, minmax(0, 1fr));
+    gap: 3px 2px;
     margin: 3px 0;
 }
 

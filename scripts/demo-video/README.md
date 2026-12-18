@@ -154,8 +154,8 @@ the first show of the view, the **Sample** tile opening the viewer, **Copy
 Diagnostics** pasted in a new editor (the tour fails if it holds a path), and
 the status bar item bringing the side bar back from the Explorer, and a broken
 `.nc` file lighting the Viewers lamp and the badge of the Activity Bar icon. It also logs
-the button and lamp labels cut by the width of the side bar (fonts differ
-between systems). 5 screenshots in `artefacts/cockpit-tour/shots/`; paranoia
+the button and lamp labels and the group names cut by the width of the side bar
+(fonts differ between systems), with the body and page widths. 5 screenshots in `artefacts/cockpit-tour/shots/`; paranoia
 step `cockpit` (`--full`). Add `--package` after a code change, else the last
 package of `artefacts/cockpit-tour/build/` is installed:
 

@@ -18,12 +18,12 @@ It is built on `eschalk/v0.15.0` (remote Zarr stores), not released yet when thi
 
 ## Map of the v0.16 documents
 
-| Document                                                   | What it is                                                                                                                             |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [RELEASE_NOTES_0.16.0.md](../RELEASE_NOTES_0.16.0.md)      | For users: what changes, why, upgrade notes, limitations                                                                               |
-| [PR_SUMMARY_0.16.0.md](./PR_SUMMARY_0.16.0.md)             | For reviewers: each change and its files, how it was tested, the commits                                                               |
-| [MANUAL_TEST_PLAN_0.16.0.md](./MANUAL_TEST_PLAN_0.16.0.md) | M1-M11: first show, buttons, each kind of lit lamp, Running, diagnostics, back to the uv environment, Install on a uv-installed Python |
-| [Cockpit (user guide)](../user/cockpit.md)                 | How to use the cockpit                                                                                                                 |
+| Document                                                   | What it is                                                                                                                                                       |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [RELEASE_NOTES_0.16.0.md](../RELEASE_NOTES_0.16.0.md)      | For users: what changes, why, upgrade notes, limitations                                                                                                         |
+| [PR_SUMMARY_0.16.0.md](./PR_SUMMARY_0.16.0.md)             | For reviewers: each change and its files, how it was tested, the commits                                                                                         |
+| [MANUAL_TEST_PLAN_0.16.0.md](./MANUAL_TEST_PLAN_0.16.0.md) | M1-M11: first show, buttons, each kind of lit lamp, Running, diagnostics, narrow or short side bar, back to the uv environment, Install on a uv-installed Python |
+| [Cockpit (user guide)](../user/cockpit.md)                 | How to use the cockpit                                                                                                                                           |
 
 ---
 

@@ -62,11 +62,19 @@ export async function scenario(d) {
     console.log(`[cockpit-tour] ${JSON.stringify(await cockpitText(d))}`);
     // Labels cut by the width of the side bar (fonts differ between systems)
     const cut = await evalCockpit(d, (doc) =>
-        [...doc.querySelectorAll('.ck-label')]
+        [...doc.querySelectorAll('.ck-label, .ck-group-title')]
             .filter((l) => l.scrollWidth > l.clientWidth)
             .map((l) => `${l.textContent} ${l.scrollWidth}/${l.clientWidth}px`),
     );
-    console.log(`[cockpit-tour] labels cut: ${cut.join(', ') || 'none'} (body ${await evalCockpit(d, (doc) => doc.body.clientWidth)}px)`);
+    const width = await evalCockpit(d, (doc) => ({
+        body: doc.body.clientWidth,
+        // The page minus the body: VS Code's padding and the scrollbar gutter
+        page: doc.defaultView.innerWidth,
+        scrolls: doc.documentElement.scrollHeight > doc.documentElement.clientHeight,
+    }));
+    console.log(
+        `[cockpit-tour] labels cut: ${cut.join(', ') || 'none'} (body ${width.body}px of ${width.page}px, ${width.scrolls ? 'scrolls' : 'fits'})`,
+    );
     await shot(d, 'cockpit');
 
     // 2. A tile runs its command: Open Sample File opens the viewer

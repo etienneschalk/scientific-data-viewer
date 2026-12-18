@@ -1,6 +1,8 @@
 # v0.16.0 — Manual test plan
 
-About 30 minutes. v0.16 adds the **Cockpit** view ([design](../design/COCKPIT.md)): M1 its first show, M2 its buttons, M3 to M6 each kind of lit lamp, M7 Running and Stop, M8 Copy Diagnostics and the status bar, M9 a narrow side bar. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+About 45 minutes. v0.16 adds the **Cockpit** view ([design](../design/COCKPIT.md), [user guide](../user/cockpit.md)): M1 its first show, M2 its buttons, M3 to M6 each kind of lit lamp, M7 Running and Stop (package installs too), M8 Copy Diagnostics and the status bar, M9 a narrow or short side bar and the themes, M10 the switch between the extension's uv environment and your own interpreter, M11 **Install** on a Python installed by uv. Each step says what to do and what you should see. Write the result in the [results sheet](#results-sheet) at the end.
+
+Only M6 and M7 need the internet. M10 and M11 change which interpreter the extension uses: do them last, and set your usual interpreter back afterwards.
 
 ## Before you start
 
@@ -8,8 +10,16 @@ About 30 minutes. v0.16 adds the **Cockpit** view ([design](../design/COCKPIT.md
 2. A Python interpreter with every package (the extension's own environment, or your own after **Install**), and a second one **without `cfgrib`** for M3 (`python -m venv ~/sdv-no-cfgrib && ~/sdv-no-cfgrib/bin/pip install xarray matplotlib netCDF4 h5netcdf scipy zarr rioxarray cdflib`).
 3. Internet access for M6 and M7 (remote catalogs and stores).
 4. Open a folder in VS Code (**File > Open Folder**, any folder).
+5. For M10 and M11: [uv](https://docs.astral.sh/uv/getting-started/installation/) on the `PATH` of VS Code.
+6. This build comes after 0.15.0 (remote Zarr stores), whose test plan is [`MANUAL_TEST_PLAN_0.15.0.md`](../v0.15/MANUAL_TEST_PLAN_0.15.0.md).
 
-Where to look: the **Cockpit** is the first view of the extension's side bar: click the Scientific Data Viewer icon in the Activity Bar (far left). Hover a lamp or a button for its tooltip.
+Where to look:
+
+- **The Cockpit** is the first view of the extension's side bar: click the Scientific Data Viewer icon in the Activity Bar (far left). From top to bottom: six **lamps**, two **readouts** (the interpreter, then xarray and the engines), five rows of **buttons**, and **Running** while something runs.
+- **A lamp's tooltip** (hover it) gives its state, the details (e.g. the formats you cannot open) and, when it is lit, `Click: <what the click does>`.
+- **The badge**: the number of lit lamps is drawn on the extension's icon in the Activity Bar, not on the view title.
+- **The view title bar** (mouse over the view): the circular arrow is **Check Again**; the `...` menu has **Run Healthcheck** and **Copy Diagnostics**.
+- **Show Extension Logs** (command palette, or the **Logs** button) shows what the extension did, e.g. the package check and its result.
 
 ## M1 — First show, lamps dark
 
@@ -18,7 +28,8 @@ Where to look: the **Cockpit** is the first view of the extension's side bar: cl
    - **Cockpit** is the first view, above **Remote Data (Zarr)**.
    - Six lamps in a row: Python, Packages, Formats, Viewers, Errors, Remote. For a moment Packages and Formats pulse (the check runs), the second readout says `Checking the packages...`.
    - Then every lamp is dark (grey). Readouts: `Python 3.x.y · uv environment, revision 4` (or `· override setting`, `· Python extension`, `· system Python`) and `xarray 2026.x.y · 7 of 7 engines · just now`.
-   - The view title has no number.
+   - The extension's icon in the Activity Bar has no number.
+   - The dark lamp icons are grey with even strokes: no brighter dot where two lines cross (look at the globe of Remote and the corners of Packages).
 3. Hover the readouts: the tooltip is the interpreter path, the home folder written `~`.
 4. Wait two minutes: the second readout ends with `· 2 min ago`.
 
@@ -53,6 +64,8 @@ Where to look: the **Cockpit** is the first view of the extension's side bar: cl
 
 1. Create a file `broken.nc` holding the text `not a netcdf file` and open it with the viewer.
    - The viewer shows its error page. Viewers lights **amber** (`1 of 1 viewer open with an error`); Errors lights amber too if the error was recorded (`1 error in the last 24 h`).
+   - A lit lamp has an amber icon with a soft round light behind it, drawn whole: no light cut at the icon's edges or half drawn.
+   - The tooltip of Errors ends with `Click: Run Healthcheck (lists the errors)`.
 2. Click another editor tab, then the Viewers lamp: the `broken.nc` tab comes to the front.
 3. Close it: Viewers goes dark. Errors stays lit for 24 hours; its click opens the healthcheck report, whose Error History lists the `broken.nc` error.
 
@@ -82,7 +95,9 @@ Where to look: the **Cockpit** is the first view of the extension's side bar: cl
 ## M9 — Narrow side bar and themes
 
 1. Drag the side bar to its narrowest: the group names and button labels go, the icons stay; the lamps wrap on two rows of three.
-2. Switch to a light theme, then a high contrast theme: lamps, readouts and buttons follow the theme colors.
+2. Back at the default width, every label is whole: `Packages`, `Formats`, `Dev mode`, `DIAGNOSE`, `SETTINGS`.
+3. Make the cockpit short: drag the border between **Cockpit** and **Remote Data (Zarr)** up until the buttons no longer fit. A scroll bar appears on the right; the lamps and buttons keep their place and width (the room of the scroll bar is kept even when nothing scrolls). Collapse the view and open it again: nothing jumps.
+4. Switch to a light theme, then a high contrast theme: lamps, readouts and buttons follow the theme colors; the dark lamps stay readable.
 
 ## M10 — From the uv environment to your own interpreter and back
 
@@ -103,16 +118,16 @@ Needs the extension's uv environment set up and in use (first readout `uv enviro
 
 ## Results sheet
 
-| Step | Result (OK / KO + note) |
-| ---- | ----------------------- |
-| M1   |                         |
-| M2   |                         |
-| M3   |                         |
-| M4   |                         |
-| M5   |                         |
-| M6   |                         |
-| M7   |                         |
-| M8   |                         |
-| M9   |                         |
-| M10  |                         |
-| M11  |                         |
+| Step | Result (OK / KO + note) | Tester / date |
+| ---- | ----------------------- | ------------- |
+| M1   |                         |               |
+| M2   |                         |               |
+| M3   |                         |               |
+| M4   |                         |               |
+| M5   |                         |               |
+| M6   |                         |               |
+| M7   |                         |               |
+| M8   |                         |               |
+| M9   |                         |               |
+| M10  |                         |               |
+| M11  |                         |               |

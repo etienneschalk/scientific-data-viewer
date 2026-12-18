@@ -23,7 +23,7 @@ Design: [COCKPIT.md](../design/COCKPIT.md) (decisions of 2026-12-17 in its § 10
 | Packaging           | `out/webview/cockpit.js` (third webview bundle, own `.vscodeignore` pattern): 102 files (98 before: the footprint's `stacFootprint.js` had not been counted)                                                                                                                                                                                                                                            |
 | Real VS Code check  | `scripts/demo-video/cockpit-tour.mjs`, paranoia step `cockpit` (full): the check at first show, Sample tile, Copy Diagnostics pasted without a path, status bar focus, a broken file lighting Viewers; 5 screenshots in `artefacts/cockpit-tour/shots/`                                                                                                                                                 |
 
-Checked (2026-12-18): `npm test` 462 passing (15 new in `test/suite/cockpit/`, 4 for the switch to the uv environment, 1 for process output without `setEncoding`, 1 for an externally managed interpreter), pytest 459 passed, the cockpit tour in VS Code 1.147.0 (the labels measured in the page: none cut at a 298 px wide view; a broken `.nc` lights Viewers and Errors amber and the Activity Bar icon shows 2). Not checked: a light or high contrast theme, Windows and macOS fonts, a real interpreter without `cfgrib` (M3 of the test plan), Stop on a real long plot (M7).
+Checked (2026-12-18): `npm test` 462 passing (15 new in `test/suite/cockpit/`, 4 for the switch to the uv environment, 1 for process output without `setEncoding`, 1 for an externally managed interpreter), pytest 459 passed, the cockpit tour in VS Code 1.147.0 (the labels and group names measured in the page: none cut at a 298 px wide view, 286 px for the body with the scrollbar gutter kept; a broken `.nc` lights Viewers and Errors amber and the Activity Bar icon shows 2). Not checked: a light or high contrast theme, Windows and macOS fonts, a real interpreter without `cfgrib` (M3 of the test plan), Stop on a real long plot (M7).
 
 ## Testing
 
@@ -44,3 +44,4 @@ env -u ELECTRON_RUN_AS_NODE node scripts/demo-video/record.mjs --package --skip-
 
 1. feat(cockpit): a Cockpit view first in the side bar: warning lamps, readouts, the common commands as icon tiles, runs with Stop (#152)
 2. feat(cockpit): the Errors lamp opens the healthcheck, installs listed under Running, dark lamp icons drawn solid
+3. fix(cockpit): keep the scrollbar gutter, so a short cockpit that scrolls moves nothing; a full test plan for the cockpit
